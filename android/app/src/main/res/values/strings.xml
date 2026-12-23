@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EMYDPI</string>
+    <string name="nav_home">Durum</string>
+    <string name="nav_test">Test</string>
+    <string name="nav_log">Günlük</string>
+    <string name="nav_settings">Ayarlar</string>
+</resources>

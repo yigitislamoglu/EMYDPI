@@ -12,7 +12,7 @@ emydpi-sysdns.json
 
 node_modules/
 
-# Yerel geliştirme dosyaları
+# Yerel geliÅŸtirme dosyalarÄ±
 /CLAUDE.md
 /AGENTS.md
 /.agents/
@@ -25,3 +25,8 @@ node_modules/
 /macos/test_*.py
 /.github/workflows/checks.yml
 /.github/workflows/macos.yml
+android/.gradle/
+android/build/
+android/app/build/
+android/app/libs/
+*.apk

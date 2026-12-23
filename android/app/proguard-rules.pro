@@ -1,0 +1,2 @@
+-keep class hev.htproxy.** { *; }
+-keep class com.yigitislamoglu.emydpi.** { *; }

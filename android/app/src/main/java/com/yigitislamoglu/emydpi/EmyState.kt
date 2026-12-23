@@ -1,0 +1,96 @@
+package com.yigitislamoglu.emydpi
+
+import android.content.Context
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.CopyOnWriteArrayList
+
+object EmyState {
+    const val VERSION = "3.0.0-beta.1"
+    const val STATE_VERSION = "v9:"
+
+    @Volatile var running: Boolean = false
+    @Volatile var activeDnsName: String = "Cloudflare (şifreli)"
+
+    private val stateListeners = CopyOnWriteArrayList<() -> Unit>()
+    fun addStateListener(l: () -> Unit) { stateListeners.add(l) }
+    fun removeStateListener(l: () -> Unit) { stateListeners.remove(l) }
+    fun notifyState() { stateListeners.forEach { runCatching { it() } } }
+}
+
+data class LogEntry(val time: String, val line: String) {
+    val isBad: Boolean get() = line.startsWith("[!]")
+    val isOk: Boolean get() = line.startsWith("[+]")
+}
+
+object EmyLog {
+    private const val MAX_LINES = 250
+    private val entries = ArrayDeque<LogEntry>(MAX_LINES + 10)
+    private val lastOnce = HashMap<String, Long>()
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
+    private val fmt = SimpleDateFormat("HH:mm:ss", Locale.US)
+
+    @Synchronized
+    fun add(msg: String) {
+        val ts = fmt.format(Date())
+        if (entries.size >= MAX_LINES) entries.removeFirst()
+        entries.addLast(LogEntry(ts, msg))
+        listeners.forEach { runCatching { it() } }
+    }
+
+    @Synchronized
+    fun addOnce(key: String, cooldownSec: Int, msg: String) {
+        val now = System.currentTimeMillis()
+        val prev = lastOnce[key] ?: 0L
+        if (now - prev < cooldownSec * 1000L) return
+        lastOnce[key] = now
+        add(msg)
+    }
+
+    @Synchronized
+    fun snapshot(): List<LogEntry> = entries.toList()
+
+    @Synchronized
+    fun clear() {
+        entries.clear()
+        listeners.forEach { runCatching { it() } }
+    }
+
+    fun addListener(l: () -> Unit) { listeners.add(l) }
+    fun removeListener(l: () -> Unit) { listeners.remove(l) }
+}
+
+object EmyPrefs {
+    private const val PREFS = "emydpi_prefs"
+    private const val K_DISCORD = "svc_discord"
+    private const val K_ROBLOX = "svc_roblox"
+    private const val K_BROWSERS = "svc_browsers"
+    private const val K_MODE = "mode"
+    private const val K_LEARNED = "learned"
+
+    private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun isDiscordEnabled(ctx: Context) = sp(ctx).getBoolean(K_DISCORD, true)
+    fun setDiscordEnabled(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_DISCORD, v).apply()
+
+    fun isRobloxEnabled(ctx: Context) = sp(ctx).getBoolean(K_ROBLOX, true)
+    fun setRobloxEnabled(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_ROBLOX, v).apply()
+
+    fun isBrowsersEnabled(ctx: Context) = sp(ctx).getBoolean(K_BROWSERS, false)
+    fun setBrowsersEnabled(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_BROWSERS, v).apply()
+
+    fun getMode(ctx: Context): String = sp(ctx).getString(K_MODE, "auto") ?: "auto"
+    fun setMode(ctx: Context, mode: String) = sp(ctx).edit().putString(K_MODE, mode).apply()
+
+    fun getLearned(ctx: Context): String {
+        val raw = sp(ctx).getString(K_LEARNED, "") ?: ""
+        if (!raw.startsWith(EmyState.STATE_VERSION)) return DpiEngine.STRATEGIES[0]
+        val name = raw.removePrefix(EmyState.STATE_VERSION)
+        return if (DpiEngine.STRATEGIES.contains(name)) name else DpiEngine.STRATEGIES[0]
+    }
+
+    fun setLearned(ctx: Context, strat: String) {
+        sp(ctx).edit().putString(K_LEARNED, EmyState.STATE_VERSION + strat).apply()
+    }
+}
