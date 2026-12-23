@@ -7,6 +7,8 @@ Discord, Roblox ve isteğe bağlı olarak tarayıcılar için yerel bağlantı a
 
 ## Kurulum
 
+Adım adım anlatım ve sorun çözümleri: **[Kurulum rehberi](KURULUM.md)**
+
 1. [Android sürümleri](https://github.com/yigitislamoglu/EMYDPI/releases?q=Android&expanded=true) sayfasından en yeni `EMYDPI-Android.apk` dosyasını indir.
 2. Dosyayı aç. Android sorarsa tarayıcına veya dosya yöneticine bu kurulum için izin ver. Kurulum bitince izni geri kapatabilirsin.
 3. EMYDPI'yi aç, uygulamalarını seç, **Başlat**'a dokun ve VPN iznini onayla.

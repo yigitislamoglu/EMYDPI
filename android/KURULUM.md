@@ -1,0 +1,74 @@
+# EMYDPI Android kurulum rehberi
+
+Kurulum birkaç dakika sürer. Root, hesap veya bilgisayar gerekmez.
+
+> [!NOTE]
+> Bu bir beta sürümüdür. Her telefon ve operatörde çalıştığı henüz doğrulanmadı.
+
+## Başlamadan önce
+
+- **Android 10 veya üzeri** gerekir. Bakmak için: **Ayarlar → Telefon hakkında → Android sürümü**. iPhone'da çalışmaz.
+- **Discord veya Roblox telefonunda yüklü olsun.**
+- **Başka bir VPN açıksa kapat.** Android aynı anda tek VPN'e izin verir.
+- **`beta.1` yüklüyse önce onu kaldır.** Yeni sürüm onun üzerine kurulmaz.
+
+## 1. Uygulamayı indir
+
+Telefonundan bu bağlantıya dokun: **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0-beta.2/EMYDPI-Android.apk)**
+
+APK'yı yalnızca bu bağlantıdan veya [sürüm sayfasından](https://github.com/yigitislamoglu/EMYDPI/releases?q=Android&expanded=true) indir. Yorumlardan, gruplardan veya özel mesajlardan gelen dosyaları kurma.
+
+## 2. Kur
+
+1. İnen dosyayı aç. Bildirimlerden veya **Dosyalar → İndirilenler** bölümünden bulabilirsin.
+2. Telefon "bu kaynaktan yüklemeye izin verilmiyor" derse **Ayarlar**'a dokun, izni aç ve geri dön.
+3. **Yükle**'ye dokun.
+4. Kurulum bitince 2. adımda açtığın izni kapat.
+
+Play Store dışından kurulduğu için Play Protect uyarı gösterebilir. Play Protect'i kapatma. Dosyayı yukarıdaki bağlantıdan indirdiğinden emin değilsen kurulumu iptal et.
+
+## 3. Başlat
+
+1. EMYDPI'yi aç.
+2. **Uygulamalar** bölümünde Discord'u, Roblox'u veya ikisini seç. Siteye tarayıcıdan giriyorsan **Tarayıcılar**'ı da aç.
+3. **Başlat**'a dokun.
+4. Bildirim izni sorulursa izin ver. Böylece EMYDPI'yi bildirimden durdurabilirsin.
+5. **Bağlantı isteği** penceresinde **Tamam**'a dokun. Bu, Android'in standart VPN iznidir. EMYDPI uzak bir VPN sunucusu kullanmaz, bağlantıyı telefonunun içinde hazırlar.
+6. **Çalışıyor** yazınca Discord'u veya Roblox'u son uygulamalardan kapatıp yeniden aç.
+
+EMYDPI ekranından çıkabilirsin. Çalıştığı sürece bildirim çubuğunda **EMYDPI çalışıyor** yazar.
+
+**Durdurmak için** uygulamadaki veya bildirimdeki **Durdur**'a dokun.
+
+## Telefon açılınca kendiliğinden başlasın
+
+1. EMYDPI'de **Ayarlar → Telefon açılınca başlat (VPN ayarları)** düğmesine dokun.
+2. EMYDPI'nin yanındaki dişliye dokun, **Her zaman açık VPN**'i aç.
+3. **VPN olmadan bağlantıları engelle** seçeneğini kapalı bırak. Açarsan EMYDPI'den geçmeyen uygulamalar internete çıkamaz.
+
+Bazı telefonlarda bu menünün yeri veya adı farklıdır.
+
+## Sorun mu var?
+
+| Ne görüyorsun? | Ne yap? |
+| --- | --- |
+| **Uygulama yüklenmedi** | Eski EMYDPI'yi kaldırıp tekrar dene. Android sürümünün 10 veya üzeri olduğunu kontrol et. |
+| **Seçtiğin uygulamalar bu telefonda yüklü değil** | Discord'u veya Roblox'u yükle ya da yüklü olan bir uygulamayı seç. |
+| **VPN açılamadı** | Diğer VPN'i kapat. Telefonun VPN ayarlarında onun **Her zaman açık** seçeneğini de kapat, sonra tekrar **Başlat**'a dokun. |
+| **Çalışıyor** yazıyor ama Discord açılmıyor | Discord'u tamamen kapatıp aç. Olmazsa aşağıdaki testi çalıştır. |
+| Bir süre sonra kendi kendine kapanıyor | Telefonun ayarlarında EMYDPI'nin pil kullanımını **Kısıtlanmamış** yap. |
+| Discord tarayıcıda açılmıyor | EMYDPI'de **Tarayıcılar**'ı aç. |
+
+### Bağlantı testini çalıştır
+
+1. EMYDPI'de **Test** sekmesine geç, **Testi başlat**'a dokun.
+2. Bitince **Bildir**'e dokun. Rapor kopyalanır ve GitHub açılır.
+3. Raporu forma yapıştır. Telefon modelini, operatörünü ve Wi-Fi mı mobil veri mi kullandığını ekle.
+
+GitHub hesabın yoksa **Kopyala**'ya dokunup raporu bize başka bir yoldan iletebilirsin. Şifre veya hesap bilgisi paylaşma.
+
+## Güncelleme ve kaldırma
+
+**Güncelleme:** Yeni APK'yı indirip aç, **Güncelle**'ye dokun. "Uygulama yüklenmedi" derse eskisini kaldırıp yenisini kur.
+
+**Kaldırma:** Önce **Durdur**'a dokun, sonra EMYDPI'yi diğer uygulamalar gibi kaldır.

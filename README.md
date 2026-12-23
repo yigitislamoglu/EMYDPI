@@ -9,80 +9,56 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lisans-MIT-14161F?style=for-the-badge" alt="MIT lisansı"></a>
 </p>
 
-<p align="center">
-  <a href="#indir">İndir</a> ·
-  <a href="#windows-kurulumu">Kurulum</a> ·
-  <a href="#discord-açılmıyorsa">Discord açılmıyorsa</a> ·
-  <a href="#sık-sorulanlar">Sık sorulanlar</a> ·
-  <a href="NASIL-CALISIR.md">Nasıl çalışır?</a>
-</p>
-
 EMYDPI, Türkiye'de Discord, Roblox ve Wattpad'e bağlanmanı kolaylaştıran ücretsiz ve açık kaynaklı bir araçtır. Uzak bir VPN sunucusu kullanmaz. Bağlantıyı kendi cihazında hazırlar ve doğrudan servise gönderir.
-
-- **Sadece seçtiğin servisler.** Diğer siteler ve oyunlar EMYDPI'den geçmez.
-- **Yöntemi kendisi bulur.** 19 bağlantı yöntemini hattında dener, çalışanı kaydeder.
-- **Bir kez kurarsın.** Windows'ta arka planda çalışır, bilgisayar açılınca başlar.
-- **Hesabına dokunmaz.** Mesajlarını ve şifreni okuyamaz, sahte sertifika kurmaz.
 
 ## İndir
 
-| Platform | Dosya | Durum |
+| Cihazın | İndir | Nasıl kurulur? |
 | --- | --- | --- |
-| **Windows 10 / 11** | [EMYDPI.zip](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip) | Kararlı · [kurulum](#windows-kurulumu) |
-| **Windows 2.6.0** (yeni panel, Vodafone denemesi) | [EMYDPI.zip](https://github.com/yigitislamoglu/EMYDPI/releases/download/v2.6.0/EMYDPI.zip) | Beta · [yenilikler](CHANGELOG.md) |
-| **Linux** (systemd) | [EMYDPI-Linux.tar.gz](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz) | Kararlı · [kurulum](linux/README.md) |
-| **Android 10+** | [Android sürümleri](https://github.com/yigitislamoglu/EMYDPI/releases?q=Android&expanded=true) | Beta · [kurulum](android/README.md) |
-| **macOS 13+** | [Apple Silicon](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-arm64.dmg) · [Intel](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-x86_64.dmg) | Beta · [kurulum](macos/README.md) |
+| **Windows 10 / 11** | **[EMYDPI-Kurulum.exe](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Kurulum.exe)** | İndir, aç, **Kur**'a bas |
+| **Android 10+** (beta) | **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0-beta.2/EMYDPI-Android.apk)** | İndir, yükle, **Başlat**'a dokun |
+| **Linux** | [EMYDPI-Linux.tar.gz](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz) | [Üç satır komut](docs/KURULUM.md#linux) |
+| **macOS 13+** (beta) | [Apple Silicon](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-arm64.dmg) · [Intel](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-x86_64.dmg) | [macOS sayfası](macos/README.md) |
+
+Adım adım anlatım: **[Kurulum rehberi](docs/KURULUM.md)** · Takıldıysan: **[Sorun çözme](docs/SORUN-COZME.md)**
 
 > [!WARNING]
-> EMYDPI'yi yalnızca bu deponun **Releases** sayfasından indir. Yorumlarda veya özel mesajlarda gönderilen dosyaları ve komutları çalıştırma.
+> EMYDPI'yi yalnızca bu sayfadan indir. Yorumlarda, videolarda veya özel mesajlarda gönderilen dosyaları ve komutları çalıştırma.
 
-## Windows kurulumu
+## Windows'ta kurulum
 
-1. `EMYDPI.zip` dosyasını kalıcı bir klasöre çıkar. Arşivin içinden çalıştırma.
-2. **EMYDPI.bat** dosyasını aç ve yönetici iznini onayla.
-3. İstediğin servisleri seç, **Kur**'a bas.
-4. **Çalışıyor** yazınca Discord'u, Roblox'u veya tarayıcını yeniden aç.
+1. **EMYDPI-Kurulum.exe** dosyasını aç, izin isterse **Evet** de.
+2. **Kur**'a bas ve bitmesini bekle.
+3. Discord veya Roblox açıksa kapatıp yeniden aç.
 
-Pencereyi kapatabilirsin, bağlantı arka planda sürer. Aşağıdaki panel 2.6.0 beta sürümündendir.
+Hepsi bu. EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinden başlar. Paneli Başlat menüsünden açabilirsin.
 
 <p align="center"><img src="assets/gui.png" alt="EMYDPI panelinin Durum sayfası, servislere giden bağlantı haritası" width="720"></p>
 
-<details>
-<summary><b>Güncelleme ve kaldırma</b></summary>
+**"Windows kişisel bilgisayarınızı korudu" yazıyorsa:** Programın ücretli imza sertifikası yok, Windows bu yüzden onu tanımıyor. Dosyayı bu sayfadan indirdiysen **Ek bilgi → Yine de çalıştır** ile devam edebilirsin. Önce kontrol etmek istersen: [dosya doğrulama](docs/KURULUM.md#dosyanın-gerçek-olduğunu-kontrol-et).
 
-**Güncelleme:** Açık EMYDPI penceresini kapat, yeni paketi ayrı bir klasöre çıkar, `EMYDPI.bat` ile açıp **Onar**'a bas. Ayarların korunur.
+## Neler yapar?
 
-**Kaldırma:** **Ayarlar → Bakım → EMYDPI'yi kaldır**. İşlem bitince klasörü silebilirsin.
+- **Sadece seçtiğin servisler.** Diğer siteler ve uygulamalar EMYDPI'den geçmez.
+- **Yöntemi kendisi bulur.** 19 bağlantı yöntemini hattında dener, çalışanı kaydeder.
+- **Discord uygulamasının güncellemesini de taşır.** Tarayıcıda açılıp uygulamada takılan hatlar için ayrı bir güncelleme köprüsü vardır.
+- **Hesabına dokunmaz.** Mesajlarını ve şifreni okuyamaz, bilgisayarına sertifika kurmaz.
 
-</details>
+## Sık karşılaşılan sorunlar
 
-<details>
-<summary><b>Panelde neler var?</b></summary>
-
-| Bölüm | Ne yapar? |
+| Sorun | Kısa çözüm |
 | --- | --- |
-| **Durum** | Servisleri seçer, kurar, durdurur ve başlatır |
-| **Bağlantı testi** | Hattında çalışan yöntemi bulur, paylaşabileceğin raporu hazırlar |
-| **Günlük** | Son bağlantıları ve sorunları gösterir |
-| **Ayarlar → Genel** | Discord güncelleme köprüsü, bildirim alanı simgesi, günlük düzeyi |
-| **Ayarlar → DNS** | EMYDPI'nin DNS tercihi ve isteğe bağlı sistem DNS'i |
-| **Ayarlar → Yöntem** | Otomatik veya elle bağlantı yöntemi |
-| **Ayarlar → Bakım** | Discord'u onarma, günlüğü temizleme, varsayılanlar, kaldırma |
+| Discord "Checking for updates" ekranında kalıyor | **Ayarlar → Bakım → Discord'u onar** · [ayrıntı](docs/SORUN-COZME.md#discord-güncellemede-kalıyor) |
+| Vodafone'da bağlanmıyor | **Bağlantı testi**'ni çalıştır, sonra **Discord'u onar** · [ayrıntı](docs/SORUN-COZME.md#vodafone) |
+| Tarayıcıda açılmıyor | Tarayıcının **Güvenli DNS** ayarını kapat · [ayrıntı](docs/SORUN-COZME.md#tarayıcıda-açılmıyor) |
+| Antivirüs uyarı verdi | Antivirüsünü kapatma, dosyayı doğrula · [adımlar](docs/SORUN-COZME.md#antivirüs-uyarısı) |
+| "443 portu dolu" | Mesajda adı yazan programı kapat, **Onar**'a bas · [ayrıntı](docs/SORUN-COZME.md#443-portu-dolu) |
+| GoodbyeDPI, zapret veya SplitWire yüklü | Önce onu kaldır, sonra **Onar**'a bas · [ayrıntı](docs/SORUN-COZME.md#goodbyedpi-zapret-splitwire) |
 
-</details>
-
-## Discord açılmıyorsa
-
-**Tarayıcıda açılıyor ama uygulama "Checking for updates" ekranında kalıyorsa** sorun çoğunlukla Discord'un güncelleyicisindedir. Güncelleyici, tarayıcıdan farklı bir bağlantı türü (TLS 1.2) kullanır. Vodafone hatlarından gelen raporlarda bu bağlantının kesildiğini, TLS 1.3'ün ise geçtiğini gördük. EMYDPI güncellemeyi bu yüzden TLS 1.3 kullanan yerel bir köprüden geçirir.
-
-1. [2.6.0 beta](https://github.com/yigitislamoglu/EMYDPI/releases/tag/v2.6.0) sürümünü kur. **Yöntem: Otomatik** ve **Ayarlar → Genel → Discord güncelleme köprüsü: açık** olsun.
-2. **Bağlantı testi**'ni çalıştır.
-3. **Ayarlar → Bakım → Discord'u onar**'a bas.
-4. Hâlâ açılmıyorsa **Sorunu bize bildir** ile raporunu gönder.
+Çözülmediyse paneldeki **Sorunu bize bildir** düğmesiyle [raporunu gönder](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose).
 
 > [!NOTE]
-> Bu çözüm Vodafone hattında ve Windows 10'da henüz geliştirici tarafından denenmedi. Sonucunu [bildirmen](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose) çok işimize yarar, çalıştıysa da yaz.
+> Vodafone Net kullanan iki kişi 2.5.0'dan sonra Discord'un açıldığını bildirdi. Yeni sürümün Vodafone sonuçlarını hâlâ topluyoruz, çalıştıysa da yazman çok işimize yarar.
 
 ## Sık sorulanlar
 
@@ -94,38 +70,30 @@ Uzak bir sunucudan geçmezsin. Android'de sistemin VPN özelliği kullanılır a
 </details>
 
 <details>
-<summary><b>Antivirüsüm uyarı verdi, ne yapmalıyım?</b></summary>
+<summary><b>Nasıl güncellerim?</b></summary>
 
-EMYDPI bağlantı paketlerini böler, `hosts` dosyasına satır ekler ve bir Windows hizmeti kurar. Zararlı yazılımlar da benzer işler yapabildiği için bazı antivirüsler uyarı verebilir. Programın imza sertifikası da henüz yok. Uyarıyı körü körüne geçme:
-
-1. Dosyayı bu deponun Releases sayfasından indirdiğinden emin ol.
-2. PowerShell'de `Get-FileHash .\EMYDPI.zip -Algorithm SHA256` çalıştır, sonucu sürümdeki `SHA256SUMS.txt` ile karşılaştır.
-3. Değer tutmuyorsa dosyayı sil. Tutuyorsa uyarının adını ve gösterdiği dosyayı [bize bildir](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose).
-
-Kaynak kodun tamamı buradadır. Güvenmek istemezsen programı `build.ps1` ile kendin derleyebilirsin.
-
-Antivirüsünü kapatma.
+Panel yeni sürüm çıkınca haber verir. Yeni **EMYDPI-Kurulum.exe** dosyasını indirip açman yeterli, ayarların korunur.
 
 </details>
 
 <details>
-<summary><b>GoodbyeDPI, zapret veya SplitWire kullanıyorum</b></summary>
+<summary><b>Nasıl kaldırırım?</b></summary>
 
-EMYDPI ile aynı anda çalışmazlar. Önce diğerini kaldır, sonra EMYDPI'de **Onar**'a bas.
-
-</details>
-
-<details>
-<summary><b>"443 portu dolu" diyor</b></summary>
-
-Başka bir program EMYDPI'nin kullandığı portu tutuyor. Panel programın adını gösterir. Onu kapatıp tekrar dene.
+Windows **Ayarlar → Uygulamalar → Yüklü uygulamalar → EMYDPI → Kaldır**. Eklediği yönlendirmeler ve Discord ayarı da geri alınır.
 
 </details>
 
 <details>
-<summary><b>Diğer siteler de açılmıyor</b></summary>
+<summary><b>iPhone'da çalışır mı?</b></summary>
 
-EMYDPI'yi **Durdur** ve tekrar dene. Sorun sürüyorsa kaynağı EMYDPI değildir. Sistem DNS'ini EMYDPI'den değiştirdiysen **Ayarlar → DNS** bölümünden geri al.
+Hayır, iPhone sürümü yok.
+
+</details>
+
+<details>
+<summary><b>Başka site veya oyun eklenebilir mi?</b></summary>
+
+Şu an Discord, Roblox ve Wattpad destekleniyor. İsteğini [öneri olarak yazabilirsin](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose).
 
 </details>
 
@@ -135,14 +103,29 @@ EMYDPI'yi **Durdur** ve tekrar dene. Sorun sürüyorsa kaynağı EMYDPI değildi
 - **Tek istisna Discord güncelleme dosyalarıdır.** Köprü bunları sunucu sertifikasını doğrulayarak indirir ve bilgisayarının içinden Discord'a verir. Hesap verisi içermezler.
 - Telemetri yoktur. Panel yalnızca yeni sürüm var mı diye GitHub'a bakar.
 - Günlükler cihazında kalır. Rapor paylaşmadan önce içeriğini gözden geçir.
-- Windows'ta `hosts`, seçili servislere özel DNS kuralları ve bir Windows hizmeti eklenir. Kaldırınca geri alınır.
+- Windows'ta `hosts` kayıtları, seçili servislere özel DNS kuralları ve bir Windows hizmeti eklenir. Kaldırınca geri alınır.
 
-Tüm ayrıntılar: [EMYDPI nasıl çalışır?](NASIL-CALISIR.md)
+## Kaynak kod
 
-## Katkı
+Programın tamamı bu depoda, istediğin dosyayı açıp okuyabilirsin:
 
-[Sorun bildir](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose) · [Değişiklik günlüğü](CHANGELOG.md) · [Tüm sürümler](https://github.com/yigitislamoglu/EMYDPI/releases)
+| Dosya | Görevi |
+| --- | --- |
+| [emydpi-proxy.cs](emydpi-proxy.cs) | Bağlantı motoru: yöntemler, şifreli DNS, Discord güncelleme köprüsü |
+| [emydpi-service.cs](emydpi-service.cs) | Windows hizmeti ve bildirim alanı simgesi |
+| [emydpi.ps1](emydpi.ps1) · [emydpi-service-install.ps1](emydpi-service-install.ps1) | Kurma, kaldırma, onarma ve bağlantı testi |
+| [emydpi-gui.ps1](emydpi-gui.ps1) | Panel |
+| [kurulum/EMYDPI.iss](kurulum/EMYDPI.iss) | Windows kurulum programı |
+| [android/](android) · [linux/](linux) · [macos/](macos) | Diğer platformlar |
 
-Raporunda operatörünü, sürümünü ve hangi adımda takıldığını yazman yeterli. Hesap bilgisi veya ham günlük paylaşma.
+Windows kurulum programı ve Android uygulaması [GitHub Actions](https://github.com/yigitislamoglu/EMYDPI/actions)'ta bu koddan derlenir. Windows kurulumu her derlemede temiz bir bilgisayara kurulup kaldırılarak denenir.
+
+Kendin derlemek için: `build.ps1`, ardından [Inno Setup](https://jrsoftware.org/isinfo.php) ile `ISCC.exe kurulum\EMYDPI.iss`. Android için: [derleme adımları](android/README.md#kaynaktan-derleme).
+
+Bağlantının nasıl çalıştığını merak ediyorsan: **[EMYDPI nasıl çalışır?](NASIL-CALISIR.md)**
+
+## Bağlantılar
+
+[Kurulum rehberi](docs/KURULUM.md) · [Sorun çözme](docs/SORUN-COZME.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Tüm sürümler](https://github.com/yigitislamoglu/EMYDPI/releases) · [Sorun bildir](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose)
 
 <sub>EMYDPI'nin Discord, Roblox veya Wattpad ile bağlantısı yoktur. [MIT lisansı](LICENSE) © Yiğit Can İslamoğlu</sub>

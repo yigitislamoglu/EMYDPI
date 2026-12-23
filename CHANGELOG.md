@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü
 
+## [2.6.1] - 2026-12-23
+
+- **Tek dosyayla Windows kurulumu:** `EMYDPI-Kurulum.exe` indirilir, açılır ve kurar. Zip çıkarmak gerekmez. Başlat menüsüne kısayol, Windows'un uygulama listesine kaldırma seçeneği eklenir. Güncellemede ayarlar korunur.
+- Kurulum programı her derlemede temiz Windows sunucularına kurulup kaldırılarak denenir.
+- Ayrıntılı [kurulum rehberi](docs/KURULUM.md) ve [sorun çözme](docs/SORUN-COZME.md) sayfaları eklendi, ana sayfa yenilendi.
+- 2.6.0 betadaki yenilikler artık ana sürümde.
+
 ## [2.6.0] - 2026-12-23 (beta)
 
 - **Discord'un yeni istemcisi ve kurulum programı:** Bunlar güncelleme adresini `settings.json` yerine `launcher_settings.toml` dosyasından okuyor. 2.5.0'daki köprü ayarı bu yüzden onlara ulaşmıyordu. EMYDPI artık iki dosyayı da ayarlıyor, durdurulunca veya kaldırılınca yalnızca kendi satırını siliyor.
@@ -13,7 +20,7 @@
 
 Vodafone hattında ve Windows 10'da gerçek istemci sonucu henüz doğrulanmadı.
 
-## [Android 3.0.0-beta.2] - Yayımlanmadı
+## [Android 3.0.0-beta.2] - 2026-12-23
 
 - VPN açıkken bağlantıların başarısız olmasına yol açabilecek soket koruma hatası giderildi.
 - Wi-Fi ile mobil veri arasında geçişte DNS ve yöntem yeniden kontrol edilir.
@@ -21,9 +28,10 @@ Vodafone hattında ve Windows 10'da gerçek istemci sonucu henüz doğrulanmadı
 - 443 dışındaki bağlantılar istemciden veri beklemeden kurulur. QUIC yerine TCP kullanılır.
 - Bağlantı testi sunucu adını da doğrular.
 - Yeni uygulama ve bildirim simgesi.
+- Kalıcı imza anahtarı: bundan sonraki sürümler üzerine kurulabilir. `beta.1` yüklüyse önce kaldırılmalı.
 - DNS tercihi ve VPN ayarlarına kısayol eklendi. Android 15'te ekranın sistem çubuklarının altında kalması giderildi.
 
-Gerçek telefonda henüz doğrulanmadı.
+Bir telefonda denendi. Diğer telefon ve operatörlerden sonuç bekleniyor.
 
 ## [2.5.0] - 2026-12-23
 

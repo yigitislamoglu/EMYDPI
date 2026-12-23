@@ -1,7 +1,7 @@
 # EMYDPI nasıl çalışır?
 
 Bu doküman EMYDPI'nin arka planda tam olarak ne yaptığını adım adım anlatır. Kısa özet için
-[README](README.md)'ye bakabilirsin.
+[README](README.md)'ye, kurulum için [kurulum rehberine](docs/KURULUM.md) bakabilirsin.
 
 - [1. Engel nasıl uygulanıyor?](#1-engel-nasıl-uygulanıyor)
 - [2. EMYDPI engeli nasıl aşıyor?](#2-emydpi-engeli-nasıl-aşıyor)
@@ -169,7 +169,8 @@ Proxy logunda (arayüzde **Günlük** sayfasında) bu şöyle görünür:
 
 ## 4. Kurulumda ne oluyor?
 
-`Kur / Onar` sırasıyla şunları yapar:
+`EMYDPI-Kurulum.exe` dosyaları `C:\Program Files\EMYDPI\Kurulum` klasörüne koyar ve paneldeki **Kur / Onar** ile aynı işlemi
+başlatır. `Kur / Onar` sırasıyla şunları yapar:
 
 0. **Ön kontroller:** Windows sürümü (10 1809+ / 11), PowerShell kısıtlaması, çakışan DPI programları
    (GoodbyeDPI, zapret vb.) ve 443 portunun boş olup olmadığı kontrol edilir. Sorun varsa Türkçe açıklamayla durur.
@@ -235,7 +236,8 @@ Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütunuyla `--
 
 Windows kaynak kodunun tamamı pakettedir, istersen her satırını okuyabilirsin:
 [`EMYDPI.bat`](EMYDPI.bat) · [`emydpi-gui.ps1`](emydpi-gui.ps1) · [`emydpi.ps1`](emydpi.ps1) · [`emydpi-proxy.ps1`](emydpi-proxy.ps1) ·
-[`emydpi-proxy.cs`](emydpi-proxy.cs) · [`emydpi-service.cs`](emydpi-service.cs) · [`emydpi-service-install.ps1`](emydpi-service-install.ps1)
+[`emydpi-proxy.cs`](emydpi-proxy.cs) · [`emydpi-service.cs`](emydpi-service.cs) · [`emydpi-service-install.ps1`](emydpi-service-install.ps1) ·
+[`kurulum/EMYDPI.iss`](kurulum/EMYDPI.iss) (kurulum programı)
 
 Paketteki `emy-service.exe`, `emydpi-proxy.cs` ve `emydpi-service.cs` dosyalarından [`build.ps1`](build.ps1) ile derlenir.
 Bu programı silersen kurulum aynı kodu bilgisayarında derler.

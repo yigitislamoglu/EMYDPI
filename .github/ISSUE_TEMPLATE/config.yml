@@ -1,8 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Sık Sorulan Sorular ve Sorun Giderme
-    url: https://github.com/yigitislamoglu/EMYDPI#-sorun-giderme
-    about: Yeni konu açmadan önce sık sorulan sorulara göz at.
+  - name: Sorun çözme
+    url: https://github.com/yigitislamoglu/EMYDPI/blob/main/docs/SORUN-COZME.md
+    about: Yeni konu açmadan önce buraya bak, çözümü yazıyor olabilir.
   - name: Nasıl çalışır? (Teknik doküman)
     url: https://github.com/yigitislamoglu/EMYDPI/blob/main/NASIL-CALISIR.md
     about: EMYDPI'nin DNS ve DPI atlatma mekanizmasının ayrıntıları.

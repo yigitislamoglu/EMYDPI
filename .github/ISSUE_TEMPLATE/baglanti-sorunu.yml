@@ -67,7 +67,7 @@ body:
       label: Bağlantı testi raporu
       description: EMYDPI → Bağlantı testi → "Raporu kopyala" ile aldığın metni buraya yapıştır (Ctrl+V).
       placeholder: |
-        EMYDPI 2.6.0 bağlantı raporu
+        EMYDPI 2.6.1 bağlantı raporu
         ...
     validations:
       required: true

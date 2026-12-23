@@ -3,7 +3,7 @@
 param([switch]$NoElevate)
 
 $ErrorActionPreference = 'Stop'
-$Version = '2.6.0'
+$Version = '2.6.1'
 $Dir     = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Main    = Join-Path $Dir 'emydpi.ps1'
 $ServiceDir = Join-Path $env:ProgramFiles 'EMYDPI'
@@ -1119,11 +1119,11 @@ foreach ($k in @($SetTabs.Keys)) {
 $Help = @(
     @('Discord "Checking for updates" ekranında kalıyor', 'Durum sayfasında Çalışıyor yazmıyorsa Başlat''a bas. Yazıyorsa Bağlantı testi''ni çalıştır: hattına uyan yöntemi bulur ve kaydeder. Hâlâ takılıyorsa Ayarlar > Bakım > Discord''u onar''a bas.'),
     @('Vodafone kullanıyorum, bağlanmıyor', 'Yöntem Otomatik, Ayarlar > Genel''deki Discord güncelleme köprüsü açık olsun. Bağlantı testi''ni çalıştır, ardından Ayarlar > Bakım > Discord''u onar''a bas. Yine olmazsa "Sorunu bize bildir" ile raporu gönder; hattında hangi yöntemin geçtiğini rapordan görüyoruz.'),
-    @('Antivirüs uyarı veriyor veya kurulum yarım kalıyor', 'Windows Güvenliği koruma geçmişini ve dosya izinlerini kontrol et. Paketi resmî sürümün SHA-256 değeriyle doğrula.'),
+    @('Antivirüs uyarı veriyor veya kurulum yarım kalıyor', 'Antivirüsünü kapatma. Uyarının adını ve gösterdiği dosyayı not et, EMYDPI''yi yalnızca GitHub sayfamızdan yeniden indir. Adım adım anlatım GitHub''daki Sorun çözme sayfasında.'),
     @('GoodbyeDPI, zapret veya SplitWire kullanıyordum', 'İkisi aynı anda çalışamaz. Önce onu kaldır, sonra EMYDPI''de Onar''a bas.'),
     @('Roblox açılmıyor', 'Roblox''u görev yöneticisinden tamamen kapatıp yeniden aç. Durum sayfasında Roblox''un açık olduğundan emin ol.'),
     @('Tarayıcıdan giremiyorum', 'Tarayıcının ayarlarından "Güvenli DNS"i kapat ve tarayıcıyı yeniden başlat.'),
-    @('EMYDPI klasörünü taşıdım', 'Yeni yerinden EMYDPI.bat''ı açıp Onar''a bas.')
+    @('EMYDPI klasörünü taşıdım', 'Yeni yerinden EMYDPI.bat''ı açıp Onar''a bas. EMYDPI-Kurulum.exe ile kurarsan klasörle uğraşmazsın.')
 )
 foreach ($h in $Help) {
     $q = New-Object Windows.Controls.Primitives.ToggleButton; $q.Content = $h[0]; $q.Style = $win.FindResource('Faq')
