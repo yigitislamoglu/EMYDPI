@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/yigitislamoglu/EMYDPI/releases/latest"><img src="https://img.shields.io/github/v/release/yigitislamoglu/EMYDPI?style=for-the-badge&color=5865F2&label=S%C3%BCr%C3%BCm" alt="Son sürüm"></a>
   <a href="https://github.com/yigitislamoglu/EMYDPI/releases"><img src="https://img.shields.io/github/downloads/yigitislamoglu/EMYDPI/total?style=for-the-badge&color=14161F&label=%C4%B0ndirme" alt="Toplam indirme"></a>
-  <a href="https://github.com/yigitislamoglu/EMYDPI/stargazers"><img src="https://img.shields.io/github/stars/yigitislamoglu/EMYDPI?style=for-the-badge&color=14161F&label=Y%C4%B1ld%C4%B1z" alt="Yıldız"></a>
+  <a href="https://github.com/yigitislamoglu/EMYDPI"><img src="https://img.shields.io/github/stars/yigitislamoglu/EMYDPI?style=for-the-badge&color=14161F&label=Y%C4%B1ld%C4%B1z" alt="Yıldız"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lisans-MIT-14161F?style=for-the-badge" alt="MIT lisansı"></a>
 </p>
 
