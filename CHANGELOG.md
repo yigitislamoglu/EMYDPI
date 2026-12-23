@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü
 
+## [2.4.4] - 2026-12-23
+
+- Windows proxy’si otomatik başlayan bir Windows hizmeti olarak kurulur. Arayüz kapanınca hizmet çalışmaya devam eder.
+- Oturum açıldığında ayrı bir bildirim alanı simgesi başlar. Simge arayüzü açar.
+- Kurulum eski zamanlanmış proxy görevinden hizmete geçer. Başlatma başarısızsa önceki hizmet veya görev geri yüklenmeye çalışılır.
+- 2.4.3’teki başlangıçta ek yöntem ölçümü kaldırıldı. Çalışan yöntem sırf bu ölçüm nedeniyle değiştirilmez.
+
 ## [2.4.3] - 2026-12-23
 
 - Windows proxy başlatma yalnızca zamanlanmış görev üzerinden yapılır. Eksik veya eski görev onarılır, önceki görevin durması beklenir.

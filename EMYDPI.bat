@@ -1,6 +1,6 @@
 @echo off
 setlocal
-set "VER=2.4.3"
+set "VER=2.4.4"
 title EMYDPI v%VER% - Discord + Roblox + Wattpad
 cd /d "%~dp0"
 
@@ -8,7 +8,7 @@ cd /d "%~dp0"
 set "ARG="
 if /i "%~1"=="konsol" set "ARG=konsol"
 
-:: --- Yonetici yetkisi (hosts ve zamanlanmis gorev icin gerekli) ---
+:: --- Yonetici yetkisi (hosts, DNS ve Windows hizmeti icin gerekli) ---
 net session >nul 2>&1
 if %errorlevel% neq 0 (
     echo Yonetici izni isteniyor...

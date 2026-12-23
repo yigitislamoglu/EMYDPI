@@ -27,7 +27,7 @@ using System.Threading.Tasks;
 
 public static class EmyProxy
 {
-    public const string Version = "2.4.3";
+    public const string Version = "2.4.4";
 
     static readonly object LogLock = new object();
     static string LogPath, StatePath, DnsPath;
@@ -121,6 +121,11 @@ public static class EmyProxy
 
     static string[] SelectedServices;
 
+    public static bool IsSupportedMode(string mode)
+    {
+        return mode == "auto" || Array.IndexOf(Strategies, mode) >= 0;
+    }
+
     public static void SelectServices(string services)
     {
         SelectedServices = services.Split(',');
@@ -144,8 +149,25 @@ public static class EmyProxy
     }
 
     // ================= çalıştırma =================
+    static volatile bool Stopping;
+    static volatile TcpListener RunningListener;
+    static volatile Socket RunningDns;
+
+    public static void Stop()
+    {
+        Stopping = true;
+        try { if (RunningListener != null) RunningListener.Stop(); } catch { }
+        try { if (RunningDns != null) RunningDns.Close(); } catch { }
+    }
+
     public static void Run(int port, string mode, string logPath, string dnsIp)
     {
+        RunWithReady(port, mode, logPath, dnsIp, null);
+    }
+
+    public static void RunWithReady(int port, string mode, string logPath, string dnsIp, Action ready)
+    {
+        Stopping = false;
         Init(mode, logPath);
         TcpListener listener = new TcpListener(IPAddress.Loopback, port);
         try { listener.Start(256); }
@@ -154,21 +176,40 @@ public static class EmyProxy
             LogOnce("listen", 60, "[!] 127.0.0.1:" + port + " açılamadı, başka bir program kullanıyor olabilir: " + e.Message);
             throw;
         }
-        NetworkChange.NetworkAddressChanged += delegate { OnNetworkChanged(); };
-        NetworkChange.NetworkAvailabilityChanged += delegate { OnNetworkChanged(); };
+        RunningListener = listener;
+        NetworkAddressChangedEventHandler addressChanged = delegate { OnNetworkChanged(); };
+        NetworkAvailabilityChangedEventHandler availabilityChanged = delegate { OnNetworkChanged(); };
+        NetworkChange.NetworkAddressChanged += addressChanged;
+        NetworkChange.NetworkAvailabilityChanged += availabilityChanged;
 
         Log("[+] EMYDPI " + Version + " başladı · yöntem: " + (mode == "auto" ? "otomatik (son: " + Strategies[Learned] + ")" : mode + " (elle)"));
-        if (!string.IsNullOrEmpty(dnsIp)) StartDns(dnsIp);
-        if (mode == "auto") ThreadPool.QueueUserWorkItem(delegate { Tune(false); });
-
-        while (true)
+        try
         {
-            TcpClient c;
-            try { c = listener.AcceptTcpClient(); }
-            catch (Exception e) { LogOnce("accept", 60, "[!] Bağlantı kabul hatası: " + e.Message); Thread.Sleep(200); continue; }
-            Thread t = new Thread(Handle, 256 * 1024);
-            t.IsBackground = true;
-            t.Start(c);
+            if (!string.IsNullOrEmpty(dnsIp) && !StartDns(dnsIp) && ready != null)
+                throw new InvalidOperationException("Yerel DNS dinleyicisi başlatılamadı.");
+            if (mode == "auto") ThreadPool.QueueUserWorkItem(delegate { Tune(false); });
+            if (ready != null) ready();
+            while (!Stopping)
+            {
+                TcpClient c;
+                try { c = listener.AcceptTcpClient(); }
+                catch (Exception e)
+                {
+                    if (Stopping) break;
+                    LogOnce("accept", 60, "[!] Bağlantı kabul hatası: " + e.Message); Thread.Sleep(200); continue;
+                }
+                Thread t = new Thread(Handle, 256 * 1024);
+                t.IsBackground = true;
+                t.Start(c);
+            }
+        }
+        finally
+        {
+            Stop();
+            RunningListener = null;
+            RunningDns = null;
+            NetworkChange.NetworkAddressChanged -= addressChanged;
+            NetworkChange.NetworkAvailabilityChanged -= availabilityChanged;
         }
     }
 
@@ -548,16 +589,18 @@ public static class EmyProxy
     // ================= yerel DNS (sadece Discord / Roblox / Wattpad adları) =================
     // Windows'un NRPT kuralı yalnızca bu alan adlarının sorgularını buraya yollar. Cevaplar şifreli DNS'ten
     // (önce Cloudflare) gelir. hosts dosyasında olmayan alt alan adları da böylece çalışır.
-    static void StartDns(string ip)
+    static bool StartDns(string ip)
     {
+        Socket s = null;
         try
         {
-            Socket s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
             s.IOControl(unchecked((int)0x9800000C), new byte[] { 0, 0, 0, 0 }, null);   // SIO_UDP_CONNRESET kapalı
             s.Bind(new IPEndPoint(IPAddress.Parse(ip), 53));
+            RunningDns = s;
             Thread t = new Thread(delegate ()
             {
-                while (true)
+                while (!Stopping)
                 {
                     try
                     {
@@ -570,13 +613,19 @@ public static class EmyProxy
                             try { byte[] a = AnswerDns(buf, n); if (a != null) s.SendTo(a, to); } catch { }
                         });
                     }
-                    catch { Thread.Sleep(50); }
+                    catch { if (Stopping) break; Thread.Sleep(50); }
                 }
             });
             t.IsBackground = true;
             t.Start();
+            return true;
         }
-        catch (Exception e) { Log("[i] Yerel DNS açılamadı (" + e.Message + "). Bağlantılar hosts kayıtlarıyla devam eder."); }
+        catch (Exception e)
+        {
+            try { if (s != null) s.Close(); } catch { }
+            Log("[!] Yerel DNS açılamadı (" + e.Message + ").");
+            return false;
+        }
     }
 
     static byte[] AnswerDns(byte[] q, int n)
@@ -1115,41 +1164,8 @@ public static class EmyProxy
     static bool PreferMeasured(int candidate, int candidateMs, int current, int currentMs)
     {
         // Küçük ölçüm dalgalanmalarında yöntem değiştirme.
-        int currentScore = StrategyScore(current, currentMs);
-        return StrategyScore(candidate, candidateMs) + Math.Max(40, currentScore / 5) < currentScore;
-    }
-
-    static int MeasuredPair(int first, int second)
-    {
-        return first < 0 || second < 0 ? -1 : Math.Max(first, second);
-    }
-
-    // Çalışan kayıtlı yöntemi koru; kısa aday listesini aynı adres üzerinde ölç.
-    // Yeni yöntem ancak iki başarılı ölçümde de belirgin biçimde hızlıysa seçilir.
-    static int RecheckResponsive(string host, string ip, int current, int firstMs)
-    {
-        string[] names = new string[] { "splitsni", "split2", "tlsrec", "tlsrecmid", "tlsrec2" };
-        int[] measured = ProbeAll(host, ip, names);
-        int currentMs = MeasuredPair(firstMs, Probe(host, ip, Strategies[current]));
-        if (currentMs < 0) return current;
-        List<int> candidates = new List<int>();
-        for (int i = 0; i < names.Length; i++)
-        {
-            int id = Array.IndexOf(Strategies, names[i]);
-            if (id >= 0 && id != current && measured[i] >= 0 && PreferMeasured(id, measured[i], current, currentMs))
-                candidates.Add(i);
-        }
-        candidates.Sort(delegate(int a, int b) {
-            return StrategyScore(Array.IndexOf(Strategies, names[a]), measured[a]).CompareTo(
-                StrategyScore(Array.IndexOf(Strategies, names[b]), measured[b]));
-        });
-        foreach (int i in candidates)
-        {
-            int id = Array.IndexOf(Strategies, names[i]);
-            int ms = MeasuredPair(measured[i], Probe(host, ip, names[i]));
-            if (ms >= 0 && PreferMeasured(id, ms, current, currentMs)) return id;
-        }
-        return current;
+        if (candidateMs < 0 || currentMs < 0) return false;
+        return StrategyScore(candidate, candidateMs) + 40 < StrategyScore(current, currentMs);
     }
 
     static bool IsDeadForHost(string host, int idx)
@@ -1231,9 +1247,8 @@ public static class EmyProxy
                     if (r >= 0)
                     {
                         if (ShouldRecheck(previousMethod)) { previousMs = r; break; }
-                        int responsive = RecheckResponsive(host, ips[t % ips.Length], previousMethod, r);
-                        SaveLearned(responsive);
-                        Log("[+] Bağlantı hazır · yöntem: " + Strategies[Learned] + (responsive == previousMethod ? " · " + r + " ms" : " · yeniden ölçüldü"));
+                        SaveLearned(previousMethod);
+                        Log("[+] Bağlantı hazır · yöntem: " + Strategies[Learned] + " · " + r + " ms");
                         lastTune = DateTime.Now;
                         return;
                     }

@@ -161,7 +161,10 @@ Proxy logunda (arayüzde **Günlük** sayfasında) bu şöyle görünür:
 
 0. **Ön kontroller:** Windows sürümü (10 1809+ / 11), PowerShell kısıtlaması, çakışan DPI programları
    (GoodbyeDPI, zapret vb.) ve 443 portunun boş olup olmadığı kontrol edilir. Sorun varsa Türkçe açıklamayla durur.
-1. **hosts dosyası:** İlk değişiklikten önce yedek alınır (`hosts.emydpi.bak`). Ardından şu blok eklenir:
+1. **Windows hizmeti:** Ürün dosyaları `C:\Program Files\EMYDPI` klasörüne kurulur.
+   Proxy, otomatik başlayan `EMYDPIProxy` hizmeti olarak `LocalService` hesabıyla çalışır.
+   Hizmet başlatılamazsa önceki kurulum geri yüklenmeye çalışılır.
+2. **hosts dosyası:** İlk değişiklikten önce yedek alınır (`hosts.emydpi.bak`). Ardından şu blok eklenir:
    ```
    # >>> EMYDPI BASLANGIC (otomatik - elle duzenlemeyin)
    # Servisler: Discord,Roblox
@@ -172,36 +175,30 @@ Proxy logunda (arayüzde **Günlük** sayfasında) bu şöyle görünür:
    ```
    Başka araçlardan kalmış aynı alan adlarına ait satırlar silinir; dosyanın geri kalanına dokunulmaz. Blok zaten
    doğruysa dosya hiç yazılmaz.
-2. **Zamanlanmış görev:** Görev Zamanlayıcı'ya `EMYDPI` adlı bir görev eklenir. Bu görev oturum açılışında
-   çalışır, **yönetici yetkisi olmadan** normal kullanıcı olarak ve **pencere açmadan** (`conhost --headless`)
-   başlar. Çökerse 1 dakika sonra kendini yeniden başlatır (en fazla 3 kez).
-3. **Proxy başlatılır,** DNS önbelleği temizlenir, Discord yeniden açılır.
+3. **DNS ve tepsi:** Seçilen servisler için DNS kuralları eklenir. Ayrı bir `EMYDPI Tray` görevi,
+   oturum açıldığında yalnızca bildirim alanı simgesini başlatır. Hizmetin çalışması bu göreve bağlı değildir.
+4. DNS önbelleği temizlenir ve seçili uygulamalar yeniden açılır.
 
-Yönetici izni sadece 1. ve 2. adımlar için (sistem dosyası ve görev kaydı) istenir. Proxy'nin kendisi yönetici
-olarak **çalışmaz**.
+Hizmetin ve yönlendirmelerin kurulumu yönetici izni gerektirir. Proxy, yönetici hesabıyla çalışmaz.
 
-`Kaldır` bunların hepsini geri alır: görev silinir, proxy durdurulur, hosts bloğu kaldırılır.
+`Kaldır` yönlendirmeleri temizler, ardından hizmeti ve tepsi görevini kaldırır. Yönlendirmeler temizlenemezse hizmet korunur.
 
 ## 5. Bilgisayar açıldığında ne oluyor?
 
-1. Oturum açarsın.
-2. Görev Zamanlayıcı `EMYDPI` görevini başlatır.
-3. `emydpi-proxy.ps1`, `emydpi-proxy.cs` dosyasını .NET derleyicisiyle belleğe derler (~1-2 saniye, diske exe
-   yazılmaz) ve proxy'yi başlatır.
-4. Proxy 127.0.0.1:443'te bekler. Bağlantı gelmedikçe **hiç CPU kullanmaz**.
+1. Windows, `EMYDPIProxy` hizmetini otomatik başlatır. Hizmet oturum açılmadan da çalışabilir.
+2. Proxy `127.0.0.1:443` üzerinde, yerel DNS ise `127.53.53.53:53` üzerinde dinler.
+3. Oturum açıldığında görev zamanlayıcı tepsi simgesini başlatır. Simgeye çift tıklamak arayüzü açar.
 
-Ekranda hiçbir pencere veya simge görünmez. Çalıştığını görmek istersen `EMYDPI.bat` durum ekranına ya da
-Görev Yöneticisi → Ayrıntılar'daki `powershell.exe`'ye bakabilirsin.
+Windows simgeyi gizli simgeler menüsüne alabilir. Arayüzü veya simgeyi kapatmak hizmeti durdurmaz.
 
 ## 6. Bellek kullanımını nasıl kontrol ederim?
 
-Windows’ta arayüz ve proxy ayrı PowerShell işlemlerinde çalışır. Bağlantı testinde ayrıca geçici bir işlem açılır. Arayüzü kapattığında kurulu proxy arka planda çalışmaya devam eder.
+Windows’ta arayüz PowerShell ile, proxy ve tepsi ise ayrı `emy-service.exe` işlemleriyle çalışır. Bağlantı testinde geçici bir işlem açılır.
 
-Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütununu aç. `emydpi-gui.ps1` arayüzü, `emydpi-proxy.ps1` proxy’yi gösterir. Tüm PowerShell işlemlerini toplamak başka uygulamaları da kapsayabilir.
+Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütunuyla `--tray` simge işlemini ayırt edebilirsin. Hizmetler sekmesinde `EMYDPIProxy` durumuna bakabilirsin.
 
 - Belleği karşılaştırırken her ölçümde aynı sütunu kullan. Çalışma kümesi (WS) fiziksel bellekteki sayfaları, özel baytlar (Private Bytes) işlem için ayrılan özel belleği gösterir. Bu iki değer toplanmaz.
 - Bellek sürekli artıyorsa işlem adını, sürümü, arayüz açıkken ve kapatıldıktan birkaç dakika sonraki değerleri bildir. Komut satırını paylaşmana gerek yok.
-- Geliştiriciler kaynak kodundaki `tests/relay-memory.ps1` ile yerel bağlantı yükünü, `tests/gui-log.ps1` ile günlük ekranının yenilenmesini sınayabilir. Yerel test sonuçları gerçek Discord trafiğine veya tüm bilgisayarlara genellenemez.
 
 ## 7. Güvenlik: ne yapar, ne yapmaz?
 
@@ -211,7 +208,7 @@ Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütununu aç.
 - Gerçek IP adreslerini öğrenmek için Cloudflare, Google, AdGuard üzerinden DoH veya Quad9 üzerinden UDP sunucularına sorgu gönderir.
   Sorguda sadece alan adı bulunur (ör. `discord.com`).
 - Arayüz açıldığında yeni sürüm olup olmadığını göstermek için GitHub Releases API'sinden yalnızca son sürüm numarasını okur (kişisel veri veya cihaz bilgisi göndermez).
-- Kendi klasörüne `emydpi.log` (en fazla 512 KB), `emydpi-strategy.txt`, `emydpi-dns.txt` ve bağlantı testi çalıştırılırsa `emydpi-rapor.txt` yazar.
+- Windows hizmeti `C:\Program Files\EMYDPI\Data` klasörüne `emydpi.log` (yaklaşık 512 KB), `emydpi-strategy.txt` ve `emydpi-dns.txt` yazar. Bağlantı testi ayrıca `emydpi-rapor.txt` oluşturabilir.
 - Kurulumda GoodbyeDPI, zapret, SplitWire gibi çakışan programları **sadece sen onay verirsen** durdurur ve otomatik başlamalarını kapatır. Onları silmez.
 
 **Yapmaz:**

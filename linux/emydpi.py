@@ -21,7 +21,7 @@ import threading
 import time
 import urllib.request
 
-VERSION = "2.4.3"
+VERSION = "2.4.4"
 STATE_VERSION = "v9:"
 
 BEGIN_MARK = "# >>> EMYDPI BASLANGIC (otomatik - elle duzenlemeyin)"
@@ -529,48 +529,6 @@ def probe_strategy(host, ip, strategy, timeout=3.0):
         return -1
 
 
-def responsive_choice(current, current_ms, samples):
-    if current_ms < 0:
-        return current
-    def score(name, ms):
-        penalty = 25 if "oob" in name else 0
-        penalty += 30 if name == "frag" else 10 if name in ("recfrag", "multi") else 0
-        return ms + penalty
-    current_score = score(current, current_ms)
-    best, best_score = current, current_score
-    for name, (first, second) in samples.items():
-        if name not in STRATEGIES or min(first, second) < 0:
-            continue
-        candidate_score = score(name, max(first, second))
-        if candidate_score < best_score:
-            best, best_score = name, candidate_score
-    return best if best_score + max(40, current_score // 5) < current_score else current
-
-
-def recheck_responsive(services):
-    global LEARNED_IDX
-    with HOST_LOCK:
-        current = STRATEGIES[LEARNED_IDX]
-    host = TEST_ENDPOINTS[services[0]][0]
-    ips = resolve_host(host)
-    if not ips:
-        return
-    names = list(dict.fromkeys([current, "splitsni", "split2", "tlsrec", "tlsrecmid", "tlsrec2"]))
-    def measure(name):
-        first = probe_strategy(host, ips[0], name)
-        return first, probe_strategy(host, ips[0], name) if first >= 0 else -1
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        samples = dict(zip(names, pool.map(measure, names)))
-    first, second = samples.pop(current)
-    current_ms = max(first, second) if min(first, second) >= 0 else -1
-    selected = responsive_choice(current, current_ms, samples)
-    with HOST_LOCK:
-        if selected == current or STRATEGIES[LEARNED_IDX] != current:
-            return
-        LEARNED_IDX = STRATEGIES.index(selected)
-        save_learned(LEARNED_IDX)
-
-
 def build_minimal_client_hello(host):
     sni_bytes = host.encode("ascii")
     sni_entry = struct.pack("!BH", 0, len(sni_bytes)) + sni_bytes
@@ -751,8 +709,6 @@ def run_proxy(port=443, mode="auto", services=("Discord", "Roblox")):
     srv.bind(("127.0.0.1", port))
     srv.listen(128)
     log(f"[+] EMYDPI {VERSION} (Linux) başladı · yöntem: {mode} (son: {STRATEGIES[LEARNED_IDX]})")
-    if mode == "auto":
-        threading.Thread(target=recheck_responsive, args=(services,), daemon=True).start()
 
     stop_ev = threading.Event()
     if threading.current_thread() is threading.main_thread():

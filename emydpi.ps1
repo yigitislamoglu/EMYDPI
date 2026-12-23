@@ -1,4 +1,4 @@
-﻿# EMYDPI v2.4.3 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
+﻿# EMYDPI v2.4.4 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
 # 1) hosts     : seçilen servislerin alan adları -> 127.0.0.1
 # 2) DNS kuralı: sadece bu servislerin DNS sorguları EMYDPI'ye gelir, cevap şifreli DNS'ten (önce Cloudflare) verilir
@@ -29,12 +29,20 @@ $Dir        = Split-Path -Parent $MyInvocation.MyCommand.Path
 $ProxyPs1   = Join-Path $Dir 'emydpi-proxy.ps1'
 $ProxyCs    = Join-Path $Dir 'emydpi-proxy.cs'
 $ProxyExe   = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-$LogFile    = Join-Path $Dir 'emydpi.log'
-$StateFile  = Join-Path $Dir 'emydpi-strategy.txt'
-$DnsCache   = Join-Path $Dir 'emydpi-dns.txt'
+$ServiceName = 'EMYDPIProxy'
+$ServiceDir  = Join-Path $env:ProgramFiles 'EMYDPI'
+$ServiceExe  = Join-Path $ServiceDir 'emy-service.exe'
+$ServiceData = Join-Path $ServiceDir 'Data'
+$ServiceConf = Join-Path $ServiceDir 'service.conf'
+$TrayTask    = 'EMYDPI Tray'
+$DataDir     = if (Test-Path -LiteralPath $ServiceExe) { $ServiceData } else { $Dir }
+$LogFile    = Join-Path $DataDir 'emydpi.log'
+$StateFile  = Join-Path $DataDir 'emydpi-strategy.txt'
+$DnsCache   = Join-Path $DataDir 'emydpi-dns.txt'
 $DnsBackup  = Join-Path $Dir 'emydpi-sysdns.json'
 $ReportFile = Join-Path $Dir 'emydpi-rapor.txt'
 $TaskName   = 'EMYDPI'
+. (Join-Path $Dir 'emydpi-service-install.ps1')
 $DnsIp      = '127.53.53.53'      # yerel DNS adresi (127.0.0.1:53 kullanan programlarla çakışmasın diye)
 $HostsPath  = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
 $HostsEnc   = [Text.Encoding]::GetEncoding(28591)   # baytları olduğu gibi korur
@@ -225,6 +233,13 @@ function Set-CloudflareSystemDns {
 
 # ---------------- servisler ----------------
 function Get-InstalledServices {
+    if ($ServiceConf -and (Test-Path -LiteralPath $ServiceConf)) {
+        $line = Get-Content -LiteralPath $ServiceConf -ErrorAction SilentlyContinue | Where-Object { $_ -like 'services=*' } | Select-Object -First 1
+        if ($line) {
+            $selected = ($line.Substring(9) -split ',')
+            return @($AllServices | Where-Object { $selected -contains $_ })
+        }
+    }
     $m = [regex]::Match((Read-Hosts), '# Servisler: ([A-Za-z, ]+)')
     if ($m.Success) { return @($m.Groups[1].Value -split '\s*,\s*' | Where-Object { $_ }) }
     if (Hosts-Active) { return @('Discord') }   # v1.0.0 kurulumu
@@ -299,16 +314,32 @@ function Get-ProxyProcs {
 }
 function Proxy-Running { @(Get-ProxyProcs).Count -gt 0 }
 
+function Get-ProxyService {
+    Get-CimInstance Win32_Service -Filter "Name='$ServiceName'" -ErrorAction SilentlyContinue
+}
+
+function Get-ProxyPids {
+    $ids = @(Get-ProxyProcs | ForEach-Object { [int]$_.ProcessId })
+    $service = Get-ProxyService
+    if ($service -and $service.ProcessId -gt 0) { $ids += [int]$service.ProcessId }
+    return $ids
+}
+
 function Proxy-Ready {
-    $ids = @(Get-ProxyProcs | Where-Object {
-        ([string]$_.CommandLine).IndexOf($ProxyPs1, [StringComparison]::OrdinalIgnoreCase) -ge 0
-    } | ForEach-Object { [int]$_.ProcessId })
+    $service = Get-ProxyService
+    if ($service) {
+        if (-not (Test-ProxyServiceOwner $service) -or $service.State -ne 'Running' -or $service.ProcessId -le 0) { return $false }
+        $ids = @([int]$service.ProcessId)
+    } else { $ids = @(Get-ProxyPids) }
     if (-not $ids.Count) { return $false }
     $listeners = @(Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort 443 -State Listen -ErrorAction SilentlyContinue)
     return [bool](@($listeners | Where-Object { $ids -contains [int]$_.OwningProcess }).Count)
 }
 
 function Stop-Proxy {
+    $service = Get-ProxyService
+    if ($service -and -not (Test-ProxyServiceOwner $service)) { throw 'Farklı bir hizmet durdurulmayacak.' }
+    if ($service -and $service.State -ne 'Stopped') { Stop-Service -Name $ServiceName -Force -ErrorAction Stop }
     try { Stop-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue } catch { }
     Get-ProxyProcs | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force } catch { } }
 }
@@ -349,22 +380,16 @@ function Wait-ProxyTaskStopped {
     return $false
 }
 
-function Start-Proxy([string[]]$SelectedServices = @(Get-InstalledServices)) {
-    # Yalnızca zamanlayıcı başlatsın. Arayüze bağlı bir alt işlem pencere kapanınca kaybolabilir.
-    Stop-Proxy
+function Start-Proxy {
     try {
-        if (-not (Wait-ProxyTaskStopped)) { Bad 'Önceki proxy görevi durmadı. Onar seçeneğini kullan.'; return $false }
-        $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-        if (Get-TaskHealth $task $ProxyPs1) {
-            if (-not $SelectedServices.Count) { Bad 'Kurulu servis bulunamadı. Önce Kur / Onar seçeneğini kullan.'; return $false }
-            Register-Task $SelectedServices
-        }
-        Start-ScheduledTask -TaskName $TaskName -ErrorAction Stop
+        $service = Get-ProxyService
+        if (-not (Test-ProxyServiceHealth $service)) { Bad 'Windows hizmeti eksik veya hatalı. Kur / Onar seçeneğini kullan.'; return $false }
+        Start-Service -Name $ServiceName -ErrorAction Stop
     } catch { Bad ("Proxy başlatılamadı: " + $_.Exception.Message); return $false }
     for ($i = 0; $i -lt 40; $i++) {
         Start-Sleep -Milliseconds 500
         if (Proxy-Ready) {
-            Ok 'Proxy çalışıyor.'
+            Ok 'Windows arka plan hizmeti çalışıyor.'
             return $true
         }
     }
@@ -478,7 +503,7 @@ function Resolve-Conflicts {
 }
 
 function Test-Port443 {
-    $own = @(Get-ProxyProcs | ForEach-Object { $_.ProcessId })
+    $own = @(Get-ProxyPids)
     $busy = @(Get-NetTCPConnection -LocalPort 443 -State Listen -ErrorAction SilentlyContinue |
               Where-Object { @('127.0.0.1', '0.0.0.0', '::') -contains $_.LocalAddress -and $own -notcontains $_.OwningProcess })
     if ($busy.Count -eq 0) { return $true }
@@ -491,7 +516,7 @@ function Test-Port443 {
 # ---------------- bağlantı testi ----------------
 function Test-DiscordManifest {
     Step 'Discord masaüstü güncellemesi'
-    $proxyIds = @(Get-ProxyProcs | ForEach-Object { $_.ProcessId })
+    $proxyIds = @(Get-ProxyPids)
     if (!$proxyIds.Count) {
         Bad 'EMYDPI proxy çalışmıyor. Durum ekranından Kur veya Başlat seçeneğini kullan.'
         return $false
@@ -559,13 +584,11 @@ switch ($Action) {
 
         Step 'Kontroller'
         Resolve-Conflicts
-        Stop-Proxy
-        for ($i = 0; $i -lt 10 -and (Proxy-Running); $i++) { Start-Sleep -Milliseconds 300 }
         if (-not (Test-Port443)) { exit 4 }
 
-        # Görev kaydı başarısızsa yeni yönlendirmeleri yazma.
-        Step 'Otomatik başlatma'
-        Register-Task $svc
+        # Hizmet hazır olmadan yönlendirmeleri değiştirme.
+        Step 'Windows hizmeti'
+        Install-ProxyService $svc
         Step ('Yönlendirme: ' + ($svc -join ' ve '))
         $lines = @($domains | ForEach-Object { "127.0.0.1`t$_" })
         $cur = Read-Hosts
@@ -586,9 +609,7 @@ switch ($Action) {
             }
         }
 
-        Step 'Proxy'
         if ($Mode -ne 'auto') { Info "Yöntem elle seçildi: $Mode. Sorun yaşarsan Otomatik'e dön." }
-        if (-not (Start-Proxy $svc)) { if (-not $hostsOk) { Show-HostsBlocked }; exit 7 }
 
         Step 'Servis DNS kuralları'
         $dnsOk = $false
@@ -612,22 +633,24 @@ switch ($Action) {
 
     'uninstall' {
         Step 'Kaldırma'
-        Stop-Proxy
-        Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
-        Ok 'Proxy ve otomatik başlatma kaldırıldı.'
+        # Yönlendirmeler temizlenene kadar çalışan proxy'yi durdurma.
         Remove-DnsRules
-        Ok 'DNS kuralı kaldırıldı.'
+        $dnsRemaining = (Get-DnsRules).Count -gt 0
         if (Test-Path $DnsBackup) { Restore-SystemDns }
         else { Info 'Sistem DNS ayarı korundu.' }
-        Remove-Item $StateFile, $DnsCache, $ReportFile -ErrorAction SilentlyContinue
         $blocked = $false
         if (Hosts-Active) { $blocked = -not (Write-Hosts (Remove-Block (Read-Hosts))) }
         ipconfig /flushdns | Out-Null
-        if ($blocked) {
-            Show-HostsBlocked
-            Info 'hosts kayıtları durduğu sürece Discord/Roblox/Wattpad açılmaz. Windows Güvenliği koruma geçmişini ve dosya izinlerini kontrol et.'
+        if ($blocked -or $dnsRemaining) {
+            if ($blocked) { Show-HostsBlocked }
+            Info 'Yönlendirmeler kaldığı için proxy korundu. Dosya ve DNS kuralı izinlerini kontrol edip kaldırmayı yeniden dene.'
             exit 2
         }
+        Stop-Proxy
+        Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
+        Remove-ProxyService
+        if ($DataDir -ne $ServiceData) { Remove-Item $StateFile, $DnsCache -ErrorAction SilentlyContinue }
+        Remove-Item $ReportFile -ErrorAction SilentlyContinue
         Ok 'hosts kayıtları silindi. EMYDPI tamamen kaldırıldı.'
     }
 
@@ -666,9 +689,8 @@ switch ($Action) {
 
     'status' {
         $h = Hosts-Active; $d = (Get-DnsRules).Count -gt 0; $p = Proxy-Ready; $sd = SystemDns-IsCloudflare
-        $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-        $taskHealth = Get-TaskHealth $task $ProxyPs1
-        $t = -not [bool]$taskHealth
+        $service = Get-ProxyService
+        $t = Test-ProxyServiceHealth $service
         $s = @(Get-InstalledServices)
         function Row($name, $ok, $text) {
             Write-Host ('  {0,-25}: {1}' -f $name, $text) -ForegroundColor $(if ($ok) { 'Green' } else { 'Yellow' })
@@ -680,7 +702,7 @@ switch ($Action) {
         Row 'Cloudflare DNS kuralı' $d (OnOff $d)
         Row 'Sistem DNS (Cloudflare)' $sd (OnOff $sd)
         Row 'Açılışta başlama' $t (OnOff $t)
-        if ($taskHealth -and $taskHealth -ne 'missing') { Bad ("Otomatik başlatma görevi onarım istiyor · " + $taskHealth) }
+        if ($service -and -not $t) { Bad 'Windows hizmeti onarım istiyor.' }
         $c = @(Get-Conflicts)
         if ($c.Count) { Bad ('Çakışan program çalışıyor: ' + (@($c | ForEach-Object { $_.Name } | Select-Object -Unique) -join ', ')) }
         if (($h -or $d) -and -not $p) { Bad 'Proxy kapalı: Discord/Roblox/Wattpad bağlanamaz. [3] ile başlat.' }
@@ -688,10 +710,17 @@ switch ($Action) {
 
     'statusjson' {
         # arayüz (emydpi-gui.ps1) için
-        $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
-        $taskHealth = Get-TaskHealth $task $ProxyPs1
+        $service = Get-ProxyService
+        $serviceHealth = Test-ProxyServiceHealth $service
+        $legacy = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
         $taskMode = ''
-        if ($task -and $task.Actions) { $mm = [regex]::Match([string]$task.Actions[0].Arguments, '-Mode (\w+)'); if ($mm.Success) { $taskMode = $mm.Groups[1].Value } }
+        if (Test-Path -LiteralPath $ServiceConf) {
+            $line = Get-Content -LiteralPath $ServiceConf | Where-Object { $_ -like 'mode=*' } | Select-Object -First 1
+            if ($line) { $taskMode = $line.Substring(5) }
+        } elseif ($legacy -and $legacy.Actions) {
+            $match = [regex]::Match([string]$legacy.Actions[0].Arguments, '-Mode (\w+)')
+            if ($match.Success) { $taskMode = $match.Groups[1].Value }
+        }
         $learned = ''
         if (Test-Path $StateFile) { $learned = ([IO.File]::ReadAllText($StateFile)).Trim() -replace '^v\d+:', '' }
         [pscustomobject]@{
@@ -700,9 +729,9 @@ switch ($Action) {
             dns       = [bool]((Get-DnsRules).Count)
             sysdns    = [bool](SystemDns-IsCloudflare)
             proxy     = [bool](Proxy-Ready)
-            task      = [bool]($task -and -not $taskHealth)
-            taskexists = [bool]$task
-            taskproblem = $taskHealth
+            task      = [bool]$serviceHealth
+            taskexists = [bool]($service -or $legacy)
+            taskproblem = $(if ($service -and -not $serviceHealth) { 'service' } elseif ($legacy) { 'legacy' } else { '' })
             mode      = $taskMode
             learned   = $learned
             conflicts = @(@(Get-Conflicts) | ForEach-Object { $_.Name } | Select-Object -Unique)
