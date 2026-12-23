@@ -8,7 +8,7 @@ Bu doküman EMYDPI'nin arka planda tam olarak ne yaptığını adım adım anlat
 - [3. Bir bağlantının yolculuğu](#3-bir-bağlantının-yolculuğu)
 - [4. Kurulumda ne oluyor?](#4-kurulumda-ne-oluyor)
 - [5. Bilgisayar açıldığında ne oluyor?](#5-bilgisayar-açıldığında-ne-oluyor)
-- [6. Performans: bilgisayarı yorar mı?](#6-performans-bilgisayarı-yorar-mı)
+- [6. Bellek kullanımını nasıl kontrol ederim?](#6-bellek-kullanımını-nasıl-kontrol-ederim)
 - [7. Güvenlik: ne yapar, ne yapmaz?](#7-güvenlik-ne-yapar-ne-yapmaz)
 
 ---
@@ -61,31 +61,43 @@ hiçbirinde tam adı göremez.
 
 Bu yöntem testlerde **~250 ms**'de bağlantı kurdu. Bu, normal bir bağlantıyla aynı süre.
 
-### Farklı operatörler: 11 yöntem ve paralel otomatik mod
+### Farklı operatörler: 19 yöntem ve otomatik mod
 
-Her operatör farklı bir DPI cihazı kullanabilir. Bazıları sadece ilk paketi okur, bazıları TLS kayıtlarını
-birleştirip okur, bazıları sahte paketlerle (düşük TTL) veya ters sırayla gönderilen parçalarla aşılır. Bu yüzden
-EMYDPI'de **11 yöntem** vardır:
+Her operatör farklı bir DPI cihazı kullanabilir. Bu yüzden EMYDPI'de 19 yöntem vardır. Hepsi aynı dört fikrin
+birleşimidir:
 
-| Yöntem | Paket nasıl gönderilir | Hangi DPI'ya karşı |
+| Grup | Yöntemler | Paket nasıl gönderilir |
 |---|---|---|
-| `oob2` | Kaydın 1. baytından sonra **1 bayt TCP acil verisi** (URG) | Varsayılan, en hızlı; Kaspersky HTTPS taramasına da takılmaz |
-| `oob` | Alan adının 1. harfinden sonra 1 bayt acil veri | Paketleri birleştirip okuyan DPI dahil |
-| `disorder` | İlk 2 bayt TTL=1 ile düşürülür, Windows sonradan tekrar yollar (ters sıra) | **Vodafone Mobil** vb. hatlar |
-| `fake` | Önce zararsız alan adlı **sahte ClientHello** (TTL=5), hemen ardından gerçeği | **Vodafone Net** vb. hatlar |
-| `fake8` / `fake3` | `fake` ile aynı, operatör cihazı daha uzak (TTL=8) veya daha yakınsa (TTL=3) | Farklı ağ topolojileri |
-| `mix` | `tlsrec` + `disorder` + `fake` bir arada | Birden fazla katman uygulayan DPI'lar |
-| `tlsrec` | 2 TLS kaydı: `…d` + `iscord.com…` | Sadece tek kaydı okuyan DPI |
-| `recfrag` | `tlsrec` + alan adı bölümü 1 baytlık TCP paketleri | TLS kayıtlarını birleştiren ama TCP'yi birleştirmeyen DPI |
-| `multi` | Alan adı 3'er harflik kayıtlara: `…d` `isc` `ord` `.co` `m` `…` | İki kaydı birleştirebilen DPI |
-| `frag` | Paketin başı 1 baytlık TCP parçaları | Sadece ilk TCP paketine bakan DPI (son çare) |
+| TCP bölme | `splitsni`, `split2`, `frag` | ClientHello birden fazla TCP parçasına bölünür |
+| TLS kaydı bölme | `tlsrec`, `tlsrecmid`, `tlsrec2`, `recfrag`, `multi` | Site adı birden fazla TLS kaydına dağıtılır |
+| Acil veri (OOB) | `oob`, `oob2`, `oobmid`, `oobtls`, `oobdis`, `disoob`, `disoobsni` | Araya sunucunun atladığı 1 bayt TCP acil verisi girer |
+| Ters sıra | `disorder`, `disordersni`, `disordertls`, `splitdis` | İlk parça kısa ömürlü (TTL=1) gönderilir, işletim sistemi onu sonradan yeniden yollar |
 
-**Otomatik mod** (varsayılan) artık yöntemleri tek tek beklemek yerine **paralel** dener:
+**Otomatik mod** (varsayılan):
 
-1. Proxy başladığında (veya ağ/operatör değiştiğinde) tüm yöntemleri aynı anda dener, gerçek ve sertifikası doğrulanmış
-   bir bağlantı kurabilen **en hızlı** yöntemi (~2,5 saniyede) seçip `emydpi-strategy.txt` dosyasına kaydeder.
-2. Çalışma sırasında bir yöntem engellenirse proxy aynı bağlantıyı sıradaki yöntemle tekrar dener.
-3. Daha yavaş bir yöntem öğrenildiyse proxy belirli aralıklarla daha hızlı yöntemleri yeniden kontrol eder.
+1. Başlangıçta kayıtlı yöntemi dener. Çalışıyorsa değiştirmez.
+2. Çalışmıyorsa tüm yöntemleri aynı anda dener ve sertifikası doğrulanmış bağlantı kurabilenlerden uygun olanı kaydeder.
+3. Çalışma sırasında bir yöntem engellenirse aynı bağlantıyı sıradaki yöntemle tekrar dener.
+
+### Discord güncelleme köprüsü
+
+Discord'un güncelleyicisi TLS 1.2 kullanır. TLS 1.2'de sunucunun sertifikası açık metin gelir. Bazı hatlardan gelen
+raporlarda TLS 1.2 bağlantıları bu aşamada kesiliyor, aynı adrese TLS 1.3 ile bağlanılabiliyor. ClientHello'yu bölmek
+bu durumda yetmez, çünkü kesilen kısım sunucunun cevabıdır.
+
+EMYDPI bunun için yalnızca `127.0.0.1:44380` adresinde dinleyen küçük bir köprü açar:
+
+```
+Discord güncelleyici  →  127.0.0.1:44380 (köprü)  →  TLS 1.3  →  updates.discord.com / *.dl2.discordapp.net
+```
+
+- Köprü yalnızca Discord'un güncelleme listesine ve paket sunucularına gider, başka adresi reddeder.
+- Sunucunun sertifikasını, adını ve imzasını doğrular. Geçmezse dosyayı vermez.
+- Bilgisayarına sertifika kurmaz.
+- Adres, Discord'un kendi ayar dosyalarına yazılır: `settings.json` (`NEW_UPDATE_ENDPOINT`) ve
+  `launcher_settings.toml` (`new_update_endpoint`). Durdurunca veya kaldırınca geri alınır. Kendin bir adres
+  yazdıysan ona dokunulmaz.
+- Windows 11 kendi TLS altyapısını, Windows 10 ise EMYDPI'nin Windows CNG ile çalışan TLS 1.3 istemcisini kullanır.
 
 **İnternet kesintisi DPI ile karıştırılmaz.** Sunucuya TCP bağlantısı hiç kurulamıyorsa sorun yöntemde değil
 ağdadır. Bu durumda proxy yöntem değiştirmez. Wi-Fi değişimi, modem yeniden başlaması gibi ağ değişiklikleri
@@ -98,7 +110,7 @@ sitelere dokunmaz. Gerçek IP'ler **7 DoH ve 2 UDP** sunucusundan çözülür: C
 `149.112.112.10:9953`). Vodafone gibi hatlarda `1.1.1.1` veya AdGuard engellense bile otomatik yedeğe geçer. Bulunan
 IP'ler `emydpi-dns.txt` dosyasına önbelleklenir.
 
-**Güvenlik:** Proxy sadece Discord ve Roblox alan adlarına aracılık eder, başka bir adres gelirse reddeder.
+**Güvenlik:** Proxy sadece seçili servislerin alan adlarına aracılık eder, başka bir adres gelirse reddeder.
 DNS cevabında yerel/özel ağ adresi (`10.x`, `192.168.x`, `127.x` vb.) gelirse kabul etmez.
 
 ### Neden diğer DPI araçlarıyla birlikte çalışmaz?
@@ -205,6 +217,7 @@ Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütunuyla `--
 **Yapar:**
 
 - `hosts` dosyasına sadece listedeki alan adları için `127.0.0.1` satırları ve Windows DNS istemcisine sadece bu servisler için NRPT kuralı (`127.53.53.53`) ekler.
+- Discord seçiliyse güncelleme adresini Discord'un `settings.json` ve `launcher_settings.toml` ayar dosyalarına yazar.
 - Gerçek IP adreslerini öğrenmek için Cloudflare, Google, AdGuard üzerinden DoH veya Quad9 üzerinden UDP sunucularına sorgu gönderir.
   Sorguda sadece alan adı bulunur (ör. `discord.com`).
 - Arayüz açıldığında yeni sürüm olup olmadığını göstermek için GitHub Releases API'sinden yalnızca son sürüm numarasını okur (kişisel veri veya cihaz bilgisi göndermez).
@@ -213,15 +226,18 @@ Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütunuyla `--
 
 **Yapmaz:**
 
-- ❌ İnternetten dosya indirmez, otomatik güncelleme kurmaz, başka program çalıştırmaz.
-- ❌ Şifreli trafiği çözmez, okumaz, kaydetmez, değiştirmez.
-- ❌ Sürücü kurmaz, Discord/Roblox dosyalarına dokunmaz, DLL enjekte etmez.
+- ❌ EMYDPI kendini otomatik güncellemez. Discord'un istediği güncelleme dosyalarını yalnızca Discord'a iletir.
+- ❌ Mesaj, ses ve giriş trafiğini çözmez, okumaz, kaydetmez. Yalnızca Discord güncelleme dosyaları köprüden açık hâlde geçer.
+- ❌ Sürücü kurmaz, DLL enjekte etmez, Discord/Roblox program dosyalarını değiştirmez.
 - ❌ Kurulum genel DNS ayarını korur. Cloudflare sistem DNS seçeneğini Ayarlar’dan ayrıca açabilirsin.
 - ❌ Hiçbir sunucuya veri, istatistik veya telemetri göndermez.
 - ❌ Yönetici yetkisiyle sürekli çalışmaz (sadece kurulum/kaldırma anında).
 
-Tüm kaynak kodu beş dosyadır. İstersen her satırını okuyabilirsin:
+Windows kaynak kodunun tamamı pakettedir, istersen her satırını okuyabilirsin:
 [`EMYDPI.bat`](EMYDPI.bat) · [`emydpi-gui.ps1`](emydpi-gui.ps1) · [`emydpi.ps1`](emydpi.ps1) · [`emydpi-proxy.ps1`](emydpi-proxy.ps1) ·
-[`emydpi-proxy.cs`](emydpi-proxy.cs)
+[`emydpi-proxy.cs`](emydpi-proxy.cs) · [`emydpi-service.cs`](emydpi-service.cs) · [`emydpi-service-install.ps1`](emydpi-service-install.ps1)
 
-VirusTotal sonuçları ve dosya özetleri (SHA256) için [README → Güvenlik](README.md#guvenlik)'e bak.
+Paketteki `emy-service.exe`, `emydpi-proxy.cs` ve `emydpi-service.cs` dosyalarından [`build.ps1`](build.ps1) ile derlenir.
+Bu programı silersen kurulum aynı kodu bilgisayarında derler.
+
+Paketi doğrulamak için dosyanın SHA-256 değerini sürümdeki `SHA256SUMS.txt` ile karşılaştır.

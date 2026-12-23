@@ -14,6 +14,7 @@ import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
@@ -387,6 +388,8 @@ object DpiEngine {
             ssl = sf.createSocket(localCli, host, 443, true) as SSLSocket
             ssl.soTimeout = REPLY_TIMEOUT_MS + 500
             ssl.startHandshake()
+            // startHandshake yalnızca sertifika zincirini denetler; sunucu adını ayrıca doğrula.
+            if (!HttpsURLConnection.getDefaultHostnameVerifier().verify(host, ssl.session)) return -1
             val req = "HEAD / HTTP/1.1\r\nHost: $host\r\nUser-Agent: EMYDPI\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII)
             ssl.outputStream.write(req)
             ssl.outputStream.flush()

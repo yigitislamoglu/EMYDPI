@@ -3,7 +3,7 @@
 param([switch]$NoElevate)
 
 $ErrorActionPreference = 'Stop'
-$Version = '2.5.0'
+$Version = '2.6.0'
 $Dir     = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Main    = Join-Path $Dir 'emydpi.ps1'
 $ServiceDir = Join-Path $env:ProgramFiles 'EMYDPI'
@@ -30,13 +30,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
         WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="CanMinimize"
         FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
-    <SolidColorBrush x:Key="Bg"     Color="#12141C"/>
-    <SolidColorBrush x:Key="Side"   Color="#0D0F15"/>
-    <SolidColorBrush x:Key="Card"   Color="#1A1D28"/>
-    <SolidColorBrush x:Key="Line"   Color="#2A2E3D"/>
-    <SolidColorBrush x:Key="Text"   Color="#ECEEF6"/>
-    <SolidColorBrush x:Key="Muted"  Color="#A3A9BD"/>
-    <SolidColorBrush x:Key="Accent" Color="#5865F2"/>
+    <SolidColorBrush x:Key="Bg"     Color="#171936"/>
+    <SolidColorBrush x:Key="Side"   Color="#111329"/>
+    <SolidColorBrush x:Key="Card"   Color="#20234A"/>
+    <SolidColorBrush x:Key="Line"   Color="#32376B"/>
+    <SolidColorBrush x:Key="Text"   Color="#F1F2FF"/>
+    <SolidColorBrush x:Key="Muted"  Color="#AEB4DC"/>
+    <SolidColorBrush x:Key="Accent" Color="#6270F5"/>
 
     <Style x:Key="Ico" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
@@ -44,7 +44,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
     </Style>
     <Style x:Key="H1" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{StaticResource Text}"/>
-      <Setter Property="FontSize" Value="22"/>
+      <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
+      <Setter Property="FontSize" Value="28"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style x:Key="H2" TargetType="TextBlock">
@@ -75,8 +76,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
     </ControlTemplate></Setter.Value></Setter></Style>
 
     <Style x:Key="Btn" TargetType="Button">
-      <Setter Property="Foreground" Value="#ECEEF6"/>
-      <Setter Property="Background" Value="#2A2E3D"/>
+      <Setter Property="Foreground" Value="#F1F2FF"/>
+      <Setter Property="Background" Value="#32376B"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Height" Value="40"/>
       <Setter Property="Padding" Value="18,0"/>
@@ -102,28 +103,27 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
       <Setter Property="Foreground" Value="#FFFFFF"/>
     </Style>
     <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource Btn}">
-      <Setter Property="Background" Value="#3A1E24"/>
+      <Setter Property="Background" Value="#4B2442"/>
       <Setter Property="Foreground" Value="#FFA3A8"/>
     </Style>
 
     <Style x:Key="Nav" TargetType="RadioButton">
-      <Setter Property="Foreground" Value="#A3A9BD"/>
+      <Setter Property="Foreground" Value="#AEB4DC"/>
+      <Setter Property="FontFamily" Value="Bahnschrift, Segoe UI"/>
+      <Setter Property="FontSize" Value="15"/>
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Margin" Value="0,0,0,4"/>
       <Setter Property="GroupName" Value="nav"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="RadioButton">
-          <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="12,10">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Ico}" FontSize="15" Width="28" Foreground="{TemplateBinding Foreground}"/>
-              <ContentPresenter VerticalAlignment="Center"/>
-            </StackPanel>
-          </Border>
+          <Grid Background="Transparent">
+            <ContentPresenter VerticalAlignment="Center" Margin="14,0"/>
+            <Border x:Name="b" Height="3" CornerRadius="1.5" Margin="14,0" VerticalAlignment="Bottom" Background="Transparent"/>
+          </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#161923"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="b" Property="Background" Value="#23273A"/>
+              <Setter TargetName="b" Property="Background" Value="#8B96FF"/>
               <Setter Property="Foreground" Value="#FFFFFF"/>
             </Trigger>
           </ControlTemplate.Triggers>
@@ -139,18 +139,61 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
           <Border x:Name="card" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16,12">
             <Grid>
               <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
-              <Border x:Name="track" Width="40" Height="22" CornerRadius="11" Background="#3A3F52" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <Border x:Name="track" Width="40" Height="22" CornerRadius="11" Background="#4A5088" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Ellipse x:Name="knob" Width="16" Height="16" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="3,0,3,0"/>
               </Border>
             </Grid>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="card" Property="BorderBrush" Value="#454B63"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="card" Property="BorderBrush" Value="#565DA0"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="track" Property="Background" Value="#5865F2"/>
+              <Setter TargetName="track" Property="Background" Value="#6270F5"/>
               <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
             </Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter TargetName="card" Property="Opacity" Value="0.5"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="SwitchRow" TargetType="ToggleButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="card" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,16">
+            <Grid>
+              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
+              <Border x:Name="track" Width="40" Height="22" CornerRadius="11" Background="#4A5088" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Ellipse x:Name="knob" Width="16" Height="16" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="3,0,3,0"/>
+              </Border>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="track" Property="Background" Value="#6270F5"/>
+              <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="card" Property="Opacity" Value="0.5"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Faq" TargetType="ToggleButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{StaticResource Text}"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="ToggleButton">
+          <DockPanel Background="Transparent">
+            <TextBlock x:Name="i" DockPanel.Dock="Right" Text="&#xE70D;" Style="{StaticResource Ico}" FontSize="12" Foreground="#AEB4DC" Margin="12,0,4,0"/>
+            <ContentPresenter VerticalAlignment="Center" Margin="0,14"/>
+          </DockPanel>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="i" Property="Text" Value="&#xE70E;"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="i" Property="Foreground" Value="#FFFFFF"/></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value></Setter>
@@ -166,16 +209,16 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
           <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,7">
             <StackPanel Orientation="Horizontal">
               <Grid Width="18" Height="18" Margin="0,0,12,0">
-                <Ellipse x:Name="ring" Stroke="#6B728C" StrokeThickness="2"/>
+                <Ellipse x:Name="ring" Stroke="#7A81BA" StrokeThickness="2"/>
                 <Ellipse x:Name="dot" Width="8" Height="8" Fill="#FFFFFF" Visibility="Collapsed"/>
               </Grid>
               <ContentPresenter VerticalAlignment="Center"/>
             </StackPanel>
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#222635"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2A2E5C"/></Trigger>
             <Trigger Property="IsChecked" Value="True">
-              <Setter TargetName="ring" Property="Stroke" Value="#5865F2"/><Setter TargetName="ring" Property="Fill" Value="#5865F2"/>
+              <Setter TargetName="ring" Property="Stroke" Value="#6270F5"/><Setter TargetName="ring" Property="Fill" Value="#6270F5"/>
               <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
             </Trigger>
           </ControlTemplate.Triggers>
@@ -183,15 +226,37 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
       </Setter.Value></Setter>
     </Style>
 
+    <Style x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="GroupName" Value="settab"/>
+      <Setter Property="Foreground" Value="#AEB4DC"/>
+      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="14,9"><ContentPresenter/></Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#20234A"/></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="b" Property="Background" Value="#2C3060"/>
+              <Setter Property="Foreground" Value="#FFFFFF"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
     <Style x:Key="Chrome" TargetType="Button">
-      <Setter Property="Foreground" Value="#A3A9BD"/>
+      <Setter Property="Foreground" Value="#AEB4DC"/>
       <Setter Property="Width" Value="40"/><Setter Property="Height" Value="32"/>
       <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="10"/>
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="Button">
           <Border x:Name="b" Background="Transparent" CornerRadius="6"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
-          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2A2E3D"/></Trigger></ControlTemplate.Triggers>
+          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#32376B"/></Trigger></ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value></Setter>
     </Style>
@@ -203,8 +268,8 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
         <ControlTemplate TargetType="ScrollBar">
           <Track x:Name="PART_Track" IsDirectionReversed="True">
             <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
-              <Border x:Name="t" Background="#3A3F52" CornerRadius="3" Margin="3,0,1,0"/>
-              <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="#5A6078"/></Trigger></ControlTemplate.Triggers>
+              <Border x:Name="t" Background="#4A5088" CornerRadius="3" Margin="3,0,1,0"/>
+              <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="t" Property="Background" Value="#6A71AE"/></Trigger></ControlTemplate.Triggers>
             </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
           </Track>
         </ControlTemplate>
@@ -215,187 +280,265 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
   <Border x:Name="Root" Background="{StaticResource Bg}" CornerRadius="12" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="10">
     <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.5"/></Border.Effect>
     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="204"/><ColumnDefinition/></Grid.ColumnDefinitions>
-
-      <!-- sol menü -->
-      <Border Grid.Column="0" Background="{StaticResource Side}" CornerRadius="11,0,0,11">
-        <Grid x:Name="DragSide" Background="Transparent" Margin="14,18,14,14">
-          <StackPanel>
-            <StackPanel Orientation="Horizontal" Margin="4,0,0,24">
-              <Border Background="{StaticResource Accent}" CornerRadius="8" Width="32" Height="32" Margin="0,0,11,0">
-                <TextBlock Text="E" Foreground="White" FontSize="19" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-              <TextBlock Text="EMYDPI" Foreground="White" FontSize="18" FontWeight="Bold" VerticalAlignment="Center"/>
-            </StackPanel>
-            <RadioButton x:Name="NavHome" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Durum" IsChecked="True"/>
-            <RadioButton x:Name="NavTest" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="Bağlantı testi"/>
-            <RadioButton x:Name="NavLog"  Style="{StaticResource Nav}" Tag="&#xE81C;" Content="Günlük"/>
-            <RadioButton x:Name="NavSet"  Style="{StaticResource Nav}" Tag="&#xE713;" Content="Ayarlar"/>
-            <RadioButton x:Name="NavHelp" Style="{StaticResource Nav}" Tag="&#xE897;" Content="Yardım"/>
+      <!-- üst çubuk -->
+      <Border x:Name="TitleBar" Background="{StaticResource Side}" CornerRadius="11,11,0,0" Height="60" VerticalAlignment="Top">
+        <DockPanel LastChildFill="False">
+          <StackPanel x:Name="DragSide" Background="Transparent" Orientation="Horizontal" Margin="36,0,22,0">
+            <Viewbox Width="30" Height="30"><Border CornerRadius="8" Width="32" Height="32">
+                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#707CFF" Offset="0"/><GradientStop Color="#4A54E1" Offset="1"/></LinearGradientBrush></Border.Background>
+                <Canvas>
+                  <Path Stroke="#B8C1FF" StrokeThickness="3.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M21.63,17.09 A7.25,7.25 0 1 1 14.91,10.37"/>
+                  <Path Stroke="White" StrokeThickness="3.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M14.4,17.6 L24.75,7.25 M18.45,7.25 L24.75,7.25 L24.75,13.55"/>
+                </Canvas>
+              </Border></Viewbox>
+            <TextBlock Text="EMYDPI" Foreground="White" FontFamily="Bahnschrift, Segoe UI" FontSize="19" FontWeight="Bold" VerticalAlignment="Center" Margin="11,0,0,0"/>
           </StackPanel>
-          <StackPanel VerticalAlignment="Bottom" Margin="6,0,0,0">
-            <Button x:Name="UpdateBtn" Visibility="Collapsed" Style="{StaticResource Primary}" Height="34" FontSize="12.5" Padding="10,0" Margin="-4,0,0,10" Content="Yeni sürüm var"/>
-            <TextBlock x:Name="VerText" Foreground="#8A90A6" FontSize="12"/>
-          </StackPanel>
-        </Grid>
+          <RadioButton x:Name="NavHome" Style="{StaticResource Nav}" Content="Durum" IsChecked="True"/>
+          <RadioButton x:Name="NavTest" Style="{StaticResource Nav}" Content="Bağlantı testi"/>
+          <RadioButton x:Name="NavLog"  Style="{StaticResource Nav}" Content="Günlük"/>
+          <RadioButton x:Name="NavSet"  Style="{StaticResource Nav}" Content="Ayarlar"/>
+          <RadioButton x:Name="NavHelp" Style="{StaticResource Nav}" Content="Yardım"/>
+          <Button x:Name="CloseBtn" DockPanel.Dock="Right" Style="{StaticResource Chrome}" Margin="0,0,10,0" Content="&#xE8BB;" ToolTip="Kapat"/>
+          <Button x:Name="MinBtn" DockPanel.Dock="Right" Style="{StaticResource Chrome}" Content="&#xE921;" ToolTip="Küçült"/>
+          <Button x:Name="UpdateBtn" DockPanel.Dock="Right" Visibility="Collapsed" Style="{StaticResource Primary}" Height="32" FontSize="12.5" Padding="12,0" Margin="0,0,8,0" Content="Yeni sürüm var"/>
+        </DockPanel>
       </Border>
 
-      <Grid Grid.Column="1">
-        <Grid x:Name="TitleBar" Background="Transparent" Height="46" VerticalAlignment="Top">
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,8,0" VerticalAlignment="Top">
-            <Button x:Name="MinBtn" Style="{StaticResource Chrome}" Content="&#xE921;" ToolTip="Küçült"/>
-            <Button x:Name="CloseBtn" Style="{StaticResource Chrome}" Content="&#xE8BB;" ToolTip="Kapat"/>
+      <!-- DURUM -->
+      <Grid x:Name="PageHome" Margin="36,84,36,28">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+            <TextBlock x:Name="StateText" Text="Durum okunuyor" Style="{StaticResource H1}"/>
+            <TextBlock x:Name="StateSub" Text="Birkaç saniye sürer." Style="{StaticResource Sub}" Margin="0,4,0,0"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4,0,0">
+            <Button x:Name="PowerBtn" Style="{StaticResource Btn}" Height="44" MinWidth="104" Content="Başlat"/>
+            <Button x:Name="InstallBtn" Style="{StaticResource Primary}" Height="44" MinWidth="104" Margin="10,0,0,0" Content="Kur"/>
           </StackPanel>
         </Grid>
 
-        <!-- DURUM -->
-        <Grid x:Name="PageHome" Margin="28,46,28,24">
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-          <Border x:Name="StateCard" Background="{StaticResource Card}" CornerRadius="12" Padding="22,20">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <Border x:Name="StateBadge" Width="52" Height="52" CornerRadius="26" Background="#2A2E3D" VerticalAlignment="Top">
-                <TextBlock x:Name="StateIcon" Text="&#xE895;" Style="{StaticResource Ico}" FontSize="22" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
-              </Border>
-              <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
-                <TextBlock x:Name="StateText" Text="Durum okunuyor" Style="{StaticResource H1}"/>
-                <TextBlock x:Name="StateSub" Text="Birkaç saniye sürer." Style="{StaticResource Sub}" Margin="0,4,0,0"/>
+        <Border x:Name="ProblemBox" Grid.Row="1" Visibility="Collapsed" Background="#48263F" CornerRadius="8" Padding="16,10" Margin="0,14,0,0">
+          <DockPanel>
+            <TextBlock Text="&#xE7BA;" Style="{StaticResource Ico}" FontSize="16" Foreground="#FFA3A8" Margin="0,0,12,0"/>
+            <TextBlock x:Name="ProblemText" Foreground="#FFD9DC" FontSize="13" TextWrapping="Wrap" LineHeight="19"/>
+          </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+          <Grid x:Name="Facts">
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <!-- bağlantı haritası: hatların rengini Update-Map ayarlar -->
+            <Canvas Width="806" Height="244" VerticalAlignment="Center">
+              <Path x:Name="RouteIn" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M124,122 L284,122"/>
+              <Path x:Name="RouteDiscord" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,122 C454,122 446,34 528,34"/>
+              <Path x:Name="RouteRoblox" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,122 L528,122"/>
+              <Path x:Name="RouteWattpad" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,122 C454,122 446,210 528,210"/>
+              <StackPanel Canvas.Left="0" Canvas.Top="82" Width="112">
+                <TextBlock Text="&#xE7F8;" FontFamily="Segoe MDL2 Assets" FontSize="58" Foreground="#C9CEF5" HorizontalAlignment="Center"/>
+                <TextBlock Text="Bilgisayarın" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
               </StackPanel>
+              <Grid Canvas.Left="280" Canvas.Top="74" Width="96" Height="96">
+                <Viewbox Width="96" Height="96"><Border CornerRadius="8" Width="32" Height="32">
+                <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#707CFF" Offset="0"/><GradientStop Color="#4A54E1" Offset="1"/></LinearGradientBrush></Border.Background>
+                <Canvas>
+                  <Path Stroke="#B8C1FF" StrokeThickness="3.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M21.63,17.09 A7.25,7.25 0 1 1 14.91,10.37"/>
+                  <Path Stroke="White" StrokeThickness="3.3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M14.4,17.6 L24.75,7.25 M18.45,7.25 L24.75,7.25 L24.75,13.55"/>
+                </Canvas>
+              </Border></Viewbox>
+                <Border x:Name="StateBadge" Width="34" Height="34" CornerRadius="17" Background="#4A5088" BorderBrush="{StaticResource Bg}" BorderThickness="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-12,-12">
+                  <TextBlock x:Name="StateIcon" Text="&#xE895;" Style="{StaticResource Ico}" FontSize="13" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
+                </Border>
+              </Grid>
+              <ToggleButton x:Name="CbDiscord" Canvas.Left="536" Canvas.Top="0" Width="270" Height="68" Style="{StaticResource Switch}" IsChecked="True" AutomationProperties.Name="Discord">
+                <StackPanel><TextBlock Text="Discord" Style="{StaticResource H2}"/><TextBlock Text="Mesaj ve ses" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
+              </ToggleButton>
+              <ToggleButton x:Name="CbRoblox" Canvas.Left="536" Canvas.Top="88" Width="270" Height="68" Style="{StaticResource Switch}" IsChecked="True" AutomationProperties.Name="Roblox">
+                <StackPanel><TextBlock Text="Roblox" Style="{StaticResource H2}"/><TextBlock Text="Giriş ve oyun" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
+              </ToggleButton>
+              <ToggleButton x:Name="CbWattpad" Canvas.Left="536" Canvas.Top="176" Width="270" Height="68" Style="{StaticResource Switch}" IsChecked="False" AutomationProperties.Name="Wattpad">
+                <StackPanel><TextBlock Text="Wattpad" Style="{StaticResource H2}"/><TextBlock Text="Hikâye ve kapak" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
+              </ToggleButton>
+            </Canvas>
+            <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
+              <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*"/><ColumnDefinition Width="1.35*"/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0" Margin="0,0,12,0"><TextBlock Text="Yöntem" Style="{StaticResource FactName}"/><TextBlock x:Name="ModeVal" Text="-" Style="{StaticResource FactVal}"/></StackPanel>
+              <StackPanel Grid.Column="1" Margin="0,0,12,0"><TextBlock Text="DNS" Style="{StaticResource FactName}"/><TextBlock x:Name="DnsVal" Text="-" Style="{StaticResource FactVal}"/></StackPanel>
+              <StackPanel Grid.Column="2" Margin="0,0,12,0"><TextBlock Text="Windows hizmeti" Style="{StaticResource FactName}"/><TextBlock x:Name="TaskVal" Text="-" Style="{StaticResource FactVal}"/></StackPanel>
+              <StackPanel Grid.Column="3" Margin="0,0,12,0"><TextBlock Text="Discord köprüsü" Style="{StaticResource FactName}"/><TextBlock x:Name="BridgeVal" Text="-" Style="{StaticResource FactVal}"/></StackPanel>
             </Grid>
-          </Border>
-
-          <Border x:Name="ProblemBox" Grid.Row="1" Visibility="Collapsed" Background="#33212A" CornerRadius="10" Padding="16,12" Margin="0,12,0,0">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE7BA;" Style="{StaticResource Ico}" FontSize="16" Foreground="#FFA3A8" Margin="0,0,12,0"/>
-              <TextBlock x:Name="ProblemText" Foreground="#FFD3D6" FontSize="13" TextWrapping="Wrap" MaxWidth="540" LineHeight="19"/>
-            </StackPanel>
-          </Border>
-
-          <Grid Grid.Row="2" Margin="0,16,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
-            <ToggleButton x:Name="CbDiscord" Style="{StaticResource Switch}" IsChecked="True" AutomationProperties.Name="Discord">
-              <StackPanel><TextBlock Text="Discord" Style="{StaticResource H2}"/><TextBlock Text="Mesaj ve ses" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
-            </ToggleButton>
-            <ToggleButton x:Name="CbRoblox" Grid.Column="2" Style="{StaticResource Switch}" IsChecked="True" AutomationProperties.Name="Roblox">
-              <StackPanel><TextBlock Text="Roblox" Style="{StaticResource H2}"/><TextBlock Text="Giriş ve oyun" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
-            </ToggleButton>
-            <ToggleButton x:Name="CbWattpad" Grid.Column="4" Style="{StaticResource Switch}" IsChecked="False" AutomationProperties.Name="Wattpad">
-              <StackPanel><TextBlock Text="Wattpad" Style="{StaticResource H2}"/><TextBlock Text="Hikâye ve kapak" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
-            </ToggleButton>
-          </Grid>
-
-          <Grid Grid.Row="3" Margin="0,14,0,0">
-            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition Width="150"/></Grid.ColumnDefinitions>
-            <Button x:Name="InstallBtn" Style="{StaticResource Primary}" Height="46" FontSize="15" Content="Kur"/>
-            <Button x:Name="PowerBtn" Grid.Column="2" Style="{StaticResource Btn}" Height="46" Content="Başlat"/>
-          </Grid>
-
-          <Grid Grid.Row="4" Margin="0,18,0,0">
-            <Grid x:Name="Facts" VerticalAlignment="Top">
-              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <StackPanel Margin="2,0,10,0"><TextBlock Text="Yöntem" Style="{StaticResource FactName}"/><TextBlock x:Name="ModeVal" Text="-" Style="{StaticResource FactVal}"/></StackPanel>
-              <StackPanel Grid.Column="1" Margin="2,0,10,0"><TextBlock Text="DNS" Style="{StaticResource FactName}"/><TextBlock x:Name="DnsVal" Text="-" Style="{StaticResource FactVal}"/></StackPanel>
-              <StackPanel Grid.Column="2" Margin="2,0,0,0"><TextBlock Text="Windows hizmeti" Style="{StaticResource FactName}"/><TextBlock x:Name="TaskVal" Text="-" Style="{StaticResource FactVal}"/></StackPanel>
-              <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="2,18,0,0"><TextBlock Text="Son olay" Style="{StaticResource FactName}"/><TextBlock x:Name="LastVal" Text="-" Style="{StaticResource FactVal}" FontWeight="Normal"/></StackPanel>
-            </Grid>
-            <Border x:Name="WorkBox" Visibility="Collapsed" Background="{StaticResource Side}" CornerRadius="10" Padding="16,12,8,12">
-              <ScrollViewer x:Name="WorkScroll" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="WorkList" Margin="0,0,8,0"/></ScrollViewer>
+            <DockPanel Margin="0,14,0,0"><TextBlock Text="Son olay" Style="{StaticResource FactName}" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock x:Name="LastVal" Text="-" Foreground="{StaticResource Text}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/></DockPanel>
+              </StackPanel>
             </Border>
           </Grid>
-        </Grid>
-
-        <!-- BAĞLANTI TESTİ -->
-        <Grid x:Name="PageTest" Margin="28,46,28,24" Visibility="Collapsed">
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-          <Grid Margin="0,0,0,16">
-            <StackPanel MaxWidth="440" HorizontalAlignment="Left">
-              <TextBlock Text="Bağlantı testi" Style="{StaticResource H1}"/>
-              <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="DNS sunucularını ve tüm yöntemleri hattında dener, en uygun olanı seçip kaydeder. 10-15 saniye sürer."/>
-            </StackPanel>
-            <Button x:Name="TestBtn" Style="{StaticResource Primary}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="Testi başlat"/>
-          </Grid>
-          <Border Grid.Row="1" Background="{StaticResource Side}" CornerRadius="10" Padding="18,14,8,14">
-            <ScrollViewer x:Name="TestScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
-              <StackPanel x:Name="TestList" Margin="0,0,10,0">
-                <TextBlock Style="{StaticResource Sub}" Text="Seçtiğin servis açılmıyorsa, yavaşsa ya da operatör değiştirdiysen testi başlat."/>
-              </StackPanel>
-            </ScrollViewer>
+          <Border x:Name="WorkBox" Visibility="Collapsed" Background="{StaticResource Side}" CornerRadius="10" Padding="20,16,12,16">
+            <DockPanel>
+              <Button x:Name="BackBtn" DockPanel.Dock="Bottom" Style="{StaticResource Btn}" HorizontalAlignment="Left" Margin="0,12,0,0" Content="Haritaya dön"/>
+              <ScrollViewer x:Name="WorkScroll" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="WorkList" Margin="0,0,8,0"/></ScrollViewer>
+            </DockPanel>
           </Border>
-          <StackPanel Grid.Row="2" Margin="0,14,0,0">
-            <StackPanel Orientation="Horizontal">
-              <Button x:Name="CopyBtn"  Style="{StaticResource Btn}" IsEnabled="False" Content="Raporu kopyala"/>
-              <Button x:Name="IssueBtn" Style="{StaticResource Btn}" IsEnabled="False" Margin="10,0,0,0" Content="Sorunu bize bildir"/>
-              <Button x:Name="DiscordLogBtn" Style="{StaticResource Btn}" Margin="10,0,0,0" Content="Discord tanısı"/>
-            </StackPanel>
-            <TextBlock x:Name="TestHint" Style="{StaticResource FactName}" Margin="0,6,0,0" Text="Discord takıldıysa son 5 dakikayı Discord tanısı ile incele."/>
-          </StackPanel>
         </Grid>
+      </Grid>
 
-        <!-- GÜNLÜK -->
-        <Grid x:Name="PageLog" Margin="28,46,28,24" Visibility="Collapsed">
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-          <StackPanel Margin="0,0,0,16">
+      <!-- BAĞLANTI TESTİ -->
+      <Grid x:Name="PageTest" Margin="36,84,36,28" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid Margin="0,0,0,18">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel Margin="0,0,24,0">
+            <TextBlock Text="Hattında ne çalışıyor?" Style="{StaticResource H1}"/>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Tüm yöntemleri dener, en uygun olanı seçip kaydeder. 10-15 saniye sürer."/>
+          </StackPanel>
+          <Button x:Name="TestBtn" Grid.Column="1" Style="{StaticResource Primary}" Height="44" VerticalAlignment="Top" Margin="0,4,0,0" Content="Testi başlat"/>
+        </Grid>
+        <Border Grid.Row="1" Background="{StaticResource Side}" CornerRadius="10" Padding="20,16,10,16">
+          <ScrollViewer x:Name="TestScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel x:Name="TestList" Margin="0,0,10,0">
+              <TextBlock Style="{StaticResource Sub}" Text="Seçtiğin servis açılmıyorsa, yavaşsa ya da operatör değiştirdiysen testi başlat. Sonuçlar burada görünür."/>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+        <DockPanel Grid.Row="2" Margin="0,16,0,0">
+          <Button x:Name="CopyBtn"  Style="{StaticResource Btn}" IsEnabled="False" Content="Raporu kopyala"/>
+          <Button x:Name="IssueBtn" Style="{StaticResource Btn}" IsEnabled="False" Margin="10,0,0,0" Content="Sorunu bize bildir"/>
+          <Button x:Name="DiscordLogBtn" Style="{StaticResource Btn}" Margin="10,0,16,0" Content="Discord tanısı"/>
+          <TextBlock x:Name="TestHint" Style="{StaticResource Sub}" VerticalAlignment="Center" Text="Discord takıldıysa tanı, son 5 dakikayı özetler."/>
+        </DockPanel>
+      </Grid>
+
+      <!-- GÜNLÜK -->
+      <Grid x:Name="PageLog" Margin="36,84,36,28" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Grid Margin="0,0,0,18">
+          <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <StackPanel Margin="0,0,24,0">
             <TextBlock Text="Günlük" Style="{StaticResource H1}"/>
             <TextBlock x:Name="LogSum" Style="{StaticResource Sub}" Margin="0,4,0,0" Text=" "/>
           </StackPanel>
-          <Border Grid.Row="1" Background="{StaticResource Side}" CornerRadius="10" Padding="18,14,8,14">
-            <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="LogList" Margin="0,0,10,0"/></ScrollViewer>
-          </Border>
-          <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,14,0,0">
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4,0,0">
             <Button x:Name="LogFilterBtn" Style="{StaticResource Btn}" Content="Sadece sorunları göster"/>
             <Button x:Name="LogCopyBtn" Style="{StaticResource Btn}" Margin="10,0,0,0" Content="Kopyala"/>
           </StackPanel>
         </Grid>
+        <Border Grid.Row="1" Background="{StaticResource Side}" CornerRadius="10" Padding="20,16,10,16">
+          <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="LogList" Margin="0,0,10,0"/></ScrollViewer>
+        </Border>
+      </Grid>
 
-        <!-- AYARLAR -->
-        <Grid x:Name="PageSet" Margin="28,46,28,24" Visibility="Collapsed">
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-          <StackPanel Margin="0,0,0,14">
-            <TextBlock Text="Ayarlar" Style="{StaticResource H1}"/>
-            <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="Yöntemi Otomatik'te bırak. Elle seçim sadece sorun giderirken gerekir."/>
-          </StackPanel>
-          <Border Grid.Row="1" Background="{StaticResource Card}" CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
-            <Grid>
-              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-              <StackPanel VerticalAlignment="Center">
-                <TextBlock Text="Sistem DNS (Cloudflare 1.1.1.1)" FontWeight="SemiBold" FontSize="13.5" Foreground="#ECEEF6"/>
-                <TextBlock x:Name="CfDnsSub" FontSize="12.5" Foreground="#A3A9BD" Margin="0,2,0,0" Text="Durum kontrol ediliyor..."/>
-              </StackPanel>
-              <Button x:Name="CfDnsBtn" Grid.Column="1" Style="{StaticResource Btn}" VerticalAlignment="Center" Content="Cloudflare'e geçir"/>
-            </Grid>
-          </Border>
-          <Border Grid.Row="2" Background="{StaticResource Card}" CornerRadius="10" Padding="10,10,6,10">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="ModePanel" Margin="0,0,8,0"/></ScrollViewer>
-          </Border>
-          <Grid Grid.Row="3" Margin="0,14,0,0">
-            <StackPanel Orientation="Horizontal">
-              <Button x:Name="ApplyBtn" Style="{StaticResource Primary}" IsEnabled="False" Content="Yöntemi uygula"/>
-              <Button x:Name="FolderBtn" Style="{StaticResource Btn}" Margin="10,0,0,0" Content="Klasörü aç"/>
-            </StackPanel>
-            <Button x:Name="UninstallBtn" Style="{StaticResource Danger}" HorizontalAlignment="Right" Content="EMYDPI'yi kaldır"/>
-          </Grid>
-        </Grid>
+      <!-- AYARLAR -->
+      <Grid x:Name="PageSet" Margin="36,84,36,28" Visibility="Collapsed">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="164"/><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel>
+          <RadioButton x:Name="TabGeneral" Style="{StaticResource Tab}" Content="Genel" IsChecked="True"/>
+          <RadioButton x:Name="TabDns" Style="{StaticResource Tab}" Content="DNS"/>
+          <RadioButton x:Name="TabMode" Style="{StaticResource Tab}" Content="Yöntem"/>
+          <RadioButton x:Name="TabCare" Style="{StaticResource Tab}" Content="Bakım"/>
+        </StackPanel>
+        <TextBlock x:Name="VerText" Grid.Row="1" Foreground="#8F96C4" FontSize="12.5" VerticalAlignment="Center" Margin="14,16,0,0"/>
 
-        <!-- YARDIM -->
-        <Grid x:Name="PageHelp" Margin="28,46,28,24" Visibility="Collapsed">
-          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-          <TextBlock Text="Yardım" Style="{StaticResource H1}" Margin="0,0,0,14"/>
-          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="HelpList" Margin="0,0,10,0"/></ScrollViewer>
-          <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,14,0,0">
-            <Button x:Name="RepoBtn" Style="{StaticResource Btn}" Content="GitHub sayfası"/>
-            <Button x:Name="AskBtn" Style="{StaticResource Btn}" Margin="10,0,0,0" Content="Soru sor / sorun bildir"/>
+        <ScrollViewer x:Name="SetGeneral" Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel Margin="0,-12,0,0">
+              <ToggleButton x:Name="SwBridge" Style="{StaticResource SwitchRow}" IsChecked="True" AutomationProperties.Name="Discord güncelleme köprüsü">
+                <StackPanel MaxWidth="500" HorizontalAlignment="Left"><TextBlock Text="Discord güncelleme köprüsü" Style="{StaticResource H2}"/><TextBlock Text="Güncelleyiciyi bu bilgisayar üzerinden TLS 1.3 ile bağlar. Discord güncellemede takılıyorsa açık kalsın." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+              </ToggleButton>
+              <ToggleButton x:Name="SwTray" Style="{StaticResource SwitchRow}" IsChecked="True" AutomationProperties.Name="Bildirim alanı simgesi">
+                <StackPanel MaxWidth="500" HorizontalAlignment="Left"><TextBlock Text="Bildirim alanı simgesi" Style="{StaticResource H2}"/><TextBlock Text="Oturum açılınca simge başlar. Kapatsan da bağlantı arka planda çalışır." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+              </ToggleButton>
+              <ToggleButton x:Name="SwLog" Style="{StaticResource SwitchRow}" IsChecked="False" AutomationProperties.Name="Günlüğe yalnızca sorunları yaz">
+                <StackPanel MaxWidth="500" HorizontalAlignment="Left"><TextBlock Text="Günlüğe yalnızca sorunları yaz" Style="{StaticResource H2}"/><TextBlock Text="Başarılı bağlantılar kaydedilmez. Sorun bildireceksen kapalı tut." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+              </ToggleButton>
           </StackPanel>
-        </Grid>
+        </ScrollViewer>
+
+        <ScrollViewer x:Name="SetDns" Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+          <StackPanel Margin="0,4,0,0">
+            <TextBlock Text="EMYDPI'nin DNS tercihi" Style="{StaticResource H2}"/>
+            <TextBlock Style="{StaticResource Sub}" Margin="0,2,0,10" Text="Yalnızca seçtiğin servisler için kullanılır. Tercih ettiğin sunucu cevap vermezse diğerleri denenir."/>
+            <StackPanel x:Name="DnsPanel" Margin="-10,0,0,16"/>
+              <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,14">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Sistem DNS (Cloudflare 1.1.1.1)" Style="{StaticResource H2}"/><TextBlock x:Name="CfDnsSub" Text="Durum kontrol ediliyor..." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+                  <Button x:Name="CfDnsBtn" Grid.Column="1" MinWidth="112" Style="{StaticResource Btn}" VerticalAlignment="Center" Content="Cloudflare'e geçir"/>
+                </Grid>
+              </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel x:Name="SetMode" Grid.Column="2" Margin="0,4,0,0" Visibility="Collapsed">
+          <TextBlock DockPanel.Dock="Top" Text="Bağlantı yöntemi" Style="{StaticResource H2}"/>
+          <TextBlock DockPanel.Dock="Top" Style="{StaticResource Sub}" Margin="0,2,0,10" Text="Otomatik'te bırak. Elle seçim sadece sorun giderirken gerekir."/>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="ModePanel" Margin="-10,0,8,0"/></ScrollViewer>
+        </DockPanel>
+
+        <ScrollViewer x:Name="SetCare" Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+          <StackPanel Margin="0,-10,0,0">
+              <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,14">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Discord'u onar" Style="{StaticResource H2}"/><TextBlock Text="Güncelleme ayarını yeniden yazar ve Discord'u yeniden başlatır." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+                  <Button x:Name="FixDiscordBtn" Grid.Column="1" MinWidth="112" Style="{StaticResource Btn}" VerticalAlignment="Center" Content="Onar"/>
+                </Grid>
+              </Border>
+              <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,14">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Günlüğü temizle" Style="{StaticResource H2}"/><TextBlock Text="Kayıtlı bağlantı geçmişini siler. Ayarların değişmez." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+                  <Button x:Name="ClearLogBtn" Grid.Column="1" MinWidth="112" Style="{StaticResource Btn}" VerticalAlignment="Center" Content="Temizle"/>
+                </Grid>
+              </Border>
+              <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,14">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Varsayılan ayarlar" Style="{StaticResource H2}"/><TextBlock Text="Seçimleri önerilen hâline getirir. Uygula'ya basınca geçerli olur." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+                  <Button x:Name="ResetSetBtn" Grid.Column="1" MinWidth="112" Style="{StaticResource Btn}" VerticalAlignment="Center" Content="Geri yükle"/>
+                </Grid>
+              </Border>
+              <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,14">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Program klasörü" Style="{StaticResource H2}"/><TextBlock Text="Günlük ve rapor dosyaları için." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+                  <Button x:Name="FolderBtn" Grid.Column="1" MinWidth="112" Style="{StaticResource Btn}" VerticalAlignment="Center" Content="Klasörü aç"/>
+                </Grid>
+              </Border>
+              <Border BorderBrush="{StaticResource Line}" BorderThickness="0" Padding="0,14">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="EMYDPI'yi kaldır" Style="{StaticResource H2}"/><TextBlock Text="Hizmeti, yönlendirmeleri ve Discord ayarını geri alır." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+                  <Button x:Name="UninstallBtn" Grid.Column="1" MinWidth="112" Style="{StaticResource Danger}" VerticalAlignment="Center" Content="Kaldır"/>
+                </Grid>
+              </Border>
+          </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="1" Grid.Column="2" Margin="0,16,0,0">
+          <Button x:Name="ApplyBtn" DockPanel.Dock="Right" Style="{StaticResource Primary}" MinWidth="112" IsEnabled="False" Content="Uygula"/>
+          <TextBlock x:Name="SetHint" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+        </DockPanel>
+      </Grid>
+
+      <!-- YARDIM -->
+      <Grid x:Name="PageHelp" Margin="36,84,36,28" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,10" LastChildFill="False">
+          <TextBlock Text="Ne sorun yaşıyorsun?" Style="{StaticResource H1}" VerticalAlignment="Center"/>
+          <Button x:Name="AskBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Margin="10,0,0,0" Content="Soru sor veya sorun bildir"/>
+          <Button x:Name="RepoBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Content="GitHub sayfası"/>
+        </DockPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="HelpList"/></ScrollViewer>
       </Grid>
 
       <!-- uyarı penceresi -->
-      <Border x:Name="Dialog" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#B30A0B10" CornerRadius="11">
-        <Border Background="#1F2330" BorderBrush="#363B4E" BorderThickness="1" CornerRadius="12" Width="470" Padding="26,24" VerticalAlignment="Center" HorizontalAlignment="Center">
+      <Border x:Name="Dialog" Visibility="Collapsed" Background="#C00B0C1E" CornerRadius="11">
+        <Border Background="#262A57" BorderBrush="#454B8C" BorderThickness="1" CornerRadius="12" Width="480" Padding="28,26" VerticalAlignment="Center" HorizontalAlignment="Center">
           <StackPanel>
-            <TextBlock x:Name="DlgTitle" Style="{StaticResource H1}" FontSize="18" TextWrapping="Wrap"/>
+            <TextBlock x:Name="DlgTitle" Style="{StaticResource H1}" FontSize="21" TextWrapping="Wrap"/>
             <ScrollViewer MaxHeight="285" VerticalScrollBarVisibility="Auto" Margin="0,10,0,22">
-              <TextBlock x:Name="DlgText" Foreground="#C6CBDA" FontSize="13.5" LineHeight="20" TextWrapping="Wrap"/>
+              <TextBlock x:Name="DlgText" Foreground="#D2D6F2" FontSize="13.5" LineHeight="20" TextWrapping="Wrap"/>
             </ScrollViewer>
             <StackPanel x:Name="DlgButtons" Orientation="Horizontal" HorizontalAlignment="Right"/>
           </StackPanel>
@@ -407,6 +550,7 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 '@
 
 $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
+try { $win.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri](Join-Path $PSScriptRoot 'emydpi.ico')) } catch { }
 $ui = @{}
 $xaml.SelectNodes('//*[@*[local-name()="Name"]]') | ForEach-Object {
     $n = $_.Attributes | Where-Object { $_.LocalName -eq 'Name' -and $_.Prefix -eq 'x' } | Select-Object -First 1
@@ -445,9 +589,9 @@ function Show-Dialog([string]$title, [string]$text, $buttons) {
 # ---------------- satır gösterimi ----------------
 # "[+] ad: değer" biçimindeki çıktıyı simge + metin + sağda değer olarak gösterir
 $Kinds = @{
-    '+' = @{ I = 0xE73E; C = '#57C785'; T = '#DDE1EC' }
+    '+' = @{ I = 0xE73E; C = '#6FDCA4'; T = '#E6E8FB' }
     '!' = @{ I = 0xE7BA; C = '#FF8086'; T = '#FFC9CC' }
-    'i' = @{ I = 0xE946; C = '#8A90A6'; T = '#B4BACB' }
+    'i' = @{ I = 0xE946; C = '#8F96C4'; T = '#C3C8EA' }
 }
 function Add-Row($panel, $scroll, [string]$line, [string]$time, [switch]$Split) {
     $t = $line.Trim()
@@ -465,7 +609,7 @@ function Add-Row($panel, $scroll, [string]$line, [string]$time, [switch]$Split) 
         $g.Margin = '0,3,0,3'
         if ($time) {
             $c = New-Object Windows.Controls.TextBlock
-            $c.Text = $time; $c.Width = 66; $c.FontSize = 12.5; $c.Foreground = Brush '#8A90A6'; $c.VerticalAlignment = 'Top'; $c.Margin = '0,1,0,0'
+            $c.Text = $time; $c.Width = 66; $c.FontSize = 12.5; $c.Foreground = Brush '#8F96C4'; $c.VerticalAlignment = 'Top'; $c.Margin = '0,1,0,0'
             $null = $g.Children.Add($c)
         }
         $ic = New-Object Windows.Controls.TextBlock
@@ -555,14 +699,15 @@ function Start-Emy([string]$argLine, [scriptblock]$done, $panel, $scroll, [switc
 $script:busy = $false
 function Set-Busy([bool]$busy) {
     $script:busy = $busy
-    foreach ($b in 'InstallBtn', 'PowerBtn', 'CbDiscord', 'CbRoblox', 'CbWattpad', 'UninstallBtn', 'TestBtn', 'ModePanel', 'CfDnsBtn') { $ui[$b].IsEnabled = -not $busy }
+    foreach ($b in 'InstallBtn', 'PowerBtn', 'CbDiscord', 'CbRoblox', 'CbWattpad', 'UninstallBtn', 'TestBtn', 'ModePanel', 'CfDnsBtn', 'DnsPanel',
+                   'SwBridge', 'SwTray', 'SwLog', 'FixDiscordBtn', 'ClearLogBtn', 'ResetSetBtn', 'BackBtn') { $ui[$b].IsEnabled = -not $busy }
     $win.Cursor = $(if ($busy) { [Windows.Input.Cursors]::AppStarting } else { $null })
     if ($busy) { $ui.ApplyBtn.IsEnabled = $false } else { Update-Buttons }
 }
 
 # ---------------- yöntem listesi ----------------
 $Modes = @(
-    @('auto',        'Otomatik (önerilen)', 'Hattına uyan yöntemi kendisi bulur, operatör değişince yeniden ayarlar'),
+    @('auto',        'Otomatik (önerilen)', 'Hattına uyan yöntemi kendisi bulur'),
     @('splitsni',    'splitsni',    'En uyumlusu: Cloudflare ve Google Cloud ile çalışır (3 TCP parçası)'),
     @('split2',      'split2',      'İlk 2 baytı ayrı TCP parçasıyla gönderir (Zapret multisplit)'),
     @('tlsrec',      'tlsrec',      'Site adını iki TLS kaydına böler (Vodafone Net AS15924 ile uyumlu)'),
@@ -583,17 +728,46 @@ $Modes = @(
     @('multi',       'multi',       'Site adını çok sayıda TLS kaydına böler'),
     @('frag',        'frag',        'En yavaşı, son çare')
 )
-foreach ($m in $Modes) {
+function Add-Option($panel, [string]$group, [string]$key, [string]$name, [string]$desc, [bool]$checked, [int]$width) {
     $rb = New-Object Windows.Controls.RadioButton
-    $rb.Style = $win.FindResource('Opt'); $rb.Tag = $m[0]; $rb.IsChecked = ($m[0] -eq 'auto')
+    $rb.Style = $win.FindResource('Opt'); $rb.GroupName = $group; $rb.Tag = $key; $rb.IsChecked = $checked
     $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
-    $a = New-Object Windows.Controls.TextBlock; $a.Text = $m[1]; $a.FontWeight = 'SemiBold'; $a.FontSize = 13.5; $a.Foreground = Brush '#ECEEF6'
-    if ($m[0] -ne 'auto') { $a.Width = 96 } else { $a.Margin = '0,0,12,0' }
-    $b = New-Object Windows.Controls.TextBlock; $b.Text = $m[2]; $b.FontSize = 13; $b.Foreground = Brush '#A3A9BD'
+    $a = New-Object Windows.Controls.TextBlock; $a.Text = $name; $a.FontWeight = 'SemiBold'; $a.FontSize = 13.5; $a.Foreground = Brush '#F1F2FF'
+    if ($width) { $a.Width = $width } else { $a.Margin = '0,0,12,0' }
+    $b = New-Object Windows.Controls.TextBlock; $b.Text = $desc; $b.FontSize = 13; $b.Foreground = Brush '#AEB4DC'
     $null = $sp.Children.Add($a); $null = $sp.Children.Add($b)
     $rb.Content = $sp
     $rb.Add_Checked({ Update-Buttons })
-    $null = $ui.ModePanel.Children.Add($rb)
+    $null = $panel.Children.Add($rb)
+}
+foreach ($m in $Modes) { Add-Option $ui.ModePanel 'mode' $m[0] $m[1] $m[2] ($m[0] -eq 'auto') $(if ($m[0] -eq 'auto') { 0 } else { 96 }) }
+
+$DnsChoices = @(
+    @('auto',       'Otomatik',   'Önce Cloudflare, sonra hattında cevap verenler (önerilen)'),
+    @('cloudflare', 'Cloudflare', '1.1.1.1 · şifreli'),
+    @('google',     'Google',     '8.8.8.8 · şifreli'),
+    @('adguard',    'AdGuard',    '94.140.14.140 · şifreli'),
+    @('quad9',      'Quad9',      '9.9.9.10 · port 9953, şifresiz yedek')
+)
+foreach ($d in $DnsChoices) { Add-Option $ui.DnsPanel 'dns' $d[0] $d[1] $d[2] ($d[0] -eq 'auto') 96 }
+function Get-Choice($panel) { [string]($panel.Children | Where-Object { $_.IsChecked } | Select-Object -First 1).Tag }
+function Set-Choice($panel, [string]$key) { foreach ($rb in $panel.Children) { if ($rb.Tag -eq $key) { $rb.IsChecked = $true } } }
+
+# Ekrandaki seçimler. Adlar emydpi.ps1 -Action statusjson alanlarıyla aynıdır.
+function Get-Settings {
+    @{
+        mode      = Get-Mode
+        dnspref   = Get-Choice $ui.DnsPanel
+        bridgeset = $(if ($ui.SwBridge.IsChecked) { 'on' } else { 'off' })
+        tray      = $(if ($ui.SwTray.IsChecked) { 'on' } else { 'off' })
+        loglevel  = $(if ($ui.SwLog.IsChecked) { 'problems' } else { 'normal' })
+    }
+}
+function Get-ChangedSettings {
+    $s = $script:status
+    if (-not $s) { return @() }
+    $now = Get-Settings
+    return @($now.Keys | Where-Object { [string]$s.$_ -ne $now[$_] })
 }
 function Get-Mode { [string]($ui.ModePanel.Children | Where-Object { $_.IsChecked } | Select-Object -First 1).Tag }
 
@@ -610,20 +784,45 @@ function Get-Selected {
 }
 function Is-Installed { $s = $script:status; return [bool]($s -and $s.task -and ($s.hosts -or $s.dns)) }
 
+# Hatlar: dolu = çalışıyor, kesik parlak = seçildi ama uygulanmadı, sönük = kapalı.
+function Set-Route([string]$name, [string]$state) {
+    $p = $ui["Route$name"]
+    $p.Stroke = Brush $(switch ($state) { 'live' { '#8B96FF' } 'pending' { '#B8C1FF' } default { '#3B4078' } })
+    $dash = New-Object Windows.Media.DoubleCollection
+    if ($state -ne 'live') { $dash.Add(0.1); $dash.Add(2.6) }
+    $p.StrokeDashArray = $dash
+}
+function Update-Map {
+    $s = $script:status
+    $inst = Is-Installed; $on = $inst -and $s.proxy
+    Set-Route 'In' $(if ($on) { 'live' } else { 'off' })
+    foreach ($n in 'Discord', 'Roblox', 'Wattpad') {
+        $want = [bool]$ui["Cb$n"].IsChecked
+        $have = $inst -and (@($s.services) -contains $n)
+        Set-Route $n $(if ($want -ne $have) { 'pending' } elseif ($have -and $on) { 'live' } else { 'off' })
+    }
+}
+
 function Update-Buttons {
     if ($script:busy) { return }
     $s = $script:status
     if (-not $s) { return }
+    Update-Map
     $inst = Is-Installed
     $changed = $inst -and ((@($s.services) -join ',') -ne (@(Get-Selected) -join ','))
     $partial = -not $inst -and ($s.taskexists -or $s.hosts -or $s.dns)
     $ui.InstallBtn.Content = $(if ($partial) { 'Onar' } elseif (-not $inst) { 'Kur' } elseif ($changed) { 'Değişikliği uygula' } else { 'Onar' })
     # her şey yolundayken ana buton öne çıkmasın
-    $ui.InstallBtn.Style = $win.FindResource($(if ($inst -and -not $changed -and $s.proxy) { 'Btn' } else { 'Primary' }))
+    $ui.InstallBtn.Style = $win.FindResource($(if ($inst -and -not $changed) { 'Btn' } else { 'Primary' }))
+    $ui.PowerBtn.Style = $win.FindResource($(if ($inst -and -not $changed -and -not $s.proxy) { 'Primary' } else { 'Btn' }))
     $ui.PowerBtn.Content = $(if ($s.proxy) { 'Durdur' } else { 'Başlat' })
     $ui.PowerBtn.IsEnabled = $inst -or $s.proxy
     $ui.UninstallBtn.IsEnabled = [bool]($s.task -or $s.hosts -or $s.dns -or $s.proxy)
-    $ui.ApplyBtn.IsEnabled = $inst -and ((Get-Mode) -ne [string]$s.mode)
+    $dirty = @(Get-ChangedSettings).Count -gt 0
+    $ui.ApplyBtn.IsEnabled = $inst -and $dirty
+    $ui.SetHint.Text = $(if (-not $inst) { 'Seçimlerin, Durum sayfasından kurulum yapınca geçerli olur.' }
+                         elseif ($dirty) { 'Kaydedilmemiş değişiklik var.' } else { 'Tüm ayarlar uygulandı.' })
+    $ui.FixDiscordBtn.IsEnabled = $inst -and $s.proxy -and (@($s.services) -contains 'Discord')
 }
 
 function Set-State([string]$color, [int]$icon, [string]$title, [string]$sub) {
@@ -636,15 +835,15 @@ function Set-State([string]$color, [int]$icon, [string]$title, [string]$sub) {
 function Show-Status($s) {
     $script:status = $s
     if (Test-Path -LiteralPath (Join-Path $ServiceDir 'emy-service.exe')) { $script:LogFile = Join-Path $ServiceDir 'Data\emydpi.log' }
-    $names = @($s.services) -join ' ve '
+    $names = (@($s.services) -join ', ') -replace ', ([^,]+)$', ' ve $1'
     if ((Is-Installed) -and $s.proxy) {
-        Set-State '#2F8F57' 0xE73E 'Çalışıyor' "$names açık. Bu pencereyi kapatabilirsin, EMYDPI arka planda çalışmaya devam eder."
+        Set-State '#2F8F57' 0xE73E 'Çalışıyor' "$names açık. Bu pencereyi kapatabilirsin."
     } elseif (Is-Installed) {
         Set-State '#A86B12' 0xE769 'Durduruldu' "$names şu an bağlanamaz. Tekrar açmak için Başlat'a bas."
     } elseif ($s.hosts -or $s.taskexists -or $s.dns) {
         Set-State '#A86B12' 0xE7BA 'Onarım gerekli' 'Windows hizmeti veya yönlendirme eksik. Onar''a bas.'
     } else {
-        Set-State '#3A3F52' 0xE896 'Kurulu değil' 'Aşağıdan servisleri seç ve Kur''a bas. Bir kez kurman yeterli.'
+        Set-State '#4A5088' 0xE896 'Kurulu değil' 'Haritadan servisleri seç ve Kur''a bas. Bir kez kurman yeterli.'
     }
     $m = [string]$s.mode
     $ui.ModeVal.Text = $(if (-not $m) { '-' } elseif ($m -eq 'auto') { 'Otomatik' + $(if ($s.learned) { " ($($s.learned))" }) } else { "$m (elle seçildi)" })
@@ -653,9 +852,11 @@ function Show-Status($s) {
     $ui.CfDnsBtn.Content = $(if ($s.sysdns) { "Otomatik DNS'e dön" } else { "Cloudflare'e geçir" })
     $ui.TaskVal.Text = $(if ($s.task) { 'Otomatik başlar' } elseif ($s.taskexists) { 'Onarım gerekli' } else { '-' })
 
-    $c = @($s.conflicts)
+    $ui.BridgeVal.Text = $(if ($s.bridge) { 'Açık' } elseif (-not (Is-Installed) -or @($s.services) -notcontains 'Discord') { '-' } elseif ($s.bridgeset -eq 'off') { 'Ayarlardan kapalı' } else { 'Çalışmıyor' })
+
+    $c = @($s.conflicts | Where-Object { $_ })
     if ($c.Count) {
-        $ui.ProblemText.Text = "$($c -join ', ') çalışıyor. EMYDPI ile aynı işi yaptığı için ikisi birlikte çalışamaz. Onar'a basarsan durdurmayı teklif ederim."
+        $ui.ProblemText.Text = "$($c -join ', ') çalışıyor. EMYDPI ile aynı işi yaptığı için ikisi birlikte çalışamaz. $(if (Is-Installed) { 'Onar' } else { 'Kur' })'a basınca durdurmayı seçebilirsin."
         $ui.ProblemBox.Visibility = 'Visible'
     } else { $ui.ProblemBox.Visibility = 'Collapsed' }
 
@@ -663,7 +864,11 @@ function Show-Status($s) {
         $script:firstStatus = $false
         $svc = @($s.services)
         if ($svc.Count) { $ui.CbDiscord.IsChecked = $svc -contains 'Discord'; $ui.CbRoblox.IsChecked = $svc -contains 'Roblox'; $ui.CbWattpad.IsChecked = $svc -contains 'Wattpad' }
-        if ($m) { foreach ($rb in $ui.ModePanel.Children) { if ($rb.Tag -eq $m) { $rb.IsChecked = $true } } }
+        if ($m) { Set-Choice $ui.ModePanel $m }
+        Set-Choice $ui.DnsPanel ([string]$s.dnspref)
+        $ui.SwBridge.IsChecked = $s.bridgeset -ne 'off'
+        $ui.SwTray.IsChecked = $s.tray -ne 'off'
+        $ui.SwLog.IsChecked = $s.loglevel -eq 'problems'
     }
     Update-Last
     Update-Buttons
@@ -870,7 +1075,13 @@ $script:installFlag = '-NoPrompt'
 function Start-Install {
     Go 'NavHome'
     Show-Work $true
-    Start-Emy "-Action install -Services `"$((Get-Selected) -join ',')`" -Mode $(Get-Mode) $script:installFlag" $AfterAction $ui.WorkList $ui.WorkScroll
+    $set = Get-Settings
+    $opts = "-Mode $($set.mode) -Dns $($set.dnspref) -Bridge $($set.bridgeset) -Tray $($set.tray) -LogLevel $($set.loglevel)"
+    # Yalnızca simge veya günlük ayarı değiştiyse Discord'u kapatıp açma.
+    $changed = @(Get-ChangedSettings)
+    if ((Is-Installed) -and $changed.Count -and -not @($changed | Where-Object { $_ -notin 'tray', 'loglevel' }).Count -and
+        ((@($script:status.services) -join ',') -eq (@(Get-Selected) -join ','))) { $opts += ' -NoAppRestart' }
+    Start-Emy "-Action install -Services `"$((Get-Selected) -join ',')`" $opts $script:installFlag" $AfterAction $ui.WorkList $ui.WorkScroll
 }
 function Ask-Install {
     if (@(Get-Selected).Count -eq 0) { Show-Dialog 'Servis seçmedin' 'En az bir servis seç.'; return }
@@ -897,10 +1108,17 @@ function Show-Page([string]$nav) {
 function Go([string]$nav) { if (-not $ui[$nav].IsChecked) { $ui[$nav].IsChecked = $true } }
 foreach ($k in @($Pages.Keys)) { $ui[$k].Add_Checked({ param($s, $e) Show-Page $s.Name }) }
 
+$SetTabs = @{ TabGeneral = 'SetGeneral'; TabDns = 'SetDns'; TabMode = 'SetMode'; TabCare = 'SetCare' }
+foreach ($k in @($SetTabs.Keys)) {
+    $ui[$k].Add_Checked({ param($s, $e)
+        foreach ($n in $SetTabs.Keys) { $ui[$SetTabs[$n]].Visibility = $(if ($n -eq $s.Name) { 'Visible' } else { 'Collapsed' }) }
+    })
+}
+
 # ---------------- yardım ----------------
 $Help = @(
-    @('Discord "Checking for updates" ekranında kalıyor', 'Durum sayfası yeşil mi bak. Değilse Başlat''a bas. Yeşilse Bağlantı testi''ni çalıştır: hattına uyan yöntemi bulur ve kaydeder. Sonra Discord''u tamamen kapatıp aç.'),
-    @('Vodafone kullanıyorum, bağlanmıyor', 'Yöntem Otomatik olsun ve Bağlantı testi''ni çalıştır. Yine olmazsa "Sorunu bize bildir" ile raporu gönder; hattında hangi yöntemin geçtiğini rapordan görüyoruz.'),
+    @('Discord "Checking for updates" ekranında kalıyor', 'Durum sayfasında Çalışıyor yazmıyorsa Başlat''a bas. Yazıyorsa Bağlantı testi''ni çalıştır: hattına uyan yöntemi bulur ve kaydeder. Hâlâ takılıyorsa Ayarlar > Bakım > Discord''u onar''a bas.'),
+    @('Vodafone kullanıyorum, bağlanmıyor', 'Yöntem Otomatik, Ayarlar > Genel''deki Discord güncelleme köprüsü açık olsun. Bağlantı testi''ni çalıştır, ardından Ayarlar > Bakım > Discord''u onar''a bas. Yine olmazsa "Sorunu bize bildir" ile raporu gönder; hattında hangi yöntemin geçtiğini rapordan görüyoruz.'),
     @('Antivirüs uyarı veriyor veya kurulum yarım kalıyor', 'Windows Güvenliği koruma geçmişini ve dosya izinlerini kontrol et. Paketi resmî sürümün SHA-256 değeriyle doğrula.'),
     @('GoodbyeDPI, zapret veya SplitWire kullanıyordum', 'İkisi aynı anda çalışamaz. Önce onu kaldır, sonra EMYDPI''de Onar''a bas.'),
     @('Roblox açılmıyor', 'Roblox''u görev yöneticisinden tamamen kapatıp yeniden aç. Durum sayfasında Roblox''un açık olduğundan emin ol.'),
@@ -908,9 +1126,16 @@ $Help = @(
     @('EMYDPI klasörünü taşıdım', 'Yeni yerinden EMYDPI.bat''ı açıp Onar''a bas.')
 )
 foreach ($h in $Help) {
-    $q = New-Object Windows.Controls.TextBlock; $q.Text = $h[0]; $q.Style = $win.FindResource('H2'); $q.FontSize = 14; $q.TextWrapping = 'Wrap'
-    $a = New-Object Windows.Controls.TextBlock; $a.Text = $h[1]; $a.Style = $win.FindResource('Sub'); $a.Margin = '0,4,0,18'
-    $null = $ui.HelpList.Children.Add($q); $null = $ui.HelpList.Children.Add($a)
+    $q = New-Object Windows.Controls.Primitives.ToggleButton; $q.Content = $h[0]; $q.Style = $win.FindResource('Faq')
+    $a = New-Object Windows.Controls.TextBlock; $a.Text = $h[1]; $a.Style = $win.FindResource('Sub'); $a.Margin = '0,0,40,16'
+    $q.Tag = $a
+    $q.Add_Checked({ param($s, $e) $s.Tag.Visibility = 'Visible' })
+    $q.Add_Unchecked({ param($s, $e) $s.Tag.Visibility = 'Collapsed' })
+    $q.IsChecked = -not $ui.HelpList.Children.Count
+    if (-not $q.IsChecked) { $a.Visibility = 'Collapsed' }
+    $box = New-Object Windows.Controls.StackPanel; $null = $box.Children.Add($q); $null = $box.Children.Add($a)
+    $line = New-Object Windows.Controls.Border; $line.BorderBrush = $win.FindResource('Line'); $line.BorderThickness = '0,0,0,1'; $line.Child = $box
+    $null = $ui.HelpList.Children.Add($line)
 }
 
 # ---------------- butonlar ----------------
@@ -918,7 +1143,24 @@ function Open-Url([string]$u) { Start-Process explorer.exe -ArgumentList "`"$u`"
 function Copy-Text([string]$t) { for ($i = 0; $i -lt 5; $i++) { try { [Windows.Clipboard]::SetDataObject($t, $true); return $true } catch { Start-Sleep -Milliseconds 80 } }; return $false }
 
 $ui.InstallBtn.Add_Click({ Ask-Install })
+$ui.BackBtn.Add_Click({ Show-Work $false })
 $ui.ApplyBtn.Add_Click({ Ask-Install })
+foreach ($k in 'SwBridge', 'SwTray', 'SwLog') { $ui[$k].Add_Click({ Update-Buttons }) }
+$ui.ResetSetBtn.Add_Click({
+    Set-Choice $ui.ModePanel 'auto'; Set-Choice $ui.DnsPanel 'auto'
+    $ui.SwBridge.IsChecked = $true; $ui.SwTray.IsChecked = $true; $ui.SwLog.IsChecked = $false
+    Update-Buttons
+})
+$ui.FixDiscordBtn.Add_Click({
+    Show-Dialog 'Discord onarılsın mı?' 'Discord kapanıp yeniden açılır. Sesli sohbetteysen bağlantın kesilir. Hesabın ve mesajların etkilenmez.' @(
+        @{ T = 'Vazgeç'; S = 'Btn' },
+        @{ T = 'Onar'; S = 'Primary'; A = { Go 'NavHome'; Show-Work $true; Start-Emy '-Action fixdiscord' $AfterAction $ui.WorkList $ui.WorkScroll } })
+})
+$ui.ClearLogBtn.Add_Click({
+    Show-Dialog 'Günlük temizlensin mi?' 'Kayıtlı bağlantı geçmişi silinir ve geri alınamaz.' @(
+        @{ T = 'Vazgeç'; S = 'Btn' },
+        @{ T = 'Temizle'; S = 'Danger'; A = { Go 'NavHome'; Show-Work $true; Start-Emy '-Action clearlog' $AfterAction $ui.WorkList $ui.WorkScroll } })
+})
 $ui.CbDiscord.Add_Click({ Update-Buttons })
 $ui.CbRoblox.Add_Click({ Update-Buttons })
 $ui.CbWattpad.Add_Click({ Update-Buttons })
@@ -1042,7 +1284,9 @@ if ($env:EMYDPI_SNAPSHOT) {
         if ($script:snapStep -eq 1) {
             if ($env:EMYDPI_SNAPSHOT_PAGE) { Go $env:EMYDPI_SNAPSHOT_PAGE }
             if ($env:EMYDPI_SNAPSHOT_CLICK) {
-                $ui[$env:EMYDPI_SNAPSHOT_CLICK].RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
+                $target = $ui[$env:EMYDPI_SNAPSHOT_CLICK]
+                if ($target -is [Windows.Controls.RadioButton]) { $target.IsChecked = $true }
+                $target.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
             }
             $snap.Interval = [TimeSpan]::FromSeconds([double]$(if ($env:EMYDPI_SNAPSHOT_WAIT) { $env:EMYDPI_SNAPSHOT_WAIT } else { 1 }))
             return

@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_root"
+    android:fitsSystemWindows="true"
     android:orientation="vertical">
 
     <!-- Üst başlık -->
@@ -143,7 +144,7 @@
                         android:id="@+id/swDiscord"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Discord (mesaj, resim, sesli sohbet)"
+                        android:text="@string/app_discord"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
 
@@ -152,7 +153,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Roblox (giriş, site, oyuna katılma)"
+                        android:text="@string/app_roblox"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
 
@@ -161,7 +162,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Tarayıcılar (Chrome, Brave, Firefox, Edge)"
+                        android:text="@string/app_browsers"
                         android:textColor="@color/text_primary"
                         android:textSize="14sp" />
                 </LinearLayout>
@@ -398,6 +399,28 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content" />
             </ScrollView>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDns"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="DNS tercihi"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                app:cornerRadius="10dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVpnSettings"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Telefon açılınca başlat (VPN ayarları)"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                app:cornerRadius="10dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnGithub"

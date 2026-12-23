@@ -40,8 +40,24 @@ jobs:
             "https://github.com/heiher/hev-socks5-tunnel/releases/download/2.21.0/hev-socks5-tunnel.aar"
           echo "1bbdf035cf1185bcff63a3c8396b4949cff8cf385023d3f4d16dff786902ad34  android/app/libs/hev-socks5-tunnel.aar" | sha256sum -c -
 
+      # Anahtar yoksa her derleme geçici bir anahtarla imzalanır ve eski sürümün üzerine kurulamaz.
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.EMYDPI_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Signing secrets are missing. This APK cannot update an earlier install; do not publish it."
+          else
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/emydpi.keystore"
+            echo "EMYDPI_KEYSTORE_PATH=$RUNNER_TEMP/emydpi.keystore" >> "$GITHUB_ENV"
+          fi
+
       - name: Build Android APK
         working-directory: android
+        env:
+          EMYDPI_KEYSTORE_PASS: ${{ secrets.EMYDPI_KEYSTORE_PASS }}
+          EMYDPI_KEY_ALIAS: ${{ secrets.EMYDPI_KEY_ALIAS }}
+          EMYDPI_KEY_PASS: ${{ secrets.EMYDPI_KEY_PASS }}
         run: gradle assembleRelease --no-daemon
 
       - name: Prepare APK and SHA256

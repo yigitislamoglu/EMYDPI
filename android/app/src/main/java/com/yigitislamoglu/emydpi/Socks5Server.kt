@@ -14,6 +14,7 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 class Socks5Server(
     private val ctx: Context,
@@ -60,7 +61,17 @@ class Socks5Server(
         running.set(false)
         runCatching { serverSocket?.close() }
         serverSocket = null
+        pool.shutdown()
         EmyLog.add("[i] EMYDPI durduruldu.")
+    }
+
+    // Wi-Fi / mobil veri değişti: öğrenilenler eski hatta aitti.
+    fun onNetworkChanged() {
+        if (!running.get()) return
+        hostLearned.clear()
+        hostDead.clear()
+        DohResolver.clearCache()
+        if (EmyPrefs.getMode(ctx) == "auto") runCatching { pool.execute { tune(false) } }
     }
 
     private fun tune(force: Boolean) {
@@ -200,11 +211,11 @@ class Socks5Server(
             out.write(byteArrayOf(5, 0, 0, 1, 0, 0, 0, 0, 0, 0))
             out.flush()
 
-            val firstByte = ins.read()
-            if (firstByte < 0) { cli.close(); return }
+            // 443 dışındaki protokollerde ilk sözü sunucu söyleyebilir. İstemciden veri beklemeden bağlan.
+            val firstByte = if (dstPort == 443) ins.read() else -1
+            if (dstPort == 443 && firstByte < 0) { cli.close(); return }
 
-            // Non-TLS or non-443 traffic: connect directly (with DoH resolution)
-            if (dstPort != 443 || firstByte != 0x16) {
+            if (firstByte != 0x16) {
                 val ips = DohResolver.resolve(dstHost)
                 val targetIp = ips?.firstOrNull() ?: dstHost
                 remote = Socket().apply {
@@ -213,7 +224,7 @@ class Socks5Server(
                     connect(InetSocketAddress(targetIp, dstPort), DpiEngine.CONNECT_TIMEOUT_MS)
                 }
                 cli.soTimeout = 0
-                remote.getOutputStream().apply { write(firstByte); flush() }
+                if (firstByte >= 0) remote.getOutputStream().apply { write(firstByte); flush() }
                 pumpBoth(cli, remote)
                 return
             }
@@ -390,8 +401,7 @@ class Socks5Server(
         val upstream = DatagramSocket()
         protectUdp(upstream)
         val alive = AtomicBoolean(true)
-        var clientAddr: InetAddress? = null
-        var clientPort = 0
+        val client = AtomicReference<InetSocketAddress?>(null)
 
         try {
             val p = relay.localPort
@@ -405,8 +415,7 @@ class Socks5Server(
                     try {
                         val pkt = DatagramPacket(buf, buf.size)
                         relay.receive(pkt)
-                        clientAddr = pkt.address
-                        clientPort = pkt.port
+                        client.set(InetSocketAddress(pkt.address, pkt.port))
                         val len = pkt.length
                         if (len < 10 || buf[2].toInt() != 0) continue // FRAG must be 0
                         val atyp = buf[3].toInt() and 0xFF
@@ -431,6 +440,8 @@ class Socks5Server(
                         if (pos + 2 > len) continue
                         val dstPort = ((buf[pos].toInt() and 0xFF) shl 8) or (buf[pos + 1].toInt() and 0xFF)
                         pos += 2
+                        // QUIC'te site adı bölünemez. Uygulama TCP'ye dönsün diye UDP 443 iletilmez.
+                        if (dstPort == 443) continue
                         upstream.send(DatagramPacket(buf, pos, len - pos, dstAddr, dstPort))
                     } catch (_: Exception) {
                         if (!alive.get()) break
@@ -447,8 +458,7 @@ class Socks5Server(
                     try {
                         val pkt = DatagramPacket(buf, buf.size)
                         upstream.receive(pkt)
-                        val cAddr = clientAddr ?: continue
-                        val cPort = clientPort
+                        val target = client.get() ?: continue
                         val srcBytes = pkt.address.address
                         val atyp: Byte = if (srcBytes.size == 4) 1 else 4
                         val baos = ByteArrayOutputStream(6 + srcBytes.size + pkt.length)
@@ -457,7 +467,7 @@ class Socks5Server(
                         baos.write((pkt.port shr 8) and 0xFF); baos.write(pkt.port and 0xFF)
                         baos.write(buf, 0, pkt.length)
                         val resp = baos.toByteArray()
-                        relay.send(DatagramPacket(resp, resp.size, cAddr, cPort))
+                        relay.send(DatagramPacket(resp, resp.size, target))
                     } catch (_: Exception) {
                         if (!alive.get()) break
                     }

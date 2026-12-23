@@ -5,4 +5,7 @@
     <string name="nav_test">Test</string>
     <string name="nav_log">Günlük</string>
     <string name="nav_settings">Ayarlar</string>
+    <string name="app_discord">Discord (mesaj, resim, sesli sohbet)</string>
+    <string name="app_roblox">Roblox (giriş, site, oyuna katılma)</string>
+    <string name="app_browsers">Tarayıcılar (Chrome, Brave, Firefox, Edge)</string>
 </resources>

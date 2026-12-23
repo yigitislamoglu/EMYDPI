@@ -22,13 +22,14 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Authentication;
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
 public static class EmyProxy
 {
-    public const string Version = "2.5.0";
+    public const string Version = "2.6.0";
     public static int UpdateBridgePort = 44380;
 
     static readonly object LogLock = new object();
@@ -79,8 +80,11 @@ public static class EmyProxy
 
     // ================= log =================
     // [+] başarılı   [i] bilgi   [!] sorun
+    public static bool OnlyProblems;
+
     public static void Log(string msg)
     {
+        if (OnlyProblems && !msg.StartsWith("[!]") && !msg.StartsWith("[+] EMYDPI ")) return;
         string line = DateTime.Now.ToString("HH:mm:ss") + " " + msg;
         if (LogPath == null) return;
         lock (LogLock)
@@ -191,7 +195,7 @@ public static class EmyProxy
         {
             if (!string.IsNullOrEmpty(dnsIp) && !StartDns(dnsIp) && ready != null)
                 throw new InvalidOperationException("Yerel DNS dinleyicisi başlatılamadı.");
-            if (SupportsTls13 && UpdateBridgePort > 0 && (SelectedServices == null || Array.IndexOf(SelectedServices, "Discord") >= 0))
+            if (UpdateBridgePort > 0 && (SelectedServices == null || Array.IndexOf(SelectedServices, "Discord") >= 0))
                 StartUpdateBridge(UpdateBridgePort);
             if (mode == "auto") ThreadPool.QueueUserWorkItem(delegate { Tune(false); });
             if (ready != null) ready();
@@ -229,7 +233,7 @@ public static class EmyProxy
         {
             my = Interlocked.Increment(ref netVersion);
             Cache.Clear();
-            GoodResolver = 0;
+            GoodResolver = PreferredResolver;
         }
         ThreadPool.QueueUserWorkItem(delegate
         {
@@ -243,7 +247,7 @@ public static class EmyProxy
                 UpdateAddress.Clear();
                 for (int i = 0; i < FailStreak.Length; i++) FailStreak[i] = 0;
             }
-            GoodResolver = 0;
+            GoodResolver = PreferredResolver;
             LogOnce("net", 10, "[i] Ağ değişti (Wi-Fi, modem veya VPN). Bağlantı yeniden kontrol ediliyor.");
             if (Mode == "auto") Tune(false);
         });
@@ -355,6 +359,15 @@ public static class EmyProxy
     };
     const int CloudflareCount = 4;
     static volatile int GoodResolver = 0;
+    static volatile int PreferredResolver = 0;
+
+    // Kullanıcının DNS tercihi. Yalnızca sıralamayı değiştirir, cevap gelmezse diğer sunucular yine sorulur.
+    public static void PreferDns(string name)
+    {
+        int i = name == "google" ? 4 : name == "adguard" ? 6 : name == "quad9" ? 7 : 0;
+        PreferredResolver = i;
+        GoodResolver = i;
+    }
 
     // Hiçbir DNS sunucusuna ulaşılamazsa: Discord'un Cloudflare üzerindeki sabit (anycast) adresleri
     static readonly string[] DiscordFallback = { "162.159.128.233", "162.159.135.232", "162.159.136.232", "162.159.137.232", "162.159.138.232" };
@@ -474,6 +487,8 @@ public static class EmyProxy
         int generation = Volatile.Read(ref netVersion);
         List<int> order = new List<int>();
         order.Add(GoodResolver);
+        string family = ResolverNames[PreferredResolver].Split(' ')[0];
+        for (int i = 0; i < Resolvers.Length; i++) if (ResolverNames[i].StartsWith(family) && !order.Contains(i)) order.Add(i);
         for (int i = 0; i < Resolvers.Length; i++) if (!order.Contains(i)) order.Add(i);
         Race race = new Race();
         race.Left = order.Count;
@@ -509,7 +524,7 @@ public static class EmyProxy
         {
             GoodResolver = race.Winner;
             LogOnce("dns" + race.Winner, 600, "[i] DNS sunucusu: " + ResolverNames[race.Winner] +
-                (race.Winner >= CloudflareCount ? " (Cloudflare bu hatta cevap vermedi)" : ""));
+                (PreferredResolver < CloudflareCount && race.Winner >= CloudflareCount ? " (Cloudflare bu hatta cevap vermedi)" : ""));
         }
         if (type == 1 && race.Ips.Length > 0)
         {
@@ -1137,71 +1152,9 @@ public static class EmyProxy
     static readonly SslProtocols ProbeProtocols = SupportsTls13
         ? SslProtocols.Tls12 | (SslProtocols)12288 : SslProtocols.Tls12;
 
-    // Windows 10'da .NET SslStream yalnızca TLS 1.2 destekler. ISP TLS 1.2 sunucu
-    // sertifikasını engelliyorsa tarayıcı ve Discord'un kullandığı TLS 1.3'ü ham
-    // ClientHello + ServerHello/şifreli yanıt kontrolü ile test et.
-    static void BuildRawTls13Hello(string host, out byte[] hdr, out byte[] body, out int nameOff, out int nameLen)
-    {
-        byte[] hostBytes = Encoding.ASCII.GetBytes(host);
-        byte[] random = new byte[32];
-        byte[] sessionId = new byte[32];
-        byte[] pubKey = new byte[32];
-        using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider())
-        {
-            rng.GetBytes(random);
-            rng.GetBytes(sessionId);
-            rng.GetBytes(pubKey);
-        }
-        pubKey[0] |= 1;
-        pubKey[31] &= 0x7F;
-
-        using (MemoryStream ext = new MemoryStream())
-        {
-            // 1) server_name (0x0000)
-            int sniEntryLen = 3 + hostBytes.Length;
-            int sniListLen = 2 + sniEntryLen;
-            ext.Write(new byte[] { 0x00, 0x00, (byte)(sniListLen >> 8), (byte)sniListLen,
-                                   (byte)(sniEntryLen >> 8), (byte)sniEntryLen, 0x00,
-                                   (byte)(hostBytes.Length >> 8), (byte)hostBytes.Length }, 0, 9);
-            ext.Write(hostBytes, 0, hostBytes.Length);
-            // 2) supported_groups (0x000a): x25519 (0x001d), secp256r1 (0x0017)
-            ext.Write(new byte[] { 0x00, 0x0a, 0x00, 0x06, 0x00, 0x04, 0x00, 0x1d, 0x00, 0x17 }, 0, 10);
-            // 3) signature_algorithms (0x000d)
-            ext.Write(new byte[] { 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0c,
-                                   0x04, 0x03, 0x08, 0x04, 0x04, 0x01, 0x05, 0x03, 0x08, 0x05, 0x05, 0x01 }, 0, 18);
-            // 4) supported_versions (0x002b): TLS 1.3 (0x0304)
-            ext.Write(new byte[] { 0x00, 0x2b, 0x00, 0x03, 0x02, 0x03, 0x04 }, 0, 7);
-            // 5) psk_key_exchange_modes (0x002d): psk_dhe_ke (1)
-            ext.Write(new byte[] { 0x00, 0x2d, 0x00, 0x02, 0x01, 0x01 }, 0, 6);
-            // 6) key_share (0x0033): x25519 (0x001d) + 32 bayt genel anahtar
-            ext.Write(new byte[] { 0x00, 0x33, 0x00, 0x26, 0x00, 0x24, 0x00, 0x1d, 0x00, 0x20 }, 0, 10);
-            ext.Write(pubKey, 0, 32);
-
-            byte[] extBytes = ext.ToArray();
-            using (MemoryStream hs = new MemoryStream())
-            {
-                hs.Write(new byte[] { 0x01, 0x00, 0x00, 0x00 }, 0, 4); // handshake başlığı (uzunluk aşağıda dolacak)
-                hs.Write(new byte[] { 0x03, 0x03 }, 0, 2);             // legacy_version
-                hs.Write(random, 0, 32);
-                hs.WriteByte(32);
-                hs.Write(sessionId, 0, 32);
-                hs.Write(new byte[] { 0x00, 0x06, 0x13, 0x01, 0x13, 0x02, 0x13, 0x03 }, 0, 8);
-                hs.Write(new byte[] { 0x01, 0x00 }, 0, 2);
-                hs.Write(new byte[] { (byte)(extBytes.Length >> 8), (byte)extBytes.Length }, 0, 2);
-                hs.Write(extBytes, 0, extBytes.Length);
-
-                body = hs.ToArray();
-                int hsLen = body.Length - 4;
-                body[1] = (byte)(hsLen >> 16);
-                body[2] = (byte)(hsLen >> 8);
-                body[3] = (byte)hsLen;
-                hdr = new byte[] { 0x16, 0x03, 0x01, (byte)(body.Length >> 8), (byte)body.Length };
-                ParseSni(body, out nameOff, out nameLen);
-            }
-        }
-    }
-
-    public static int ProbeRawTls13(string host, string ip, string strategy)
+    // Windows 10'da .NET yalnızca TLS 1.2 konuşur. Tarayıcı ve Discord'un kullandığı TLS 1.3'ü sertifikası
+    // doğrulanmış gerçek bir istekle dener. Döner: süre (ms), -1: engellendi / hata, -2: sunucuya ulaşılamadı
+    public static int ProbeTls13(string host, string ip, string strategy)
     {
         Stopwatch sw = Stopwatch.StartNew();
         Socket s = ConnectWithTimeout(ip, ConnectTimeoutMs);
@@ -1209,26 +1162,26 @@ public static class EmyProxy
         try
         {
             s.ReceiveTimeout = s.SendTimeout = ReplyTimeoutMs + 500;
-            byte[] hdr, body;
-            int nameOff, nameLen;
-            BuildRawTls13Hello(host, out hdr, out body, out nameOff, out nameLen);
-            if (nameOff < 0) return -1;
-            SendHello(s, strategy, hdr, body, nameOff, nameLen);
-            byte[] flight = ReadFlightWithin(s, ReplyTimeoutMs + 500);
-            return flight != null && flight.Length > 0 ? (int)sw.ElapsedMilliseconds : -1;
+            using (Stream tls = OpenTls13(new HelloStream(s, strategy), host))
+            {
+                byte[] req = Encoding.ASCII.GetBytes("HEAD / HTTP/1.1\r\nHost: " + host + "\r\nUser-Agent: EMYDPI\r\nConnection: close\r\n\r\n");
+                tls.Write(req, 0, req.Length);
+                byte[] b = new byte[64];
+                return tls.Read(b, 0, b.Length) > 0 && b[0] == 'H' ? (int)sw.ElapsedMilliseconds : -1;
+            }
         }
         catch { return -1; }
         finally { try { s.Close(); } catch { } }
     }
 
-    static int[] ProbeAllRawTls13(string host, string ip, string[] strategies)
+    static int[] ProbeAllTls13(string host, string ip, string[] strategies)
     {
         int[] res = new int[strategies.Length];
         Thread[] ts = new Thread[strategies.Length];
         for (int i = 0; i < strategies.Length; i++)
         {
             int k = i;
-            ts[i] = new Thread(delegate () { res[k] = ProbeRawTls13(host, ip, strategies[k]); }, 256 * 1024);
+            ts[i] = new Thread(delegate () { res[k] = ProbeTls13(host, ip, strategies[k]); }, 256 * 1024);
             ts[i].IsBackground = true;
             ts[i].Start();
         }
@@ -1236,7 +1189,7 @@ public static class EmyProxy
         return res;
     }
 
-    static int PickBestRawTls13(int[] ms, string host, string ip)
+    static int PickBestTls13(int[] ms, string host, string ip)
     {
         List<int> ok = new List<int>();
         for (int i = 0; i < ms.Length; i++) if (ms[i] >= 0) ok.Add(i);
@@ -1244,7 +1197,7 @@ public static class EmyProxy
             int comparison = StrategyScore(x, ms[x]).CompareTo(StrategyScore(y, ms[y]));
             return comparison != 0 ? comparison : x.CompareTo(y);
         });
-        foreach (int i in ok) if (ProbeRawTls13(host, ip, Strategies[i]) >= 0) return i;
+        foreach (int i in ok) if (ProbeTls13(host, ip, Strategies[i]) >= 0) return i;
         return -1;
     }
 
@@ -1370,7 +1323,19 @@ public static class EmyProxy
         catch { }
     }
 
-    static SslStream ConnectUpdateBridgeTls13(string host, out Socket sock, out string usedMethod)
+    // Test için true yapılırsa Windows 11'de de Windows 10 yolu kullanılır.
+    static bool ForceOwnTls13 = false;
+
+    // Sertifikası doğrulanmış TLS 1.3 bağlantısı. Windows 11 kendi altyapısını, Windows 10 EmyTls13Stream'i kullanır.
+    static Stream OpenTls13(HelloStream inner, string host)
+    {
+        if (!SupportsTls13 || ForceOwnTls13) return new EmyTls13Stream(inner, host);
+        SslStream ssl = new SslStream(inner);
+        try { ssl.AuthenticateAsClient(host, null, (SslProtocols)12288, false); return ssl; }
+        catch { ssl.Dispose(); throw; }
+    }
+
+    static Stream ConnectUpdateBridgeTls13(string host, out Socket sock, out string usedMethod)
     {
         sock = null; usedMethod = null;
         string[] ips = Resolve(host);
@@ -1394,8 +1359,7 @@ public static class EmyProxy
                 candidate.ReceiveTimeout = 10000;
                 candidate.SendTimeout = 10000;
                 HelloStream hs = new HelloStream(candidate, name);
-                SslStream ssl = new SslStream(hs);
-                ssl.AuthenticateAsClient(host, null, (SslProtocols)12288, false);
+                Stream ssl = OpenTls13(hs, host);
                 candidate.ReceiveTimeout = 30000;
                 candidate.SendTimeout = 30000;
                 sock = candidate;
@@ -1471,7 +1435,7 @@ public static class EmyProxy
     static void HandleUpdateBridgeClient(TcpClient client, int listenPort)
     {
         Socket upSock = null;
-        SslStream ssl = null;
+        Stream ssl = null;
         try
         {
             client.NoDelay = true;
@@ -1773,18 +1737,18 @@ public static class EmyProxy
                 ms = ProbeAll(host, ips[1], Strategies);
                 best = PickBest(ms, host, ips[1]);
             }
-            bool rawTls13 = false;
+            bool viaTls13 = false;
             if (best < 0 && previousMs < 0 && !SupportsTls13)
             {
                 Log("[i] Windows 10 test istemcisi TLS 1.2 ile geçemedi; tarayıcı/Discord TLS 1.3 testi yapılıyor...");
-                ms = ProbeAllRawTls13(host, ip, Strategies);
-                best = PickBestRawTls13(ms, host, ip);
+                ms = ProbeAllTls13(host, ip, Strategies);
+                best = PickBestTls13(ms, host, ip);
                 if (best < 0 && ips.Length > 1)
                 {
-                    ms = ProbeAllRawTls13(host, ips[1], Strategies);
-                    best = PickBestRawTls13(ms, host, ips[1]);
+                    ms = ProbeAllTls13(host, ips[1], Strategies);
+                    best = PickBestTls13(ms, host, ips[1]);
                 }
-                rawTls13 = best >= 0;
+                viaTls13 = best >= 0;
             }
             lastTune = DateTime.Now;
             if (previousMs >= 0 && (best < 0 || !PreferMeasured(best, ms[best], previousMethod, previousMs)))
@@ -1792,7 +1756,7 @@ public static class EmyProxy
                 Log("[+] Bağlantı hazır · yöntem: " + Strategies[previousMethod] + " · " + previousMs + " ms");
                 return;
             }
-            if (best >= 0) { SaveLearned(best); Log("[+] Bağlantı hazır" + (rawTls13 ? " (TLS 1.3)" : "") + " · yöntem: " + Strategies[best] + " · " + ms[best] + " ms"); }
+            if (best >= 0) { SaveLearned(best); Log("[+] Bağlantı hazır" + (viaTls13 ? " (TLS 1.3)" : "") + " · yöntem: " + Strategies[best] + " · " + ms[best] + " ms"); }
             else LogOnce("tunefail", 60, "[!] Hiçbir yöntem bu hatta geçemedi. Arayüzden \"Bağlantıyı test et\" ile rapor alıp bize gönder.");
         }
     }
@@ -2189,9 +2153,9 @@ public static class EmyProxy
         }
         if (!SupportsTls13)
         {
-            int direct13 = ProbeRawTls13(host, ips[0], Strategies[Learned]);
-            int local13 = ProbeRawTls13(host, "127.0.0.1", "plain");
-            rows.Add("TLS 1.3 el sıkışma (ham test) · doğrudan test (" + Strategies[Learned] + ", adres 1): "
+            int direct13 = ProbeTls13(host, ips[0], Strategies[Learned]);
+            int local13 = ProbeTls13(host, "127.0.0.1", "plain");
+            rows.Add("TLS 1.3 HEAD · doğrudan test (" + Strategies[Learned] + ", adres 1): "
                 + ResultText(direct13) + " · yerel proxy: " + ResultText(local13));
         }
         return rows.ToArray();
@@ -2213,7 +2177,7 @@ public static class EmyProxy
         Out("# Yöntemler");
         int[] ms = null;
         int best = -1;
-        bool useRawTls13 = false;
+        bool useTls13 = false;
         for (int a = 0; a < Math.Min(5, ips.Length); a++)
         {
             if (a > 0) Out("[i] Sonraki DNS adresinde yöntemler deneniyor (" + (a + 1) + "/" + ips.Length + ").");
@@ -2226,9 +2190,9 @@ public static class EmyProxy
             Out("[i] Windows 10 test istemcisi yalnızca TLS 1.2 destekliyor ve TLS 1.2 bu hatta geçemedi. Tarayıcı/Discord'un kullandığı TLS 1.3 ile yöntemler deneniyor.");
             for (int a = 0; a < Math.Min(3, ips.Length); a++)
             {
-                ms = ProbeAllRawTls13(host, ips[a], Strategies);
-                best = PickBestRawTls13(ms, host, ips[a]);
-                if (best >= 0) { useRawTls13 = true; break; }
+                ms = ProbeAllTls13(host, ips[a], Strategies);
+                best = PickBestTls13(ms, host, ips[a]);
+                if (best >= 0) { useTls13 = true; break; }
             }
         }
         for (int i = 0; i < Strategies.Length; i++) Out((ms[i] >= 0 ? "[+] " : "[i] ") + Strategies[i] + ": " + ResultText(ms[i]));
@@ -2239,7 +2203,7 @@ public static class EmyProxy
             return 6;
         }
 
-        Out(useRawTls13
+        Out(useTls13
             ? "# TLS 1.3 erişim testleri (" + Strategies[best] + " ile)"
             : "# HTTPS erişim testleri (" + Strategies[best] + " ile)");
         int bad = 0;
@@ -2248,15 +2212,15 @@ public static class EmyProxy
             string[] hi = Resolve(h);
             if (hi != null && hi.Length == 0) hi = null;
             string used = Strategies[best];
-            int r = hi == null ? -2 : (useRawTls13 ? ProbeRawTls13(h, hi[0], used) : Probe(h, hi[0], used));
+            int r = hi == null ? -2 : (useTls13 ? ProbeTls13(h, hi[0], used) : Probe(h, hi[0], used));
             if (r < 0 && hi != null && hi.Length > 1)
-                r = useRawTls13 ? ProbeRawTls13(h, hi[hi.Length - 1], used) : Probe(h, hi[hi.Length - 1], used);
+                r = useTls13 ? ProbeTls13(h, hi[hi.Length - 1], used) : Probe(h, hi[hi.Length - 1], used);
             string note = "";
             if (r < 0 && hi != null && used.Contains("oob"))
             {
                 foreach (string fb in new string[] { "splitsni", "split2", "tlsrec", "tlsrecmid", "tlsrec2", "splitdis", "disordertls", "disordersni", "disorder", "recfrag", "multi", "frag", "plain" })
                 {
-                    int rf = useRawTls13 ? ProbeRawTls13(h, hi[0], fb) : Probe(h, hi[0], fb);
+                    int rf = useTls13 ? ProbeTls13(h, hi[0], fb) : Probe(h, hi[0], fb);
                     if (rf >= 0) { r = rf; note = " (" + fb + ")"; break; }
                 }
             }
@@ -2266,7 +2230,7 @@ public static class EmyProxy
         if (bad == 0)
         {
             if (preferred < 0) preferred = best;
-            Out("[+] " + ServiceOf(host) + (useRawTls13 ? " TLS 1.3" : " HTTPS") + " testleri geçti. Yöntem: " + Strategies[best]);
+            Out("[+] " + ServiceOf(host) + (useTls13 ? " TLS 1.3" : " HTTPS") + " testleri geçti. Yöntem: " + Strategies[best]);
         }
         else Out("[!] " + ServiceOf(host) + " · " + bad + " adrese bağlanılamadı.");
         return bad == 0 ? 0 : 6;
@@ -2325,4 +2289,496 @@ public static class EmyProxy
         if (discord) Out("[i] Test, Discord masaüstü istemcisinin açılışını ve güncellemesini doğrulamaz. Canlı bağlantı hataları günlükte yer alır.");
         return failed == 0 ? 0 : 6;
     }
+}
+
+// Windows 10'un kendi TLS altyapısı TLS 1.3 konuşamaz. Bu küçük istemci yalnızca Discord güncelleme köprüsü
+// ve bağlantı testi içindir. Şifreleme Windows CNG ile yapılır. Sertifika zinciri, sunucu adı ve sunucu
+// imzası Windows sertifika deposuna göre doğrulanır; biri geçmezse bağlantı kurulmaz.
+// Kapsam (RFC 8446): TLS_AES_128_GCM_SHA256 + secp256r1. Oturum sürdürme, 0-RTT ve istemci sertifikası yok.
+public sealed class EmyTls13Stream : Stream
+{
+    readonly Stream net;
+    readonly string host;
+    readonly MemoryStream transcript = new MemoryStream();
+    RecordKey readKey, writeKey;
+    byte[] clientSecret, serverSecret;
+    byte[] plain = new byte[0]; int plainPos;
+    readonly List<byte> pending = new List<byte>();
+    bool closed;
+
+    public EmyTls13Stream(Stream inner, string hostName)
+    {
+        net = inner; host = hostName;
+        try { Handshake(); }
+        catch { Dispose(); throw; }
+    }
+
+    // ---------- anahtar türetme ----------
+    static byte[] Sha(byte[] data) { using (SHA256 h = SHA256.Create()) return h.ComputeHash(data); }
+    static byte[] Hmac(byte[] key, byte[] data) { using (HMACSHA256 h = new HMACSHA256(key)) return h.ComputeHash(data); }
+
+    public static byte[] ExpandLabel(byte[] secret, string label, byte[] context, int length)
+    {
+        if (length < 1 || length > 32) throw new ArgumentOutOfRangeException("length");
+        byte[] name = Encoding.ASCII.GetBytes("tls13 " + label);
+        byte[] info = new byte[2 + 1 + name.Length + 1 + context.Length + 1];
+        info[0] = (byte)(length >> 8); info[1] = (byte)length; info[2] = (byte)name.Length;
+        Buffer.BlockCopy(name, 0, info, 3, name.Length);
+        info[3 + name.Length] = (byte)context.Length;
+        Buffer.BlockCopy(context, 0, info, 4 + name.Length, context.Length);
+        info[info.Length - 1] = 1;
+        byte[] full = Hmac(secret, info), result = new byte[length];
+        Buffer.BlockCopy(full, 0, result, 0, length);
+        return result;
+    }
+
+    static RecordKey MakeKey(byte[] secret)
+    {
+        return new RecordKey(ExpandLabel(secret, "key", new byte[0], 16), ExpandLabel(secret, "iv", new byte[0], 12));
+    }
+
+    // ---------- el sıkışma ----------
+    static void Put16(MemoryStream m, int v) { m.WriteByte((byte)(v >> 8)); m.WriteByte((byte)v); }
+    static void PutExt(MemoryStream m, int type, byte[] data) { Put16(m, type); Put16(m, data.Length); m.Write(data, 0, data.Length); }
+
+    byte[] BuildHello(ECParameters pub, byte[] session)
+    {
+        byte[] name = Encoding.ASCII.GetBytes(host), random = new byte[32];
+        using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider()) { rng.GetBytes(random); rng.GetBytes(session); }
+        MemoryStream ext = new MemoryStream(), part = new MemoryStream();
+        Put16(part, name.Length + 3); part.WriteByte(0); Put16(part, name.Length); part.Write(name, 0, name.Length);
+        PutExt(ext, 0, part.ToArray());                                                       // server_name
+        PutExt(ext, 10, new byte[] { 0, 2, 0, 0x17 });                                        // secp256r1
+        PutExt(ext, 13, new byte[] { 0, 14, 4, 3, 5, 3, 8, 4, 8, 5, 8, 6, 4, 1, 5, 1 });      // imza türleri
+        PutExt(ext, 16, new byte[] { 0, 9, 8, 0x68, 0x74, 0x74, 0x70, 0x2f, 0x31, 0x2e, 0x31 }); // ALPN http/1.1
+        PutExt(ext, 43, new byte[] { 2, 3, 4 });                                              // yalnızca TLS 1.3
+        PutExt(ext, 45, new byte[] { 1, 1 });
+        part = new MemoryStream();
+        Put16(part, 69); Put16(part, 0x17); Put16(part, 65); part.WriteByte(4);
+        part.Write(pub.Q.X, 0, 32); part.Write(pub.Q.Y, 0, 32);
+        PutExt(ext, 51, part.ToArray());                                                      // key_share
+
+        MemoryStream m = new MemoryStream();
+        Put16(m, 0x0303); m.Write(random, 0, 32); m.WriteByte(32); m.Write(session, 0, 32);
+        Put16(m, 2); Put16(m, 0x1301); m.WriteByte(1); m.WriteByte(0);
+        Put16(m, (int)ext.Length); ext.WriteTo(m);
+        return Message(1, m.ToArray());
+    }
+
+    static byte[] Message(int type, byte[] body)
+    {
+        byte[] r = new byte[4 + body.Length];
+        r[0] = (byte)type; r[1] = (byte)(body.Length >> 16); r[2] = (byte)(body.Length >> 8); r[3] = (byte)body.Length;
+        Buffer.BlockCopy(body, 0, r, 4, body.Length);
+        return r;
+    }
+
+    void Handshake()
+    {
+        using (ECDiffieHellman ecdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256))
+        {
+            byte[] session = new byte[32];
+            byte[] hello = BuildHello(ecdh.ExportParameters(false), session);
+            byte[] rec = new byte[5 + hello.Length];
+            rec[0] = 22; rec[1] = 3; rec[2] = 1; rec[3] = (byte)(hello.Length >> 8); rec[4] = (byte)hello.Length;
+            Buffer.BlockCopy(hello, 0, rec, 5, hello.Length);
+            transcript.Write(hello, 0, hello.Length);
+            net.Write(rec, 0, rec.Length); net.Flush();
+
+            byte[] serverPoint = ParseServerHello(NextMessage(2), session);
+            if (pending.Count != 0) throw new IOException("TLS 1.3: ServerHello sonrası fazla veri");
+            byte[] empty = Sha(new byte[0]), zero = new byte[32];
+            byte[] derived = ExpandLabel(Hmac(zero, zero), "derived", empty, 32);
+            byte[] hs;
+            ECParameters sp = new ECParameters();
+            sp.Curve = ECCurve.NamedCurves.nistP256;
+            sp.Q.X = Slice(serverPoint, 1, 32); sp.Q.Y = Slice(serverPoint, 33, 32);
+            using (ECDiffieHellman peer = ECDiffieHellman.Create(sp))
+            using (ECDiffieHellmanPublicKey pk = peer.PublicKey)
+                hs = ecdh.DeriveKeyFromHmac(pk, HashAlgorithmName.SHA256, derived);          // HKDF-Extract
+            byte[] th = Sha(transcript.ToArray());
+            byte[] chs = ExpandLabel(hs, "c hs traffic", th, 32), shs = ExpandLabel(hs, "s hs traffic", th, 32);
+            readKey = MakeKey(shs); writeKey = MakeKey(chs);
+
+            NextMessage(8);                                                                   // EncryptedExtensions
+            X509Certificate2Collection certs = ParseCertificates(NextMessage(11));
+            try
+            {
+                ValidateChain(certs, host);
+                byte[] signedHash = Sha(transcript.ToArray());
+                VerifySignature(certs[0], NextMessage(15), signedHash);
+            }
+            finally { foreach (X509Certificate2 c in certs) c.Reset(); }
+
+            byte[] before = Sha(transcript.ToArray());
+            byte[] finished = NextMessage(20);
+            if (!SameBytes(finished, Hmac(ExpandLabel(shs, "finished", new byte[0], 32), before)))
+                throw new CryptographicException("TLS 1.3: sunucu Finished doğrulanamadı");
+            if (pending.Count != 0) throw new IOException("TLS 1.3: Finished sonrası fazla veri");
+
+            byte[] after = Sha(transcript.ToArray());
+            byte[] master = Hmac(ExpandLabel(hs, "derived", empty, 32), zero);
+            clientSecret = ExpandLabel(master, "c ap traffic", after, 32);
+            serverSecret = ExpandLabel(master, "s ap traffic", after, 32);
+            net.Write(new byte[] { 20, 3, 3, 0, 1, 1 }, 0, 6);                                 // uyumluluk kaydı
+            WriteRecord(22, Message(20, Hmac(ExpandLabel(chs, "finished", new byte[0], 32), after)), 0, 36);
+            net.Flush();
+            readKey.Dispose(); writeKey.Dispose();
+            readKey = MakeKey(serverSecret); writeKey = MakeKey(clientSecret);
+        }
+    }
+
+    static byte[] Slice(byte[] b, int off, int n)
+    {
+        if (off < 0 || n < 0 || off > b.Length - n) throw new IOException("TLS 1.3: eksik alan");
+        byte[] r = new byte[n]; Buffer.BlockCopy(b, off, r, 0, n); return r;
+    }
+    static int U16(byte[] b, int p) { if (p < 0 || p > b.Length - 2) throw new IOException("TLS 1.3: eksik alan"); return (b[p] << 8) | b[p + 1]; }
+    static int U24(byte[] b, int p) { if (p < 0 || p > b.Length - 3) throw new IOException("TLS 1.3: eksik alan"); return (b[p] << 16) | (b[p + 1] << 8) | b[p + 2]; }
+
+    static bool SameBytes(byte[] a, byte[] b)
+    {
+        if (a.Length != b.Length) return false;
+        int d = 0; for (int i = 0; i < a.Length; i++) d |= a[i] ^ b[i];
+        return d == 0;
+    }
+
+    static byte[] ParseServerHello(byte[] b, byte[] session)
+    {
+        // Sabit alanlar: sürüm(2) rastgele(32) oturum(1+32) şifre(2) sıkıştırma(1) uzantı uzunluğu(2)
+        if (b.Length < 72 || U16(b, 0) != 0x0303 || b[34] != 32 || !SameBytes(Slice(b, 35, 32), session) ||
+            U16(b, 67) != 0x1301 || b[69] != 0) throw new IOException("TLS 1.3: sunucu yanıtı desteklenmiyor");
+        int end = 72 + U16(b, 70), p = 72;
+        if (end != b.Length) throw new IOException("TLS 1.3: ServerHello uzunluğu hatalı");
+        byte[] point = null; bool v13 = false;
+        while (p < end)
+        {
+            int type = U16(b, p), n = U16(b, p + 2); byte[] d = Slice(b, p + 4, n); p += 4 + n;
+            if (type == 43) v13 = d.Length == 2 && U16(d, 0) == 0x0304;
+            else if (type == 51)
+            {
+                if (d.Length != 69 || U16(d, 0) != 0x17 || U16(d, 2) != 65 || d[4] != 4) throw new IOException("TLS 1.3: anahtar paylaşımı desteklenmiyor");
+                point = Slice(d, 4, 65);
+            }
+        }
+        if (!v13 || point == null) throw new IOException("TLS 1.3 kabul edilmedi");
+        return point;
+    }
+
+    static X509Certificate2Collection ParseCertificates(byte[] b)
+    {
+        if (b.Length < 4 || b[0] != 0 || U24(b, 1) != b.Length - 4) throw new IOException("TLS 1.3: sertifika iletisi hatalı");
+        X509Certificate2Collection list = new X509Certificate2Collection();
+        int p = 4;
+        while (p < b.Length)
+        {
+            int n = U24(b, p); byte[] der = Slice(b, p + 3, n); p += 3 + n;
+            int e = U16(b, p); Slice(b, p + 2, e); p += 2 + e;
+            if (list.Count >= 10) throw new IOException("TLS 1.3: sertifika zinciri çok uzun");
+            list.Add(new X509Certificate2(der));
+        }
+        if (list.Count == 0) throw new AuthenticationException("Sunucu sertifika göndermedi");
+        return list;
+    }
+
+    // Zincir güveni + kullanım amacı + sunucu adı. İptal denetimi, SslStream'in önceki ayarıyla aynı şekilde kapalı.
+    static void ValidateChain(X509Certificate2Collection certs, string name)
+    {
+        using (X509Chain chain = new X509Chain())
+        {
+            chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+            chain.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1"));
+            chain.ChainPolicy.ExtraStore.AddRange(certs);
+            if (!chain.Build(certs[0]))
+            {
+                string why = chain.ChainStatus.Length > 0 ? chain.ChainStatus[0].Status.ToString() : "bilinmiyor";
+                throw new AuthenticationException("Sertifika zinciri doğrulanamadı: " + why);
+            }
+            IntPtr host = Marshal.StringToHGlobalUni(name), extra = IntPtr.Zero;
+            try
+            {
+                SslPolicyExtra e = new SslPolicyExtra();
+                e.Size = Marshal.SizeOf(typeof(SslPolicyExtra)); e.AuthType = 2; e.ServerName = host;
+                extra = Marshal.AllocHGlobal(e.Size); Marshal.StructureToPtr(e, extra, false);
+                PolicyPara para = new PolicyPara(); para.Size = Marshal.SizeOf(typeof(PolicyPara)); para.Extra = extra;
+                PolicyStatus status = new PolicyStatus(); status.Size = Marshal.SizeOf(typeof(PolicyStatus));
+                if (!CertVerifyCertificateChainPolicy(new IntPtr(4), chain.ChainContext, ref para, ref status) || status.Error != 0)
+                    throw new AuthenticationException("Sertifika bu sunucu adına ait değil veya geçersiz (0x" + status.Error.ToString("X8") + ")");
+            }
+            finally { if (extra != IntPtr.Zero) Marshal.FreeHGlobal(extra); Marshal.FreeHGlobal(host); }
+        }
+    }
+
+    static void VerifySignature(X509Certificate2 cert, byte[] b, byte[] hash)
+    {
+        int scheme = U16(b, 0), n = U16(b, 2);
+        if (b.Length != 4 + n) throw new IOException("TLS 1.3: imza iletisi hatalı");
+        byte[] sig = Slice(b, 4, n), label = Encoding.ASCII.GetBytes("TLS 1.3, server CertificateVerify");
+        byte[] data = new byte[64 + label.Length + 1 + hash.Length];
+        for (int i = 0; i < 64; i++) data[i] = 0x20;
+        Buffer.BlockCopy(label, 0, data, 64, label.Length);
+        Buffer.BlockCopy(hash, 0, data, 65 + label.Length, hash.Length);
+        bool ok = false;
+        if (scheme == 0x0403 || scheme == 0x0503)
+        {
+            using (ECDsa key = cert.GetECDsaPublicKey())
+            {
+                int size = scheme == 0x0403 ? 32 : 48;
+                ok = key != null && key.KeySize == size * 8 &&
+                     key.VerifyData(data, DerToRaw(sig, size), scheme == 0x0403 ? HashAlgorithmName.SHA256 : HashAlgorithmName.SHA384);
+            }
+        }
+        else if (scheme >= 0x0804 && scheme <= 0x0806)
+        {
+            HashAlgorithmName h = scheme == 0x0804 ? HashAlgorithmName.SHA256 : scheme == 0x0805 ? HashAlgorithmName.SHA384 : HashAlgorithmName.SHA512;
+            using (RSA key = cert.GetRSAPublicKey()) ok = key != null && key.VerifyData(data, sig, h, RSASignaturePadding.Pss);
+        }
+        if (!ok) throw new AuthenticationException("TLS 1.3: sunucu imzası doğrulanamadı");
+    }
+
+    static byte[] DerToRaw(byte[] d, int size)
+    {
+        if (d.Length < 8 || d[0] != 0x30 || d[1] != d.Length - 2) throw new IOException("TLS 1.3: imza biçimi hatalı");
+        byte[] raw = new byte[size * 2]; int p = 2;
+        for (int k = 0; k < 2; k++)
+        {
+            if (p > d.Length - 2 || d[p] != 2) throw new IOException("TLS 1.3: imza biçimi hatalı");
+            byte[] v = Slice(d, p + 2, d[p + 1]); p += 2 + v.Length;
+            int skip = 0; while (skip < v.Length - 1 && v[skip] == 0) skip++;
+            int len = v.Length - skip;
+            if (len < 1 || len > size) throw new IOException("TLS 1.3: imza biçimi hatalı");
+            Buffer.BlockCopy(v, skip, raw, size * (k + 1) - len, len);
+        }
+        if (p != d.Length) throw new IOException("TLS 1.3: imza biçimi hatalı");
+        return raw;
+    }
+
+    // ---------- kayıt katmanı ----------
+    byte[] NextMessage(int expected)
+    {
+        while (true)
+        {
+            if (pending.Count >= 4)
+            {
+                int n = (pending[1] << 16) | (pending[2] << 8) | pending[3];
+                if (n > 256 * 1024) throw new IOException("TLS 1.3: el sıkışma iletisi çok büyük");
+                if (pending.Count >= 4 + n)
+                {
+                    byte[] whole = pending.GetRange(0, 4 + n).ToArray();
+                    pending.RemoveRange(0, 4 + n);
+                    if (whole[0] != expected) throw new IOException("TLS 1.3: beklenmeyen ileti " + whole[0]);
+                    transcript.Write(whole, 0, whole.Length);
+                    return Slice(whole, 4, n);
+                }
+            }
+            byte[] data; int type = ReadRecord(out data, true);
+            if (type != 22 || data.Length == 0) throw new IOException("TLS 1.3: beklenmeyen kayıt " + type);
+            pending.AddRange(data);
+        }
+    }
+
+    bool ReadFully(byte[] b, bool eofOk)
+    {
+        int got = 0;
+        while (got < b.Length)
+        {
+            int n = net.Read(b, got, b.Length - got);
+            if (n <= 0) { if (eofOk && got == 0) return false; throw new EndOfStreamException("TLS 1.3: bağlantı kesildi"); }
+            got += n;
+        }
+        return true;
+    }
+
+    int ReadRecord(out byte[] data, bool handshake)
+    {
+        for (int skipped = 0; ; skipped++)
+        {
+            byte[] h = new byte[5];
+            ReadFully(h, false);
+            int n = (h[3] << 8) | h[4];
+            if (h[1] != 3 || n == 0 || n > 16640) throw new IOException("TLS 1.3: geçersiz kayıt");
+            byte[] body = new byte[n]; ReadFully(body, false);
+            if (h[0] == 20)
+            {
+                if (!handshake || skipped > 0 || n != 1 || body[0] != 1) throw new IOException("TLS 1.3: beklenmeyen ChangeCipherSpec");
+                continue;
+            }
+            int type = h[0]; data = body;
+            if (readKey != null)
+            {
+                if (type != 23) throw new IOException("TLS 1.3: şifresiz kayıt");
+                byte[] open = readKey.Open(h, body);
+                int end = open.Length - 1; while (end >= 0 && open[end] == 0) end--;
+                if (end < 0 || end > 16384) throw new IOException("TLS 1.3: geçersiz iç kayıt");
+                type = open[end]; data = Slice(open, 0, end);
+            }
+            if (type == 21)
+            {
+                if (data.Length == 2 && data[1] == 0 && !handshake) return 21;
+                throw new IOException("TLS uyarısı " + (data.Length == 2 ? data[1].ToString() : "?"));
+            }
+            return type;
+        }
+    }
+
+    void WriteRecord(int type, byte[] b, int off, int n)
+    {
+        byte[] inner = new byte[n + 1]; Buffer.BlockCopy(b, off, inner, 0, n); inner[n] = (byte)type;
+        int len = inner.Length + 16;
+        byte[] h = new byte[] { 23, 3, 3, (byte)(len >> 8), (byte)len };
+        byte[] sealedBody = writeKey.Seal(h, inner), rec = new byte[5 + len];
+        Buffer.BlockCopy(h, 0, rec, 0, 5); Buffer.BlockCopy(sealedBody, 0, rec, 5, len);
+        net.Write(rec, 0, rec.Length);
+    }
+
+    void PostHandshake(byte[] data)
+    {
+        pending.AddRange(data);
+        while (pending.Count >= 4)
+        {
+            int n = (pending[1] << 16) | (pending[2] << 8) | pending[3];
+            if (n > 128 * 1024) throw new IOException("TLS 1.3: ileti çok büyük");
+            if (pending.Count < 4 + n) return;
+            byte type = pending[0]; byte first = n > 0 ? pending[4] : (byte)0;
+            pending.RemoveRange(0, 4 + n);
+            if (type == 4) continue;                                  // oturum bileti kullanılmaz
+            if (type != 24 || n != 1 || first > 1 || pending.Count != 0) throw new IOException("TLS 1.3: beklenmeyen ileti " + type);
+            serverSecret = ExpandLabel(serverSecret, "traffic upd", new byte[0], 32);
+            readKey.Dispose(); readKey = MakeKey(serverSecret);
+            if (first == 1)
+            {
+                WriteRecord(22, new byte[] { 24, 0, 0, 1, 0 }, 0, 5);
+                clientSecret = ExpandLabel(clientSecret, "traffic upd", new byte[0], 32);
+                writeKey.Dispose(); writeKey = MakeKey(clientSecret);
+            }
+        }
+    }
+
+    public override int Read(byte[] b, int off, int count)
+    {
+        if (count == 0) return 0;
+        while (plainPos >= plain.Length)
+        {
+            if (closed) return 0;
+            byte[] data; int type = ReadRecord(out data, false);
+            if (type == 21) { closed = true; return 0; }
+            if (type == 22) { PostHandshake(data); continue; }
+            if (type != 23 || pending.Count != 0) throw new IOException("TLS 1.3: beklenmeyen kayıt " + type);
+            plain = data; plainPos = 0;
+        }
+        int n = Math.Min(count, plain.Length - plainPos);
+        Buffer.BlockCopy(plain, plainPos, b, off, n); plainPos += n;
+        return n;
+    }
+
+    public override void Write(byte[] b, int off, int count)
+    {
+        while (count > 0) { int n = Math.Min(16000, count); WriteRecord(23, b, off, n); off += n; count -= n; }
+    }
+
+    public override void Flush() { net.Flush(); }
+    public override bool CanRead { get { return true; } }
+    public override bool CanWrite { get { return true; } }
+    public override bool CanSeek { get { return false; } }
+    public override long Length { get { throw new NotSupportedException(); } }
+    public override long Position { get { throw new NotSupportedException(); } set { throw new NotSupportedException(); } }
+    public override long Seek(long o, SeekOrigin w) { throw new NotSupportedException(); }
+    public override void SetLength(long v) { throw new NotSupportedException(); }
+    protected override void Dispose(bool d)
+    {
+        if (d)
+        {
+            if (readKey != null) readKey.Dispose();
+            if (writeKey != null) writeKey.Dispose();
+            net.Dispose();
+        }
+        base.Dispose(d);
+    }
+
+    // ---------- AES-128-GCM (Windows CNG) ----------
+    public sealed class RecordKey : IDisposable
+    {
+        IntPtr alg, key; readonly byte[] iv; ulong seq;
+
+        public RecordKey(byte[] secret, byte[] iv)
+        {
+            this.iv = iv;
+            Check(BCryptOpenAlgorithmProvider(out alg, "AES", null, 0));
+            try
+            {
+                byte[] mode = Encoding.Unicode.GetBytes("ChainingModeGCM\0");
+                Check(BCryptSetProperty(alg, "ChainingMode", mode, mode.Length, 0));
+                Check(BCryptGenerateSymmetricKey(alg, out key, IntPtr.Zero, 0, secret, secret.Length, 0));
+            }
+            catch { Dispose(); throw; }
+        }
+
+        static void Check(int status) { if (status != 0) throw new CryptographicException("CNG hatası 0x" + status.ToString("X8")); }
+
+        public byte[] Seal(byte[] aad, byte[] data)
+        {
+            byte[] tag = new byte[16], output = new byte[data.Length + 16];
+            Run(aad, data, 0, data.Length, tag, output, true);
+            Buffer.BlockCopy(tag, 0, output, data.Length, 16);
+            return output;
+        }
+
+        public byte[] Open(byte[] aad, byte[] data)
+        {
+            if (data.Length < 17) throw new IOException("TLS 1.3: kısa kayıt");
+            byte[] tag = new byte[16], output = new byte[data.Length - 16];
+            Buffer.BlockCopy(data, output.Length, tag, 0, 16);
+            Run(aad, data, 0, output.Length, tag, output, false);
+            return output;
+        }
+
+        void Run(byte[] aad, byte[] data, int off, int n, byte[] tag, byte[] output, bool encrypt)
+        {
+            if (key == IntPtr.Zero) throw new ObjectDisposedException("RecordKey");
+            byte[] nonce = (byte[])iv.Clone();
+            for (int i = 0; i < 8; i++) nonce[11 - i] ^= (byte)(seq >> (8 * i));
+            seq++;
+            GCHandle hn = GCHandle.Alloc(nonce, GCHandleType.Pinned), ha = GCHandle.Alloc(aad, GCHandleType.Pinned), ht = GCHandle.Alloc(tag, GCHandleType.Pinned);
+            try
+            {
+                AuthInfo info = new AuthInfo();
+                info.Size = Marshal.SizeOf(typeof(AuthInfo)); info.Version = 1;
+                info.Nonce = hn.AddrOfPinnedObject(); info.NonceSize = nonce.Length;
+                info.AuthData = ha.AddrOfPinnedObject(); info.AuthDataSize = aad.Length;
+                info.Tag = ht.AddrOfPinnedObject(); info.TagSize = tag.Length;
+                int done;
+                Check(encrypt ? BCryptEncrypt(key, data, n, ref info, null, 0, output, n, out done, 0)
+                              : BCryptDecrypt(key, data, n, ref info, null, 0, output, n, out done, 0));
+                if (done != n) throw new CryptographicException("CNG çıktı uzunluğu hatalı");
+            }
+            finally { hn.Free(); ha.Free(); ht.Free(); }
+        }
+
+        public void Dispose()
+        {
+            if (key != IntPtr.Zero) { BCryptDestroyKey(key); key = IntPtr.Zero; }
+            if (alg != IntPtr.Zero) { BCryptCloseAlgorithmProvider(alg, 0); alg = IntPtr.Zero; }
+            GC.SuppressFinalize(this);
+        }
+        ~RecordKey() { Dispose(); }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct AuthInfo
+    {
+        public int Size, Version; public IntPtr Nonce; public int NonceSize; public IntPtr AuthData; public int AuthDataSize;
+        public IntPtr Tag; public int TagSize; public IntPtr MacContext; public int MacContextSize, AadSize; public long DataSize; public int Flags;
+    }
+    [StructLayout(LayoutKind.Sequential)] struct SslPolicyExtra { public int Size, AuthType, Checks; public IntPtr ServerName; }
+    [StructLayout(LayoutKind.Sequential)] struct PolicyPara { public int Size, Flags; public IntPtr Extra; }
+    [StructLayout(LayoutKind.Sequential)] struct PolicyStatus { public int Size, Error, ChainIndex, ElementIndex; public IntPtr Extra; }
+
+    [DllImport("bcrypt.dll", CharSet = CharSet.Unicode)] static extern int BCryptOpenAlgorithmProvider(out IntPtr alg, string id, string impl, int flags);
+    [DllImport("bcrypt.dll", CharSet = CharSet.Unicode)] static extern int BCryptSetProperty(IntPtr obj, string name, byte[] value, int size, int flags);
+    [DllImport("bcrypt.dll")] static extern int BCryptGenerateSymmetricKey(IntPtr alg, out IntPtr key, IntPtr obj, int objSize, byte[] secret, int size, int flags);
+    [DllImport("bcrypt.dll")] static extern int BCryptEncrypt(IntPtr key, byte[] input, int n, ref AuthInfo info, byte[] iv, int ivSize, byte[] output, int outSize, out int done, int flags);
+    [DllImport("bcrypt.dll")] static extern int BCryptDecrypt(IntPtr key, byte[] input, int n, ref AuthInfo info, byte[] iv, int ivSize, byte[] output, int outSize, out int done, int flags);
+    [DllImport("bcrypt.dll")] static extern int BCryptDestroyKey(IntPtr key);
+    [DllImport("bcrypt.dll")] static extern int BCryptCloseAlgorithmProvider(IntPtr alg, int flags);
+    [DllImport("crypt32.dll")] static extern bool CertVerifyCertificateChainPolicy(IntPtr policy, IntPtr chain, ref PolicyPara para, ref PolicyStatus status);
 }

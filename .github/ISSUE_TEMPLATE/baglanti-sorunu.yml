@@ -26,6 +26,30 @@ body:
     validations:
       required: true
   - type: dropdown
+    id: platform
+    attributes:
+      label: Cihazın
+      options:
+        - Windows 11
+        - Windows 10
+        - Android
+        - Linux
+        - macOS
+    validations:
+      required: true
+  - type: dropdown
+    id: takilma
+    attributes:
+      label: Ne oluyor?
+      options:
+        - Tarayıcıda açılıyor, uygulama açılmıyor
+        - Tarayıcıda da uygulamada da açılmıyor
+        - Açılıyor ama ses / oyun bağlanmıyor
+        - EMYDPI kurulmuyor veya başlamıyor
+        - Diğer (ek bilgide belirt)
+    validations:
+      required: true
+  - type: dropdown
     id: servis
     attributes:
       label: Hangi serviste sorun var?
@@ -43,7 +67,7 @@ body:
       label: Bağlantı testi raporu
       description: EMYDPI → Bağlantı testi → "Raporu kopyala" ile aldığın metni buraya yapıştır (Ctrl+V).
       placeholder: |
-        EMYDPI 2.4.0 bağlantı raporu
+        EMYDPI 2.6.0 bağlantı raporu
         ...
     validations:
       required: true
@@ -51,4 +75,4 @@ body:
     id: aciklama
     attributes:
       label: Ek bilgi (isteğe bağlı)
-      description: Hangi işletim sistemini kullanıyorsun? Tarayıcıda mı uygulamada mı sorun var? Discord güncellemede takılıyorsa Discord tanısı özetini de ekleyebilirsin.
+      description: Discord güncellemede takılıyorsa Discord tanısı özetini de ekleyebilirsin.

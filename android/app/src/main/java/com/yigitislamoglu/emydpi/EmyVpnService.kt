@@ -4,15 +4,20 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.core.app.NotificationCompat
 import hev.htproxy.TProxyService
 import java.io.File
+import java.net.Socket
+import java.util.concurrent.Executors
 
 class EmyVpnService : VpnService() {
 
@@ -22,29 +27,56 @@ class EmyVpnService : VpnService() {
         private const val CHANNEL_ID = "emydpi_vpn"
         private const val NOTIF_ID = 1001
 
-        private val DISCORD_PKGS = listOf("com.discord", "com.discord.canary", "com.discord.ptb")
-        private val ROBLOX_PKGS = listOf("com.roblox.client")
-        private val BROWSER_PKGS = listOf(
+        val DISCORD_PKGS = listOf("com.discord", "com.discord.canary", "com.discord.ptb")
+        val ROBLOX_PKGS = listOf("com.roblox.client")
+        val BROWSER_PKGS = listOf(
             "com.android.chrome", "com.brave.browser", "org.mozilla.firefox",
             "com.microsoft.emmx", "com.opera.browser", "com.sec.android.app.sbrowser"
         )
+
+        fun isInstalled(ctx: Context, pkg: String): Boolean =
+            runCatching { ctx.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+
+        fun anyInstalled(ctx: Context, pkgs: List<String>) = pkgs.any { isInstalled(ctx, it) }
     }
 
+    // Tünel açma/kapama ana iş parçacığını kilitlemesin, sıra da bozulmasın diye tek işçide yapılır.
+    private val worker = Executors.newSingleThreadExecutor()
+    private var netCallback: ConnectivityManager.NetworkCallback? = null
     private var tunPfd: ParcelFileDescriptor? = null
-    private var socks5: Socks5Server? = null
+    @Volatile private var socks5: Socks5Server? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            stopVpn()
-            stopSelf()
+            worker.execute { shutDown(null, startId) }
             return START_NOT_STICKY
         }
-        startVpn()
+        showNotification()
+        worker.execute {
+            try { startVpn(startId) } catch (e: Exception) { shutDown("Başlatılamadı: ${e.message ?: e.javaClass.simpleName}", startId) }
+        }
         return START_STICKY
     }
 
-    private fun startVpn() {
+    private fun shutDown(error: String?, startId: Int) {
+        if (error != null) EmyLog.add("[!] $error")
+        EmyState.lastError = error
         stopVpn()
+        // Bu sırada yeni bir başlatma isteği geldiyse servisi kapatma.
+        if (stopSelfResult(startId)) stopForeground(STOP_FOREGROUND_REMOVE)
+        EmyState.notifyState()
+    }
+
+    // Henüz bağlanmamış bir Socket'in dosya tanıtıcısı yoktur ve protect() hata verir. Önce yerel porta bağla.
+    // EMYDPI kendi VPN'inin dışında tutulduğu için protect() başarısız olsa da bağlantı döngüye girmez.
+    private fun guard(s: Socket) {
+        runCatching {
+            if (!s.isBound) s.bind(null)
+            protect(s)
+        }
+    }
+
+    private fun showNotification() {
         ensureChannel()
         val notif = buildNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -52,13 +84,30 @@ class EmyVpnService : VpnService() {
         } else {
             startForeground(NOTIF_ID, notif)
         }
+    }
 
-        DohResolver.protectTcp = { s -> protect(s) }
+    private fun startVpn(startId: Int) {
+        stopVpn()
+        EmyState.lastError = null
+
+        val targets = ArrayList<String>()
+        if (EmyPrefs.isDiscordEnabled(this)) targets.addAll(DISCORD_PKGS)
+        if (EmyPrefs.isRobloxEnabled(this)) targets.addAll(ROBLOX_PKGS)
+        if (EmyPrefs.isBrowsersEnabled(this)) targets.addAll(BROWSER_PKGS)
+        val installed = targets.filter { isInstalled(this, it) }
+        if (installed.isEmpty()) {
+            // Hiç uygulama eklenmezse Android bütün telefonu VPN'e alır. Bunu isteme.
+            shutDown("Seçtiğin uygulamalar bu telefonda yüklü değil.", startId)
+            return
+        }
+
+        DohResolver.protectTcp = { s -> guard(s) }
         DohResolver.protectUdp = { d -> protect(d) }
+        DohResolver.prefer(EmyPrefs.getDns(this))
 
         val server = Socks5Server(
             ctx = applicationContext,
-            protectTcp = { s -> protect(s) },
+            protectTcp = { s -> guard(s) },
             protectUdp = { d -> protect(d) }
         )
         val socksPort = server.start()
@@ -71,32 +120,14 @@ class EmyVpnService : VpnService() {
             .addRoute("0.0.0.0", 0)
             .addDnsServer("198.18.0.2")
 
-        val targets = ArrayList<String>()
-        if (EmyPrefs.isDiscordEnabled(this)) targets.addAll(DISCORD_PKGS)
-        if (EmyPrefs.isRobloxEnabled(this)) targets.addAll(ROBLOX_PKGS)
-        if (EmyPrefs.isBrowsersEnabled(this)) targets.addAll(BROWSER_PKGS)
-
-        var addedCount = 0
-        for (pkg in targets) {
-            try {
-                builder.addAllowedApplication(pkg)
-                addedCount++
-            } catch (_: PackageManager.NameNotFoundException) {
-            }
+        for (pkg in installed) {
+            try { builder.addAllowedApplication(pkg) } catch (_: PackageManager.NameNotFoundException) { }
         }
-        if (addedCount == 0) {
-            // Seçili uygulamalar yüklü değilse: kendi uygulamamızı hariç tutup tüm trafiği yönlendir
-            EmyLog.add("[i] Seçili uygulama cihazda bulunamadı; genel modda çalışıyor.")
-            runCatching { builder.addDisallowedApplication(packageName) }
-        } else {
-            EmyLog.add("[i] Yalnızca seçili $addedCount uygulama EMYDPI'den geçiriliyor.")
-        }
+        EmyLog.add("[i] Yalnızca seçili ${installed.size} uygulama EMYDPI'den geçiriliyor.")
 
         val pfd = builder.establish()
         if (pfd == null) {
-            EmyLog.add("[!] VPN arayüzü oluşturulamadı (izin verilmemiş olabilir).")
-            stopVpn()
-            stopSelf()
+            shutDown("VPN açılamadı. İzin verilmemiş veya başka bir VPN sürekli açık olabilir.", startId)
             return
         }
         tunPfd = pfd
@@ -127,17 +158,36 @@ class EmyVpnService : VpnService() {
 
         val ok = TProxyService.TProxyStartService(cfg.absolutePath, pfd.fd)
         if (!ok) {
-            EmyLog.add("[!] Yerel tünel başlatılamadı.")
-            stopVpn()
-            stopSelf()
+            shutDown("Yerel tünel başlatılamadı.", startId)
             return
         }
 
+        watchNetwork()
         EmyState.running = true
         EmyState.notifyState()
     }
 
+    private fun watchNetwork() {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            private var last: Network? = null
+            override fun onAvailable(network: Network) {
+                val changed = last != null && last != network
+                last = network
+                if (changed) {
+                    EmyLog.add("[i] Ağ değişti, yöntem yeniden kontrol ediliyor.")
+                    socks5?.onNetworkChanged()
+                }
+            }
+        }
+        runCatching { cm.registerDefaultNetworkCallback(cb); netCallback = cb }
+    }
+
     private fun stopVpn() {
+        // Kapanmakta olan eski servis, yeni başlayanın tünelini durdurmasın.
+        if (tunPfd == null && socks5 == null) return
+        netCallback?.let { cb -> runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
+        netCallback = null
         runCatching {
             if (TProxyService.TProxyIsRunning()) TProxyService.TProxyStopService()
         }
@@ -154,13 +204,14 @@ class EmyVpnService : VpnService() {
     }
 
     override fun onRevoke() {
-        stopVpn()
-        stopSelf()
+        // super.onRevoke() servisi hemen kapatır; temizlik onDestroy içinde yapılır.
+        EmyLog.add("[i] VPN izni başka bir uygulamaya geçti.")
         super.onRevoke()
     }
 
     override fun onDestroy() {
-        stopVpn()
+        worker.execute { stopVpn() }
+        worker.shutdown()
         super.onDestroy()
     }
 
@@ -185,7 +236,7 @@ class EmyVpnService : VpnService() {
             if (EmyPrefs.isDiscordEnabled(this@EmyVpnService)) add("Discord")
             if (EmyPrefs.isRobloxEnabled(this@EmyVpnService)) add("Roblox")
             if (EmyPrefs.isBrowsersEnabled(this@EmyVpnService)) add("Tarayıcı")
-        }.joinToString(" + ").ifEmpty { "Genel" }
+        }.joinToString(" + ")
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_shield)

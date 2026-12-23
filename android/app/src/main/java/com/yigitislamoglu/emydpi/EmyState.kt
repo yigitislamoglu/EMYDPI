@@ -7,11 +7,14 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 object EmyState {
-    const val VERSION = "3.0.0-beta.1"
+    const val VERSION = "3.0.0-beta.2"
     const val STATE_VERSION = "v9:"
 
     @Volatile var running: Boolean = false
     @Volatile var activeDnsName: String = "Cloudflare (şifreli)"
+
+    // Başlatma başarısızsa kullanıcıya gösterilecek neden
+    @Volatile var lastError: String? = null
 
     private val stateListeners = CopyOnWriteArrayList<() -> Unit>()
     fun addStateListener(l: () -> Unit) { stateListeners.add(l) }
@@ -68,6 +71,9 @@ object EmyPrefs {
     private const val K_BROWSERS = "svc_browsers"
     private const val K_MODE = "mode"
     private const val K_LEARNED = "learned"
+    private const val K_DNS = "dns"
+
+    val DNS_CHOICES = listOf("auto" to "Otomatik (önerilen)", "cloudflare" to "Cloudflare", "google" to "Google", "adguard" to "AdGuard", "quad9" to "Quad9 (şifresiz yedek)")
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -82,6 +88,9 @@ object EmyPrefs {
 
     fun getMode(ctx: Context): String = sp(ctx).getString(K_MODE, "auto") ?: "auto"
     fun setMode(ctx: Context, mode: String) = sp(ctx).edit().putString(K_MODE, mode).apply()
+
+    fun getDns(ctx: Context): String = sp(ctx).getString(K_DNS, "auto") ?: "auto"
+    fun setDns(ctx: Context, v: String) = sp(ctx).edit().putString(K_DNS, v).apply()
 
     fun getLearned(ctx: Context): String {
         val raw = sp(ctx).getString(K_LEARNED, "") ?: ""

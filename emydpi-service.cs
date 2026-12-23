@@ -7,11 +7,31 @@ using System.IO;
 using System.ServiceProcess;
 using System.Threading;
 using System.Windows.Forms;
+using System.Reflection;
+
+[assembly: AssemblyTitle("EMYDPI")]
+[assembly: AssemblyProduct("EMYDPI")]
+[assembly: AssemblyDescription("Discord, Roblox ve Wattpad için yerel bağlantı hizmeti")]
+[assembly: AssemblyCompany("github.com/yigitislamoglu/EMYDPI")]
+[assembly: AssemblyCopyright("MIT License")]
+[assembly: AssemblyVersion(EmyProxy.Version)]
+[assembly: AssemblyFileVersion(EmyProxy.Version)]
 
 public sealed class EmyServiceConfig
 {
     public string Mode;
     public string Services;
+    public string Dns = "auto";
+    public bool Bridge = true;
+    public bool OnlyProblems;
+
+    static string Choice(Dictionary<string, string> values, string key, string fallback, params string[] allowed)
+    {
+        string value;
+        if (!values.TryGetValue(key, out value)) return fallback;
+        if (Array.IndexOf(allowed, value) < 0) throw new InvalidDataException("Geçersiz ayar: " + key);
+        return value;
+    }
 
     public static EmyServiceConfig Load(string path)
     {
@@ -21,7 +41,7 @@ public sealed class EmyServiceConfig
             int split = line.IndexOf('=');
             if (split <= 0) throw new InvalidDataException("Geçersiz hizmet ayarı.");
             string key = line.Substring(0, split), value = line.Substring(split + 1);
-            if ((key != "mode" && key != "services") || values.ContainsKey(key))
+            if (Array.IndexOf(new string[] { "mode", "services", "dns", "bridge", "tray", "log" }, key) < 0 || values.ContainsKey(key))
                 throw new InvalidDataException("Geçersiz hizmet ayarı.");
             values.Add(key, value);
         }
@@ -31,7 +51,13 @@ public sealed class EmyServiceConfig
         foreach (string service in values["services"].Split(','))
             if ((service != "Discord" && service != "Roblox" && service != "Wattpad") || !seen.Add(service))
                 throw new InvalidDataException("Geçersiz servis seçimi.");
-        return new EmyServiceConfig { Mode = values["mode"], Services = values["services"] };
+        Choice(values, "tray", "on", "on", "off");
+        return new EmyServiceConfig {
+            Mode = values["mode"], Services = values["services"],
+            Dns = Choice(values, "dns", "auto", "auto", "cloudflare", "google", "adguard", "quad9"),
+            Bridge = Choice(values, "bridge", "on", "on", "off") == "on",
+            OnlyProblems = Choice(values, "log", "normal", "normal", "problems") == "problems"
+        };
     }
 }
 
@@ -62,6 +88,9 @@ public sealed class EmyWindowsService : ServiceBase
         EmyServiceConfig config = EmyServiceConfig.Load(Path.Combine(root, "service.conf"));
         string log = Path.Combine(root, "Data", "emydpi.log");
         EmyProxy.SelectServices(config.Services);
+        EmyProxy.PreferDns(config.Dns);
+        EmyProxy.OnlyProblems = config.OnlyProblems;
+        if (!config.Bridge) EmyProxy.UpdateBridgePort = 0;
         worker = new Thread(delegate()
         {
             try
@@ -105,9 +134,35 @@ public sealed class EmyWindowsService : ServiceBase
             try { EmyServiceConfig.Load(args[1]); return 0; } catch { return 2; }
         }
         if (args.Length == 1 && args[0] == "--tray") { RunTray(); return 0; }
+        // Bağlantı testi: emydpi.ps1 çıktıyı okur.
+        if (args.Length == 3 && args[0] == "--diagnose")
+        {
+            UseUtf8Output();
+            return EmyProxy.Diagnose(args[2], args[1]);
+        }
+        if (args.Length == 1 && args[0] == "--update-tls")
+        {
+            UseUtf8Output();
+            foreach (string line in EmyProxy.CompareUpdateTls()) Console.WriteLine(line);
+            return 0;
+        }
         if (args.Length != 0) return 2;
         ServiceBase.Run(new EmyWindowsService());
         return 0;
+    }
+
+    static void UseUtf8Output()
+    {
+        Console.SetOut(new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false)) { AutoFlush = true });
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool SetProcessDPIAware();
+
+    static Icon LoadTrayIcon()
+    {
+        try { return new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "emydpi.ico"), SystemInformation.SmallIconSize); }
+        catch { return SystemIcons.Application; }
     }
 
     static void RunTray()
@@ -116,6 +171,7 @@ public sealed class EmyWindowsService : ServiceBase
         using (var mutex = new Mutex(false, @"Local\EMYDPI.Tray", out created))
         {
             if (!created) return;
+            SetProcessDPIAware();   // simge ölçekli ekranda bulanık olmasın
             Application.EnableVisualStyles();
             using (var menu = new ContextMenuStrip())
             using (var icon = new NotifyIcon())
@@ -145,7 +201,7 @@ public sealed class EmyWindowsService : ServiceBase
                 var exit = new ToolStripMenuItem("Tepsi simgesini kapat");
                 exit.Click += delegate { Application.ExitThread(); };
                 menu.Items.Add(status); menu.Items.Add(open); menu.Items.Add(exit);
-                icon.Icon = SystemIcons.Application;
+                icon.Icon = LoadTrayIcon();
                 icon.Text = "EMYDPI";
                 icon.ContextMenuStrip = menu;
                 Action refresh = delegate
@@ -153,7 +209,11 @@ public sealed class EmyWindowsService : ServiceBase
                     try
                     {
                         using (var service = new ServiceController(NameOfService))
-                            status.Text = service.Status == ServiceControllerStatus.Running ? "Hizmet çalışıyor" : "Hizmet durdu";
+                        {
+                            bool running = service.Status == ServiceControllerStatus.Running;
+                            status.Text = running ? "Hizmet çalışıyor" : "Hizmet durdu";
+                            if (running) EmyDiscordSettings.Ensure();
+                        }
                     }
                     catch { status.Text = "Hizmet durumu okunamadı"; }
                 };
@@ -165,5 +225,46 @@ public sealed class EmyWindowsService : ServiceBase
                 timer.Stop(); icon.Visible = false;
             }
         }
+    }
+}
+
+// Discord EMYDPI'den sonra kurulursa veya kendi ayar dosyasını yenilerse güncelleme adresi kaybolur.
+// Tepsi uygulaması kullanıcı hesabıyla çalıştığı için eksik satırı yönetici izni istemeden tamamlar.
+// Kaldırma ve durdurma sırasında temizliği emydpi.ps1 yapar.
+public static class EmyDiscordSettings
+{
+    public static string AddEndpoint(string text, string url)
+    {
+        if (System.Text.RegularExpressions.Regex.IsMatch(text, @"(?m)^[ \t]*new_update_endpoint\b")) return null;
+        return "new_update_endpoint = \"" + url + "\"\n" + text;
+    }
+
+    // Köprü dinlemiyorsa Discord'u ona yönlendirme.
+    static bool BridgeListening()
+    {
+        using (var client = new System.Net.Sockets.TcpClient())
+        {
+            IAsyncResult pending = client.BeginConnect("127.0.0.1", EmyProxy.UpdateBridgePort, null, null);
+            return pending.AsyncWaitHandle.WaitOne(500) && client.Connected;
+        }
+    }
+
+    public static void Ensure()
+    {
+        try
+        {
+            string conf = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "service.conf");
+            EmyServiceConfig config = EmyServiceConfig.Load(conf);
+            if (!config.Bridge || Array.IndexOf(config.Services.Split(','), "Discord") < 0) return;
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            foreach (string name in new string[] { "Discord", "DiscordPTB", "DiscordCanary" })
+            {
+                string dir = Path.Combine(local, name), path = Path.Combine(dir, "launcher_settings.toml");
+                if (!Directory.Exists(dir)) continue;
+                string next = AddEndpoint(File.Exists(path) ? File.ReadAllText(path) : "", "http://127.0.0.1:" + EmyProxy.UpdateBridgePort + "/");
+                if (next != null && BridgeListening()) File.WriteAllText(path, next, new System.Text.UTF8Encoding(false));
+            }
+        }
+        catch { }   // Discord dosyayı o an kullanıyorsa sonraki turda denenir
     }
 }

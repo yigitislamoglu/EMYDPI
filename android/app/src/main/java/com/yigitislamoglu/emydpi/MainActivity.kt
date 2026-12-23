@@ -9,6 +9,7 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -20,6 +21,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -148,6 +150,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         setupModes()
+        setupDns()
 
         btnRunTest.setOnClickListener { runLineTest() }
         btnCopyReport.setOnClickListener {
@@ -195,6 +198,7 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         EmyState.addStateListener(stateListener)
         EmyLog.addListener(logListener)
+        showMissingApps()
         refreshUi()
         refreshLog()
     }
@@ -237,14 +241,50 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupDns() {
+        val btn = findViewById<MaterialButton>(R.id.btnDns)
+        val names = EmyPrefs.DNS_CHOICES
+        fun label() { btn.text = "DNS tercihi: ${names.first { it.first == EmyPrefs.getDns(this) }.second}" }
+        label()
+        btn.setOnClickListener {
+            val cur = names.indexOfFirst { it.first == EmyPrefs.getDns(this) }
+            MaterialAlertDialogBuilder(this)
+                .setTitle("DNS tercihi")
+                .setSingleChoiceItems(names.map { it.second }.toTypedArray(), cur) { dlg, i ->
+                    dlg.dismiss()
+                    EmyPrefs.setDns(this, names[i].first)
+                    label()
+                    if (EmyState.running) launchVpnService()
+                }
+                .setNegativeButton("Vazgeç", null)
+                .show()
+        }
+        findViewById<MaterialButton>(R.id.btnVpnSettings).setOnClickListener {
+            runCatching { startActivity(Intent(Settings.ACTION_VPN_SETTINGS)) }
+                .onFailure { Toast.makeText(this, "Telefon ayarlarında VPN bölümünü aç.", Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    private fun showMissingApps() {
+        fun mark(sw: SwitchMaterial, base: Int, pkgs: List<String>) {
+            sw.text = getString(base) + if (EmyVpnService.anyInstalled(this, pkgs)) "" else " · yüklü değil"
+        }
+        mark(swDiscord, R.string.app_discord, EmyVpnService.DISCORD_PKGS)
+        mark(swRoblox, R.string.app_roblox, EmyVpnService.ROBLOX_PKGS)
+        mark(swBrowsers, R.string.app_browsers, EmyVpnService.BROWSER_PKGS)
+    }
+
     private fun refreshUi() {
         val on = EmyState.running
         statusDot.setBackgroundColor(
             ContextCompat.getColor(this, if (on) R.color.ok_green else R.color.text_muted)
         )
-        txtStatusTitle.text = if (on) "Çalışıyor" else "Kapalı"
+        val error = EmyState.lastError
+        txtStatusTitle.text = if (on) "Çalışıyor" else if (error != null) "Başlatılamadı" else "Kapalı"
         txtStatusSub.text = if (on) {
             "Seçili uygulamalar açık. Bu ekrandan çıkabilirsin, EMYDPI arka planda çalışır."
+        } else if (error != null) {
+            error
         } else {
             "Başlat'a dokun; yalnızca seçtiğin uygulamalar yerel DPI/DNS atlatmadan geçer."
         }
@@ -263,7 +303,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun refreshLog() {
         val all = EmyLog.snapshot()
-        val shown = if (logOnlyBad) all.filter { !it.isOk } else all
+        val shown = if (logOnlyBad) all.filter { it.isBad } else all
         txtLogOutput.text = if (shown.isEmpty()) {
             if (logOnlyBad) "[+] Kayıtlarda sorun yok." else "EMYDPI çalıştıkça bağlantılar burada görünür."
         } else {

@@ -43,6 +43,7 @@ object DohResolver {
         "discord.com", "discord.gg", "discord.media", "discord.co", "discord.new",
         "discord.gift", "discord.dev", "discordapp.com", "discordapp.net", "discordcdn.com"
     )
+    private val IPV4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
     private val ROBLOX_ZONES = listOf("roblox.com", "ro.blox.com")
 
     private data class CacheEntry(val ips: List<String>, val expiresAt: Long, @Volatile var refreshing: Boolean = false)
@@ -51,6 +52,14 @@ object DohResolver {
     private val pool = Executors.newCachedThreadPool()
     private val dnsId = AtomicInteger((System.currentTimeMillis() and 0x7FFF).toInt() + 1)
     @Volatile var goodResolver: Int = 0
+    @Volatile private var preferred: Int = 0
+
+    // Yalnızca sıralamayı değiştirir; tercih edilen sunucu cevap vermezse diğerleri yine sorulur.
+    fun prefer(name: String) {
+        preferred = when (name) { "google" -> 4; "adguard" -> 6; "quad9" -> 7; else -> 0 }
+        goodResolver = preferred
+        EmyState.activeDnsName = RESOLVERS[preferred].name
+    }
     @Volatile var protectTcp: ((Socket) -> Unit)? = null
     @Volatile var protectUdp: ((DatagramSocket) -> Unit)? = null
 
@@ -217,7 +226,9 @@ object DohResolver {
         val g = goodResolver.coerceIn(0, RESOLVERS.lastIndex)
         val order = ArrayList<Int>(RESOLVERS.size).apply {
             add(g)
-            for (i in RESOLVERS.indices) if (i != g) add(i)
+            val family = RESOLVERS[preferred].name.substringBefore(' ')
+            for (i in RESOLVERS.indices) if (i != g && RESOLVERS[i].name.startsWith(family)) add(i)
+            for (i in RESOLVERS.indices) if (!contains(i)) add(i)
         }
         val winnerIdx = AtomicInteger(-1)
         val winnerAns = AtomicReference<Answer?>(null)
@@ -264,7 +275,7 @@ object DohResolver {
 
     fun resolve(host: String): List<String>? {
         // Already IPv4?
-        if (isPublicIpv4(host)) return listOf(host)
+        if (IPV4.matches(host)) return listOf(host)
         val h = host.lowercase().trimEnd('.')
         val now = System.currentTimeMillis()
         val ce = cache[h]
@@ -300,6 +311,6 @@ object DohResolver {
 
     fun clearCache() {
         cache.clear()
-        goodResolver = 0
+        goodResolver = preferred
     }
 }

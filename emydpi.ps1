@@ -1,4 +1,4 @@
-﻿# EMYDPI v2.5.0 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
+﻿# EMYDPI v2.6.0 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
 # 1) hosts     : seçilen servislerin alan adları -> 127.0.0.1
 # 2) DNS kuralı: sadece bu servislerin DNS sorguları EMYDPI'ye gelir, cevap şifreli DNS'ten (önce Cloudflare) verilir
@@ -6,13 +6,28 @@
 # 4) proxy     : 127.0.0.1:443'te dinler, ClientHello'yu operatörün okuyamayacağı şekilde gönderir
 
 param(
-    [ValidateSet('install', 'uninstall', 'start', 'stop', 'status', 'statusjson', 'test', 'log', 'cfdns', 'resetdns')]
+    [ValidateSet('install', 'uninstall', 'start', 'stop', 'status', 'statusjson', 'test', 'log', 'clearlog', 'fixdiscord', 'cfdns', 'resetdns')]
     [string]$Action = 'status',
     # auto: hattına uyan yöntemi kendisi bulur. Diğerleri tek yöntemi zorlar.
     [ValidateSet('auto', 'splitsni', 'split2', 'tlsrec', 'tlsrecmid', 'tlsrec2', 'oob2', 'oob', 'oobmid', 'oobdis', 'disoob', 'disoobsni', 'splitdis', 'oobtls', 'disordersni', 'disordertls', 'disorder', 'recfrag', 'multi', 'frag')]
     [string]$Mode = 'auto',
     # Virgülle ayrılmış: Discord,Roblox,Wattpad. Boş bırakılırsa mevcut kurulum (yoksa Discord ve Roblox) kullanılır.
     [string]$Services = '',
+    # Aşağıdakiler boş bırakılırsa mevcut kurulumun ayarı korunur.
+    # Şifreli DNS tercihi. Seçilen sunucu cevap vermezse diğerleri yine denenir.
+    [ValidateSet('', 'auto', 'cloudflare', 'google', 'adguard', 'quad9')]
+    [string]$Dns = '',
+    # Discord güncelleme köprüsü
+    [ValidateSet('', 'on', 'off')]
+    [string]$Bridge = '',
+    # Bildirim alanı simgesi
+    [ValidateSet('', 'on', 'off')]
+    [string]$Tray = '',
+    # normal: tüm bağlantılar, problems: yalnızca sorunlar
+    [ValidateSet('', 'normal', 'problems')]
+    [string]$LogLevel = '',
+    # İşlemden sonra Discord'u yeniden başlatma
+    [switch]$NoAppRestart,
     # Çakışan program bulunursa soru sorma
     [switch]$NoPrompt,
     # Çakışan programları sormadan durdur (arayüz onay aldıktan sonra kullanır)
@@ -339,7 +354,6 @@ function Proxy-Ready {
 }
 
 function Test-UpdateBridgeReady {
-    if ([Environment]::OSVersion.Version.Build -lt 20348) { return $false }
     $ids = @(Get-ProxyPids)
     if (-not $ids.Count) { return $false }
     $listeners = @(Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $UpdateBridgePort -State Listen -ErrorAction SilentlyContinue)
@@ -467,6 +481,71 @@ function Get-DiscordSettingsPaths([string[]]$Roots = @(Get-DiscordAppDataRoots))
         }
     }
     return @($paths)
+}
+
+# Yeni Discord istemcisi (phoenix) ve kurulum programı (updater_bootstrap.exe) settings.json'a bakmaz.
+# Güncelleme adresini kurulum kökündeki launcher_settings.toml dosyasından okur.
+function Get-DiscordLauncherPaths([string[]]$Roots = @(Get-DiscordAppDataRoots)) {
+    $paths = New-Object System.Collections.Generic.List[string]
+    foreach ($root in $Roots) {
+        $local = Join-Path (Split-Path -Parent $root) 'Local'
+        foreach ($ch in @('Discord', 'DiscordPTB', 'DiscordCanary')) {
+            $dir = Join-Path $local $ch
+            if (Test-Path -LiteralPath $dir -PathType Container) {
+                $p = Join-Path $dir 'launcher_settings.toml'
+                if (-not ($paths | Where-Object { $_ -ieq $p })) { $paths.Add($p) }
+            }
+        }
+    }
+    return @($paths)
+}
+
+# Yalnızca new_update_endpoint satırına dokunur. Kullanıcının kendi adresi varsa değiştirmez.
+# Döner: yeni içerik, değişiklik gerekmiyorsa $null
+function Edit-LauncherSettings([string]$Text, [bool]$UseBridge) {
+    $line = '(?m)^[ \t]*new_update_endpoint[ \t]*=[ \t]*(?:"(?<v>[^"\r\n]*)"|''(?<v>[^''\r\n]*)'')[^\r\n]*(?:\r?\n|\z)'
+    $m = [regex]::Match($Text, $line)
+    if (-not $m.Success -and $Text -match '(?m)^[ \t]*new_update_endpoint\b') { return $null }
+    $ours = $m.Success -and $m.Groups['v'].Value -like "http://127.0.0.1:$UpdateBridgePort*"
+    $default = $m.Success -and $m.Groups['v'].Value.TrimEnd('/') -ieq 'https://updates.discord.com'
+    if (-not $UseBridge) {
+        if ($ours) { return $Text.Remove($m.Index, $m.Length) }
+        return $null
+    }
+    if ($m.Success -and -not $ours -and -not $default) { return $null }
+    if ($ours -and $m.Groups['v'].Value -eq $UpdateBridgeUrl) { return $null }
+    if ($m.Success) { $Text = $Text.Remove($m.Index, $m.Length) }
+    # Anahtar, olası bir [tablo] başlığının altına düşmesin diye en üste yazılır.
+    return "new_update_endpoint = `"$UpdateBridgeUrl`"`n" + $Text
+}
+
+function Set-DiscordLauncherSettings([bool]$UseBridge, [string[]]$LauncherPaths = @(Get-DiscordLauncherPaths)) {
+    $updated = 0
+    foreach ($path in $LauncherPaths) {
+        try {
+            $exists = Test-Path -LiteralPath $path -PathType Leaf
+            if (-not $exists -and -not $UseBridge) { continue }
+            $text = if ($exists) { [IO.File]::ReadAllText($path) } else { '' }
+            $new = Edit-LauncherSettings $text $UseBridge
+            if ($null -eq $new) { continue }
+            if (-not $new.Trim()) { Remove-Item -LiteralPath $path -Force }
+            else { [IO.File]::WriteAllText($path, $new, [Text.UTF8Encoding]::new($false)) }
+            $updated++
+        } catch { Info "Discord başlatıcı ayarı güncellenemedi ($path): $($_.Exception.Message)" }
+    }
+    return $updated
+}
+
+function Update-DiscordSettings {
+    $use = Test-UpdateBridgeReady
+    $n = Set-DiscordLauncherSettings $use
+    if ($n -gt 0 -and $use) { Ok 'Discord yeni istemcisi ve kurulum programı yerel güncelleme köprüsüne bağlandı.' }
+    Set-DiscordUpdateSettings -UseBridge $use
+}
+
+function Clear-DiscordSettings {
+    $null = Set-DiscordLauncherSettings $false
+    Restore-DiscordUpdateSettings
 }
 
 function Write-DiscordSettingsJson([string]$Path, $Obj) {
@@ -674,7 +753,8 @@ function Test-DiscordManifest {
         Bad 'Discord güncelleme adresi EMYDPI''ye yönlenmiyor. Durum ekranında Discord seçimini kontrol edip Onar seçeneğini kullan.'
         return $false
     }
-    foreach ($line in [EmyProxy]::CompareUpdateTls()) { Info $line }
+    $lines = if ($TestExe) { & $TestExe --update-tls } else { [EmyProxy]::CompareUpdateTls() }
+    foreach ($line in $lines) { Info $line }
     $app = if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Discord\phoenix\logs\discord-desktop.log')) { 'phoenix' } else { 'app' }
     $arch = if ([Environment]::Is64BitOperatingSystem) { 'x64' } else { 'x86' }
     $bridgeOk = $false
@@ -735,8 +815,15 @@ function Test-DiscordManifest {
 }
 
 function Invoke-LineTest([string[]]$svc) {
-    Add-Type -Path $ProxyCs
-    $result = [EmyProxy]::Diagnose($LogFile, ($svc -join ','))
+    $TestExe = Get-PackagedExecutable
+    if ($TestExe) {
+        & $TestExe --diagnose ($svc -join ',') $LogFile | Out-Host
+        $result = $LASTEXITCODE
+    } else {
+        # Kaynak koddan çalıştırılıyor.
+        Add-Type -Path $ProxyCs
+        $result = [EmyProxy]::Diagnose($LogFile, ($svc -join ','))
+    }
     if ($svc -contains 'Discord') {
         try { $ok = Test-DiscordManifest }
         catch { Bad 'Discord güncelleme adresi kontrol edilemedi.'; $ok = $false }
@@ -797,9 +884,9 @@ switch ($Action) {
         }
 
         Step 'Uygulamalar'
-        if ($svc -contains 'Discord') { Set-DiscordUpdateSettings }
-        else { Restore-DiscordUpdateSettings }
-        Restart-Apps $svc
+        if ($svc -contains 'Discord') { Update-DiscordSettings }
+        else { Clear-DiscordSettings }
+        if (-not $NoAppRestart) { Restart-Apps $svc }
         Ok 'Kurulum tamam.'
     }
 
@@ -818,8 +905,8 @@ switch ($Action) {
             Info 'Yönlendirmeler kaldığı için proxy korundu. Dosya ve DNS kuralı izinlerini kontrol edip kaldırmayı yeniden dene.'
             exit 2
         }
-        Restore-DiscordUpdateSettings
         Stop-Proxy
+        Clear-DiscordSettings
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
         Remove-ProxyService
         if ($DataDir -ne $ServiceData) { Remove-Item $StateFile, $DnsCache -ErrorAction SilentlyContinue }
@@ -832,14 +919,14 @@ switch ($Action) {
         if (-not (Test-Port443)) { exit 4 }
         if (-not (Start-Proxy)) { exit 7 }
         $installedSvc = @(Get-InstalledServices)
-        if ($installedSvc -contains 'Discord') { Set-DiscordUpdateSettings }
-        Restart-Apps $installedSvc
+        if ($installedSvc -contains 'Discord') { Update-DiscordSettings }
+        if (-not $NoAppRestart) { Restart-Apps $installedSvc }
     }
 
     'stop' {
         Step 'Durdurma'
-        Restore-DiscordUpdateSettings
         Stop-Proxy
+        Clear-DiscordSettings
         Ok 'Proxy durduruldu.'
         if ((Hosts-Active) -or (Get-DnsRules).Count) { Info 'Proxy kapalıyken Discord/Roblox/Wattpad bağlanamaz. Tekrar açmak için Başlat''a bas.' }
     }
@@ -848,6 +935,31 @@ switch ($Action) {
         $svc = @(Resolve-Services)
         $code = Invoke-LineTest $svc
         exit ([int]($code | Select-Object -Last 1))
+    }
+
+    'fixdiscord' {
+        Step 'Discord onarımı'
+        if (@(Get-InstalledServices) -notcontains 'Discord' -or -not (Proxy-Ready)) {
+            Bad 'Önce Discord seçiliyken EMYDPI''yi kur ve başlat.'
+            exit 1
+        }
+        if (-not (Test-UpdateBridgeReady)) {
+            Bad 'Güncelleme köprüsü kapalı. Ayarlar bölümünden açıp Uygula''ya bas.'
+            exit 1
+        }
+        if (-not @(Get-DiscordLauncherPaths).Count) {
+            Info 'Discord bu bilgisayarda bulunamadı. discord.com/download adresinden kurulum dosyasını indirip bir kez çalıştır.'
+            Info 'Kurulum hata verirse burayı yeniden çalıştır.'
+            exit 0
+        }
+        Update-DiscordSettings
+        Restart-Discord
+    }
+
+    'clearlog' {
+        # Proxy çalışırken dosyayı silmek yerine içini boşalt.
+        if (Test-Path -LiteralPath $LogFile) { [IO.File]::WriteAllText($LogFile, '') }
+        Ok 'Günlük temizlendi.'
     }
 
     'cfdns' {
@@ -910,6 +1022,11 @@ switch ($Action) {
             taskproblem = $(if ($service -and -not $serviceHealth) { 'service' } elseif ($legacy) { 'legacy' } else { '' })
             mode      = $taskMode
             learned   = $learned
+            dnspref   = (Get-ServiceOption 'dns')
+            bridge    = [bool](Test-UpdateBridgeReady)
+            bridgeset = (Get-ServiceOption 'bridge')
+            tray      = (Get-ServiceOption 'tray')
+            loglevel  = (Get-ServiceOption 'log')
             conflicts = @(@(Get-Conflicts) | ForEach-Object { $_.Name } | Select-Object -Unique)
         } | ConvertTo-Json -Compress
     }

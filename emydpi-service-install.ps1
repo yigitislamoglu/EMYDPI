@@ -60,6 +60,32 @@ function Register-TrayTask {
     Start-ScheduledTask -TaskName $TrayTask -ErrorAction Stop
 }
 
+$ServiceOptionDefaults = @{ dns = 'auto'; bridge = 'on'; tray = 'on'; log = 'normal' }
+# Kurulu hizmetin ayarı. Eski sürüm dosyalarında satır yoksa varsayılan döner.
+function Get-ServiceOption([string]$Name) {
+    if ($ServiceConf -and (Test-Path -LiteralPath $ServiceConf)) {
+        $line = Get-Content -LiteralPath $ServiceConf -ErrorAction SilentlyContinue | Where-Object { $_ -like "$Name=*" } | Select-Object -First 1
+        if ($line) { return $line.Substring($Name.Length + 1) }
+    }
+    return $ServiceOptionDefaults[$Name]
+}
+function Resolve-ServiceOption([string]$Name, [string]$Given) { if ($Given) { $Given } else { Get-ServiceOption $Name } }
+
+# Paketteki hazır program. Sürümü bu betikle uyuşmuyorsa kullanılmaz.
+function Get-PackagedExecutable {
+    $path = Join-Path $Dir 'emy-service.exe'
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
+    $version = [regex]::Match([IO.File]::ReadAllText($ProxyCs), 'const string Version = "([^"]+)"').Groups[1].Value
+    if ((Get-Item -LiteralPath $path).VersionInfo.FileVersion -ne $version) { throw 'emy-service.exe bu sürüme ait değil. Paketi yeniden indirip boş bir klasöre çıkar.' }
+    return $path
+}
+
+function Get-ServiceConfigLines([string[]]$SelectedServices) {
+    [string[]]@("mode=$Mode", ('services=' + ($SelectedServices -join ',')),
+        ('dns=' + (Resolve-ServiceOption 'dns' $Dns)), ('bridge=' + (Resolve-ServiceOption 'bridge' $Bridge)),
+        ('tray=' + (Resolve-ServiceOption 'tray' $Tray)), ('log=' + (Resolve-ServiceOption 'log' $LogLevel)))
+}
+
 function Install-ProxyService([string[]]$SelectedServices) {
     $old = Get-ProxyService
     if ($old -and -not (Test-ProxyServiceOwner $old)) { throw 'Aynı adlı farklı bir Windows hizmeti var.' }
@@ -67,7 +93,7 @@ function Install-ProxyService([string[]]$SelectedServices) {
         throw 'Hizmet hesabı beklenen LocalService hesabı değil. Kurulum durduruldu.'
     }
     $files = @('EMYDPI.bat','emydpi.ps1','emydpi-gui.ps1','emydpi-proxy.ps1','emydpi-proxy.cs',
-               'emydpi-service.cs','emydpi-service-install.ps1')
+               'emydpi-service.cs','emydpi-service-install.ps1','emydpi.ico')
     foreach ($file in $files) {
         if (-not (Test-Path -LiteralPath (Join-Path $Dir $file) -PathType Leaf)) { throw "Eksik ürün dosyası: $file" }
     }
@@ -80,9 +106,14 @@ function Install-ProxyService([string[]]$SelectedServices) {
     $oldTray = Get-ScheduledTask -TaskName $TrayTask -ErrorAction SilentlyContinue
     $stopped = $false; $created = $false; $replaced = $false; $success = $false; $restored = $false
     try {
-        $refs = @('System.dll','System.Core.dll','System.ServiceProcess.dll','System.Windows.Forms.dll','System.Drawing.dll','System.Security.dll')
-        Add-Type -Path @($ProxyCs, (Join-Path $Dir 'emydpi-service.cs')) -ReferencedAssemblies $refs `
-            -OutputAssembly $candidate -OutputType WindowsApplication -ErrorAction Stop
+        $packaged = Get-PackagedExecutable
+        if ($packaged) { [IO.File]::Copy($packaged, $candidate) }
+        else {
+            # Kaynak koddan çalıştırılıyor: programı burada derle.
+            $refs = @('System.dll','System.Core.dll','System.ServiceProcess.dll','System.Windows.Forms.dll','System.Drawing.dll','System.Security.dll')
+            Add-Type -Path @($ProxyCs, (Join-Path $Dir 'emydpi-service.cs')) -ReferencedAssemblies $refs `
+                -OutputAssembly $candidate -OutputType WindowsApplication -ErrorAction Stop
+        }
         $stopped = $true
         if ($oldTray) { Stop-ScheduledTask -TaskName $TrayTask -ErrorAction Stop }
         Stop-Proxy
@@ -90,7 +121,7 @@ function Install-ProxyService([string[]]$SelectedServices) {
         if (-not (Wait-ProxyExecutableStopped)) { throw 'Hizmet veya tepsi işlemi hâlâ açık.' }
         if ($hadExe) { [IO.File]::Replace($candidate, $ServiceExe, $backup); $replaced = $true }
         else { [IO.File]::Move($candidate, $ServiceExe); $replaced = $true }
-        [IO.File]::WriteAllLines($ServiceConf, @("mode=$Mode", ('services=' + ($SelectedServices -join ','))), [Text.Encoding]::ASCII)
+        [IO.File]::WriteAllLines($ServiceConf, (Get-ServiceConfigLines $SelectedServices), [Text.Encoding]::ASCII)
         if (-not $old) {
             $result = Invoke-CimMethod -ClassName Win32_Service -MethodName Create -Arguments @{
                 Name = $ServiceName; DisplayName = 'EMYDPI Proxy'; PathName = ('"' + $ServiceExe + '"')
@@ -132,7 +163,9 @@ function Install-ProxyService([string[]]$SelectedServices) {
         if ($success -or $restored) { Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue }
     }
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
-    try { Register-TrayTask } catch { Info ('Tepsi simgesi başlatılamadı. Hizmet çalışıyor. Onar ile yeniden dene. ' + $_.Exception.Message) }
+    if ((Get-ServiceOption 'tray') -eq 'off') {
+        Unregister-ScheduledTask -TaskName $TrayTask -Confirm:$false -ErrorAction SilentlyContinue
+    } else { try { Register-TrayTask } catch { Info ('Tepsi simgesi başlatılamadı. Hizmet çalışıyor. Onar ile yeniden dene. ' + $_.Exception.Message) } }
     Ok 'Windows hizmeti otomatik başlangıç için kuruldu.'
 }
 
@@ -149,7 +182,7 @@ function Remove-ProxyService {
     # Kullanıcı günlüklerini ve bilinmeyen dosyaları koru.
     if (-not (Test-Path -LiteralPath $ServiceExe)) { return }
     foreach ($file in @('emy-service.exe','service.conf','EMYDPI.bat','emydpi.ps1','emydpi-gui.ps1',
-                        'emydpi-proxy.ps1','emydpi-proxy.cs','emydpi-service.cs','emydpi-service-install.ps1')) {
+                        'emydpi-proxy.ps1','emydpi-proxy.cs','emydpi-service.cs','emydpi-service-install.ps1','emydpi.ico')) {
         Remove-Item -LiteralPath (Join-Path $ServiceDir $file) -Force -ErrorAction SilentlyContinue
     }
 }

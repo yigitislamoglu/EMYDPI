@@ -1,5 +1,30 @@
 # Değişiklik Günlüğü
 
+## [2.6.0] - 2026-12-23 (beta)
+
+- **Discord'un yeni istemcisi ve kurulum programı:** Bunlar güncelleme adresini `settings.json` yerine `launcher_settings.toml` dosyasından okuyor. 2.5.0'daki köprü ayarı bu yüzden onlara ulaşmıyordu. EMYDPI artık iki dosyayı da ayarlıyor, durdurulunca veya kaldırılınca yalnızca kendi satırını siliyor.
+- **Windows 10'da TLS 1.3 köprüsü:** Windows 10'un kendi TLS altyapısı TLS 1.3 desteklemediği için köprü orada açılmıyordu. Köprü artık Windows'un şifreleme bileşenlerini kullanan yerleşik bir TLS 1.3 istemcisiyle çalışır. Sertifika zinciri, sunucu adı ve sunucu imzası doğrulanır.
+- Discord, EMYDPI'den sonra kurulursa güncelleme ayarı bildirim alanı uygulaması tarafından tamamlanır.
+- **Panel yeniden tasarlandı:** Durum sayfasında bilgisayarından servislere giden bağlantı haritası var. Üst menü, yeni renkler ve açılır yardım soruları eklendi.
+- **Ayarlar yenilendi:** Genel, DNS, Yöntem ve Bakım bölümleri. Köprü, simge, günlük düzeyi ve DNS tercihi seçilebilir. Discord'u onarma, günlüğü temizleme ve varsayılanlara dönme eklendi.
+- Windows programı artık pakette hazır gelir. Kurulum ve bağlantı testi sırasında PowerShell içinde kod derlenmez. Programda ürün ve sürüm bilgisi bulunur.
+- Yeni logo: bildirim alanı, program dosyası ve panel.
+- README ve kurulum anlatımı yenilendi.
+
+Vodafone hattında ve Windows 10'da gerçek istemci sonucu henüz doğrulanmadı.
+
+## [Android 3.0.0-beta.2] - Yayımlanmadı
+
+- VPN açıkken bağlantıların başarısız olmasına yol açabilecek soket koruma hatası giderildi.
+- Wi-Fi ile mobil veri arasında geçişte DNS ve yöntem yeniden kontrol edilir.
+- Seçili uygulama yüklü değilse tüm telefon trafiği yönlendirilmez, uygulama nedenini gösterir.
+- 443 dışındaki bağlantılar istemciden veri beklemeden kurulur. QUIC yerine TCP kullanılır.
+- Bağlantı testi sunucu adını da doğrular.
+- Yeni uygulama ve bildirim simgesi.
+- DNS tercihi ve VPN ayarlarına kısayol eklendi. Android 15'te ekranın sistem çubuklarının altında kalması giderildi.
+
+Gerçek telefonda henüz doğrulanmadı.
+
 ## [2.5.0] - 2026-12-23
 
 - **Vodafone Net ve TLS 1.2 sertifika engelli hatlar için Discord masaüstü çözümü (Windows 11):** Discord'un kendi güncelleyicisi (`updater.node` / `schannel`) Windows 11'de bile TLS 1.2 gönderdiği için sunucunun düz metin sertifikasını okuyan DPI'larda takılıyordu. EMYDPI artık yalnızca `127.0.0.1:44380` üzerinde çalışan yerel bir **TLS 1.3 güncelleme köprüsü** açar ve Discord'un `NEW_UPDATE_ENDPOINT` ayarını buraya bağlar. Dışarıya yalnızca gerçek sertifika doğrulamalı TLS 1.3 trafiği çıkar (MITM veya sahte kök sertifika gerekmez). EMYDPI durdurulunca veya kaldırılınca `settings.json` temizce eski hâline döner.

@@ -12,7 +12,7 @@ emydpi-sysdns.json
 
 node_modules/
 
-# Yerel geliÅŸtirme dosyalarÄ±
+# Yerel geliştirme dosyaları
 /CLAUDE.md
 /AGENTS.md
 /.agents/
@@ -30,3 +30,6 @@ android/build/
 android/app/build/
 android/app/libs/
 *.apk
+*.keystore
+*.jks
+/emy-service.exe
