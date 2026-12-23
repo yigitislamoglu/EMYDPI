@@ -12,7 +12,7 @@
 | Vodafone kullanıyorum, bağlanmıyor | [Çözüm](#vodafone) |
 | Tarayıcıda açılmıyor | [Çözüm](#tarayıcıda-açılmıyor) |
 | Roblox açılmıyor veya oyuna girmiyor | [Çözüm](#roblox) |
-| Antivirüs uyarı verdi veya dosyayı sildi | [Çözüm](#antivirüs-uyarısı) |
+| Antivirüs "Trojan" dedi veya dosyayı sildi | [Çözüm](#antivirüs-uyarısı) |
 | Kurulum yarım kaldı | [Çözüm](#kurulum-tamamlanmadı) |
 | "443 portu dolu" | [Çözüm](#443-portu-dolu) |
 | GoodbyeDPI, zapret veya SplitWire kullanıyordum | [Çözüm](#goodbyedpi-zapret-splitwire) |
@@ -54,20 +54,27 @@ Sonra tarayıcıyı tamamen kapatıp aç.
 
 ## Antivirüs uyarısı
 
-EMYDPI bağlantı paketlerini böler, `hosts` dosyasına satır ekler ve bir Windows hizmeti kurar. Zararlı yazılımlar da benzer işler yapabildiği için bazı antivirüsler uyarı verebilir. İmza sertifikamızın olmaması da bunu artırır.
+Kaspersky'de şöyle görünebilir:
 
-**Antivirüsünü kapatma.** Uyarı yanlış da olabilir, eline sahte bir dosya geçmiş de olabilir. Ayırmak için:
+> Uygulamanın kötü amaçlı yazılıma benzer şüpheli etkinliği tespit edildi
+> Tespit edilen: `PDM:Trojan.Win32.Generic`
 
-1. Dosyayı nereden indirdiğine bak. Yalnızca [bu deponun Releases sayfası](https://github.com/yigitislamoglu/EMYDPI/releases) güvenilir.
-2. Dosyayı silip oradan yeniden indir.
-3. [SHA-256 değerini karşılaştır](KURULUM.md#dosyanın-gerçek-olduğunu-kontrol-et).
-   - **Tutmuyorsa** dosyayı sil, çalıştırma.
-   - **Tutuyorsa** dosya bizim yayımladığımız dosyadır. Uyarının adını ve gösterdiği dosyayı [bize yaz](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose).
-4. Yanlış uyarıyı antivirüs firmasına da bildirebilirsin. İncelerlerse uyarı herkes için kalkar: [Microsoft Defender](https://www.microsoft.com/wdsi/filesubmission) · [Kaspersky](https://opentip.kaspersky.com)
+**Bu ne demek?** `PDM` ve `Generic`, bilinen bir virüsün bulunduğunu değil, programın davranışının şüpheli görüldüğünü anlatan genel etiketlerdir. EMYDPI bağlantı paketlerini böler, `hosts` dosyasına satır ekler ve bir Windows hizmeti kurar. Zararlı yazılımlar da benzer şeyler yapabilir. EMYDPI'nin dijital imzası olmaması da güveni düşürür.
 
-Uyarının adını Windows'ta **Windows Güvenliği → Virüs ve tehdit koruması → Koruma geçmişi** bölümünde bulabilirsin.
+Yani uyarı yanlış olabilir, ama eline sahte bir dosya geçmiş de olabilir. **Antivirüsünü kapatma**, şöyle ayır:
 
-EMYDPI kurulduktan sonra bir dosyası silindiyse kurulum programını yeniden çalıştır. Aynı uyarı tekrarlanırsa bize yaz.
+1. **Uyarıdaki Konum satırına bak.** EMYDPI'nin dosyaları `C:\Program Files\EMYDPI` klasöründe veya indirdiğin yerdedir. Başka bir programı gösteriyorsa konu EMYDPI değildir, antivirüsünün önerdiği temizliği yap.
+2. **Dosyayı nereden indirdiğini hatırla.** Yalnızca [bu deponun Releases sayfası](https://github.com/yigitislamoglu/EMYDPI/releases) bize aittir. Başka yerden aldıysan antivirüsünün temizlemesine izin ver.
+3. **[SHA-256 değerini karşılaştır](KURULUM.md#dosyanın-gerçek-olduğunu-kontrol-et).**
+   - **Tutmuyorsa** dosya bizim değildir. Çalıştırma, antivirüsün temizlesin.
+   - **Tutuyorsa** dosya yayımladığımız dosyadır, yolda değiştirilmemiştir.
+4. **Bize ve antivirüs firmasına bildir.** Uyarının adını ve Konum satırını [buraya yaz](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose). Firma dosyayı inceleyip yanlış uyarı olduğuna karar verirse düzeltme herkese gider: [Kaspersky](https://opentip.kaspersky.com) · [Microsoft Defender](https://www.microsoft.com/wdsi/filesubmission)
+
+Emin olamadıysan temizletmek her zaman güvenli seçenektir. EMYDPI'yi sonra yeniden kurabilirsin.
+
+**Temizlikten sonra Discord hiç açılmıyorsa** EMYDPI'nin dosyaları silinmiş ama yönlendirmeleri kalmış olabilir. Kurulum programını yeniden indirip çalıştır. EMYDPI'yi artık istemiyorsan ardından Windows'un uygulama listesinden kaldır, yönlendirmeler de silinir.
+
+**Biz ne yapıyoruz?** Kurulum dosyası GitHub'da açık koddan derlenir ve her derlemede Defender ile taranır. 2.6.1 dosyalarını 24 Aralık 2026'da Kaspersky'nin dosya taramasından da geçirdik, tespit çıkmadı. Dosya taraması temiz olsa da antivirüs, program çalışırken davranışına uyarı verebilir.
 
 ## Kurulum tamamlanmadı
 

@@ -25,17 +25,51 @@ Adım adım anlatım: **[Kurulum rehberi](docs/KURULUM.md)** · Takıldıysan: *
 > [!WARNING]
 > EMYDPI'yi yalnızca bu sayfadan indir. Yorumlarda, videolarda veya özel mesajlarda gönderilen dosyaları ve komutları çalıştırma.
 
-## Windows'ta kurulum
+## Kurulum
 
-1. **EMYDPI-Kurulum.exe** dosyasını aç, izin isterse **Evet** de.
+### Windows 10 / 11
+
+1. **[EMYDPI-Kurulum.exe](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Kurulum.exe)** dosyasını aç, izin isterse **Evet** de.
 2. **Kur**'a bas ve bitmesini bekle.
 3. Discord veya Roblox açıksa kapatıp yeniden aç.
 
-Hepsi bu. EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinden başlar. Paneli Başlat menüsünden açabilirsin.
+EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinden başlar. Paneli Başlat menüsünden açabilirsin.
+
+"Windows kişisel bilgisayarınızı korudu" yazarsa, programın ücretli imza sertifikası olmadığı içindir. Dosyayı bu sayfadan indirdiysen **Ek bilgi → Yine de çalıştır** ile devam edebilirsin.
 
 <p align="center"><img src="assets/gui.png" alt="EMYDPI panelinin Durum sayfası, servislere giden bağlantı haritası" width="720"></p>
 
-**"Windows kişisel bilgisayarınızı korudu" yazıyorsa:** Programın ücretli imza sertifikası yok, Windows bu yüzden onu tanımıyor. Dosyayı bu sayfadan indirdiysen **Ek bilgi → Yine de çalıştır** ile devam edebilirsin. Önce kontrol etmek istersen: [dosya doğrulama](docs/KURULUM.md#dosyanın-gerçek-olduğunu-kontrol-et).
+### Android 10 ve üzeri
+
+1. **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0-beta.2/EMYDPI-Android.apk)** dosyasını telefonuna indir, aç ve **Yükle**'ye dokun.
+2. EMYDPI'yi aç, uygulamalarını seç, **Başlat**'a dokun ve VPN iznini onayla.
+3. Discord'u veya Roblox'u tamamen kapatıp yeniden aç.
+
+### Linux
+
+systemd ve Python 3 gerekir. Terminale yapıştır:
+
+```bash
+curl -fLO https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz
+tar xzf EMYDPI-Linux.tar.gz
+cd linux
+sudo ./emydpi.sh install
+```
+
+### macOS 13 ve üzeri
+
+1. Mac'ine uygun dosyayı indir: M serisi için [Apple Silicon](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-arm64.dmg), Intel için [Intel](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-x86_64.dmg).
+2. DMG'yi aç, **EMYDPI**'yi **Uygulamalar** klasörüne sürükle ve oradan aç.
+3. Discord veya Roblox'u seç, **Başlat**'a bas ve yönetici onayını ver.
+4. **Çalışıyor** yazınca Discord'u veya Roblox'u kapatıp yeniden aç.
+
+Güncelleme, kaldırma ve ilk açılış uyarıları: **[Kurulum rehberi](docs/KURULUM.md)**
+
+## Antivirüs "Trojan" uyarısı verirse
+
+EMYDPI bağlantı paketlerini böler, `hosts` dosyasını değiştirir ve bir Windows hizmeti kurar. Dijital imzası da yok. Antivirüsler bu davranışları şüpheli bulup `PDM:Trojan.Win32.Generic` gibi genel bir uyarı gösterebilir.
+
+Uyarı yanlış da olabilir, eline sahte bir dosya geçmiş de olabilir. **Antivirüsünü kapatma**, önce uyarıdaki **Konum** satırına bak ve [dosyanın bize ait olduğunu kontrol et](docs/SORUN-COZME.md#antivirüs-uyarısı).
 
 ## Neler yapar?
 
@@ -51,7 +85,7 @@ Hepsi bu. EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinde
 | Discord "Checking for updates" ekranında kalıyor | **Ayarlar → Bakım → Discord'u onar** · [ayrıntı](docs/SORUN-COZME.md#discord-güncellemede-kalıyor) |
 | Vodafone'da bağlanmıyor | **Bağlantı testi**'ni çalıştır, sonra **Discord'u onar** · [ayrıntı](docs/SORUN-COZME.md#vodafone) |
 | Tarayıcıda açılmıyor | Tarayıcının **Güvenli DNS** ayarını kapat · [ayrıntı](docs/SORUN-COZME.md#tarayıcıda-açılmıyor) |
-| Antivirüs uyarı verdi | Antivirüsünü kapatma, dosyayı doğrula · [adımlar](docs/SORUN-COZME.md#antivirüs-uyarısı) |
+| Antivirüs "Trojan" uyarısı verdi | Antivirüsünü kapatma, dosyayı doğrula · [adımlar](docs/SORUN-COZME.md#antivirüs-uyarısı) |
 | "443 portu dolu" | Mesajda adı yazan programı kapat, **Onar**'a bas · [ayrıntı](docs/SORUN-COZME.md#443-portu-dolu) |
 | GoodbyeDPI, zapret veya SplitWire yüklü | Önce onu kaldır, sonra **Onar**'a bas · [ayrıntı](docs/SORUN-COZME.md#goodbyedpi-zapret-splitwire) |
 

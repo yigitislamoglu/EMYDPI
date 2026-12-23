@@ -54,20 +54,47 @@ Ayrıntılar, otomatik başlatma ve telefon sorunları: **[Android rehberi](../a
 
 ## Linux
 
-**Gereken:** systemd kullanan bir dağıtım ve Python 3. Bu satırları terminale yapıştır:
+**Gereken:** systemd kullanan bir dağıtım (Fedora, Ubuntu, Arch gibi) ve Python 3. Başka paket gerekmez.
+
+1. Bu satırları terminale yapıştır:
+
+   ```bash
+   curl -fLO https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz
+   tar xzf EMYDPI-Linux.tar.gz
+   cd linux
+   sudo ./emydpi.sh install
+   ```
+
+2. Discord'u veya tarayıcını kapatıp yeniden aç.
+
+Discord ve Roblox seçili gelir. Üçünü birden kurmak için:
 
 ```bash
-curl -fLO https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz
-tar xzf EMYDPI-Linux.tar.gz
-cd linux
-sudo ./emydpi.sh install
+sudo ./emydpi.sh install --services Discord,Roblox,Wattpad
 ```
 
-Diğer komutlar: [Linux sayfası](../linux/README.md)
+| Ne yapmak istiyorsun? | Komut |
+| --- | --- |
+| Çalışıyor mu bakmak | `./emydpi.sh status` |
+| Hattında çalışan yöntemi bulmak | `./emydpi.sh test` |
+| Durdurmak veya başlatmak | `sudo ./emydpi.sh stop` · `sudo ./emydpi.sh start` |
+| Güncellemek | Yeni paketi indirip kurulum adımlarını tekrarla |
+| Kaldırmak | `sudo ./emydpi.sh uninstall` |
 
 ## macOS
 
-**Gereken:** macOS 13 veya üzeri. Beta sürümdür. İndirme ve kurulum: [macOS sayfası](../macos/README.md)
+**Gereken:** macOS 13 Ventura veya üzeri. Beta sürümdür, Discord ve Roblox desteklenir.
+
+1. **Apple menüsü → Bu Mac Hakkında** ekranından işlemcine bak.
+   - Apple M serisi: **[EMYDPI-macOS-arm64.dmg](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-arm64.dmg)**
+   - Intel: **[EMYDPI-macOS-x86_64.dmg](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-x86_64.dmg)**
+2. DMG'yi aç, **EMYDPI**'yi **Uygulamalar** klasörüne sürükle ve oradan aç.
+3. **Bağlantı** ekranında Discord veya Roblox'u seç, **Otomatik** ile **Başlat**'a bas ve yönetici onayını ver.
+4. **Çalışıyor** yazınca Discord'u veya Roblox'u kapatıp yeniden aç.
+
+**macOS açmayı engellerse:** Uygulamada Apple'ın ücretli imzası ve onayı yok. Dosyayı yukarıdaki bağlantıdan indirdiysen **Sistem Ayarları → Gizlilik ve Güvenlik** bölümündeki **Yine de Aç** seçeneğini kullanabilirsin. Kaynağından emin değilsen açma, sistem korumasını da kapatma.
+
+EMYDPI, Mac'te uygulama açık kaldığı sürece çalışır. **Kaldırmak için** önce **Durdur**'a bas, menü çubuğundan çık, uygulamayı Çöp Sepeti'ne taşı. Ayrıntılar: [macOS sayfası](../macos/README.md)
 
 ## Dosyanın gerçek olduğunu kontrol et
 
