@@ -27,7 +27,7 @@ using System.Threading.Tasks;
 
 public static class EmyProxy
 {
-    public const string Version = "2.4.4";
+    public const string Version = "2.4.5";
 
     static readonly object LogLock = new object();
     static string LogPath, StatePath, DnsPath;
@@ -1337,18 +1337,17 @@ public static class EmyProxy
     }
 
     // TCP okuma sınırı, TLS kayıt sınırı ve el sıkışma mesajı sınırı farklıdır.
-    // Önce tercih edilen yöntemi adreslerde dene, ardından yöntemleri ve
-    // adresleri sırala. Tek bir başarısız IP yüzünden diğer eşleşmeleri atlama.
+    // İlk denemede tercih edilen yöntem ve adresi kullan; başarısız olursa aynı
+    // engelli yöntemi 5 adreste tekrar edip 11 sn bütçesini yakmak yerine yöntem
+    // ve adresleri dönüşümlü tara.
     static List<int[]> UpdateAttempts(List<int> methods, int addressCount, int start)
     {
         List<int[]> result = new List<int[]>();
         if (methods.Count == 0 || addressCount <= 0) return result;
         int count = Math.Min(5, addressCount);
-        for (int a = 0; a < count; a++)
-            result.Add(new int[] { methods[0], (start + a) % addressCount });
         for (int turn = 0; turn < count; turn++)
-            for (int m = 1; m < methods.Count; m++)
-                result.Add(new int[] { methods[m], (start + (m - 1 + turn) % count) % addressCount });
+            for (int m = 0; m < methods.Count; m++)
+                result.Add(new int[] { methods[m], (start + (m + turn) % count) % addressCount });
         return result;
     }
 
@@ -1494,7 +1493,7 @@ public static class EmyProxy
             }
             if (server == null)
             {
-                // Sonraki istekte güncel DNS yanıtı al. Başka bağlantının yenilediği kaydı silme.
+                // Sonraki istekte güncel DNS yanıtı al ve engellenen yöntemleri geçici olarak atla.
                 if (updateHost)
                 {
                     lock (Cache)
@@ -1502,6 +1501,18 @@ public static class EmyProxy
                         CacheEntry entry;
                         if (Cache.TryGetValue(host, out entry) && Object.ReferenceEquals(entry.Ips, ips))
                             Cache.Remove(host);
+                    }
+                    if (blocked.Count > 0)
+                    {
+                        lock (HostLearned)
+                        {
+                            int hl;
+                            if (HostLearned.TryGetValue(host, out hl) && blocked.Contains(hl)) HostLearned.Remove(host);
+                            HashSet<int> dead;
+                            if (!HostDead.TryGetValue(host, out dead)) { dead = new HashSet<int>(); HostDead[host] = dead; }
+                            foreach (int b in blocked) dead.Add(b);
+                            HostDeadUntil[host] = DateTime.UtcNow.AddSeconds(60);
+                        }
                     }
                 }
                 if (blocked.Count == 0) LogOnce("down" + host, 30, "[!] " + svc + ": " + host + " sunucusuna ulaşılamıyor. İnternet kesik olabilir.");

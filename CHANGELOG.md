@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü
 
+## [2.4.5] - 2026-12-23
+
+- Windows Discord masaüstü güncelleme uçlarında (`updates.discord.com`, `*.dl2.discordapp.net`) engellenen ilk yöntemin 5 DNS adresinde art arda denenip 11 saniyelik süre sınırını tüketmesi düzeltildi. Proxy artık ilk başarısızlığın ardından farklı yöntem ve adresleri dönüşümlü dener.
+- Güncelleme bağlantısı kurulamazsa engellenen yöntemler 60 saniyeliğine o alan adı için geçici olarak atlanır; sonraki istemci denemesi aynı engelli yöntemde takılı kalmadan sıradaki yöntemlere geçer.
+
 ## [2.4.4] - 2026-12-23
 
 - Windows proxy’si otomatik başlayan bir Windows hizmeti olarak kurulur. Arayüz kapanınca hizmet çalışmaya devam eder.

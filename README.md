@@ -15,12 +15,12 @@
 
 | Platform | Resmî paket | Kurulum |
 | --- | --- | --- |
-| Windows 10 / 11 | [**EMYDPI.zip**](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip) · 2.4.4 | [Windows](#windows) |
-| Linux · systemd | [**EMYDPI-Linux.tar.gz**](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz) · 2.4.4 | [Linux](linux/README.md) |
+| Windows 10 / 11 | [**EMYDPI.zip**](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip) · 2.4.5 | [Windows](#windows) |
+| Linux · systemd | [**EMYDPI-Linux.tar.gz**](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz) · 2.4.5 | [Linux](linux/README.md) |
 | macOS 13+ · M serisi | [**Apple Silicon DMG**](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-arm64.dmg) · Beta 1 | [macOS](macos/README.md) |
 | macOS 13+ · Intel | [**Intel DMG**](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-x86_64.dmg) · Beta 1 | [macOS](macos/README.md) |
 
-> macOS indirmeleri 2.4.0 beta sürümündedir. 2.4.4 paketleri Windows ve Linux içindir.
+> macOS indirmeleri 2.4.0 beta sürümündedir. 2.4.5 paketleri Windows ve Linux içindir.
 
 [Son sürüm ve SHA-256 dosyası](https://github.com/yigitislamoglu/EMYDPI/releases/latest) · [Değişiklik günlüğü](CHANGELOG.md) · [Nasıl çalışır?](NASIL-CALISIR.md) · [Sorun bildir](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose)
 
