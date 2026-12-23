@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü
 
+## [2.5.0] - 2026-12-23
+
+- **Vodafone Net ve TLS 1.2 sertifika engelli hatlar için Discord masaüstü çözümü (Windows 11):** Discord'un kendi güncelleyicisi (`updater.node` / `schannel`) Windows 11'de bile TLS 1.2 gönderdiği için sunucunun düz metin sertifikasını okuyan DPI'larda takılıyordu. EMYDPI artık yalnızca `127.0.0.1:44380` üzerinde çalışan yerel bir **TLS 1.3 güncelleme köprüsü** açar ve Discord'un `NEW_UPDATE_ENDPOINT` ayarını buraya bağlar. Dışarıya yalnızca gerçek sertifika doğrulamalı TLS 1.3 trafiği çıkar (MITM veya sahte kök sertifika gerekmez). EMYDPI durdurulunca veya kaldırılınca `settings.json` temizce eski hâline döner.
+- **Discord açılış fail-open ayarı (Windows 10 + 11):** Discord'un resmi `DESKTOP_TTI_UPDATE_CHECK_DEADLINE_MS` ayarı ile güncelleme kontrolü süre aşımına uğrarsa uygulama `"Update failed"` döngüsünde takılmadan ana Electron (TLS 1.3) penceresini açar.
+- **Windows 10 için ham TLS 1.3 yöntem testi:** Windows 10'da `.NET SslStream` yalnızca TLS 1.2 desteklediği için TLS 1.2 engelli hatlarda otomatik yöntem seçimi ve bağlantı testi tüm yöntemleri başarısız sayabiliyordu. Artık TLS 1.2 başarısız olduğunda tarayıcı/Discord'un kullandığı ham TLS 1.3 el sıkışmasıyla doğru yöntem (`tlsrec`, `tlsrecmid`, `split2`, `oob` vb.) otomatik bulunur.
+
 ## [2.4.5] - 2026-12-23
 
 - Windows Discord masaüstü güncelleme uçlarında (`updates.discord.com`, `*.dl2.discordapp.net`) engellenen ilk yöntemin 5 DNS adresinde art arda denenip 11 saniyelik süre sınırını tüketmesi düzeltildi. Proxy artık ilk başarısızlığın ardından farklı yöntem ve adresleri dönüşümlü dener.

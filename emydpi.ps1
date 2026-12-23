@@ -1,4 +1,4 @@
-﻿# EMYDPI v2.4.5 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
+﻿# EMYDPI v2.5.0 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
 # 1) hosts     : seçilen servislerin alan adları -> 127.0.0.1
 # 2) DNS kuralı: sadece bu servislerin DNS sorguları EMYDPI'ye gelir, cevap şifreli DNS'ten (önce Cloudflare) verilir
@@ -44,6 +44,8 @@ $ReportFile = Join-Path $Dir 'emydpi-rapor.txt'
 $TaskName   = 'EMYDPI'
 . (Join-Path $Dir 'emydpi-service-install.ps1')
 $DnsIp      = '127.53.53.53'      # yerel DNS adresi (127.0.0.1:53 kullanan programlarla çakışmasın diye)
+$UpdateBridgePort = 44380
+$UpdateBridgeUrl  = "http://127.0.0.1:$UpdateBridgePort/"
 $HostsPath  = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
 $HostsEnc   = [Text.Encoding]::GetEncoding(28591)   # baytları olduğu gibi korur
 $Begin = '# >>> EMYDPI BASLANGIC (otomatik - elle duzenlemeyin)'
@@ -336,6 +338,14 @@ function Proxy-Ready {
     return [bool](@($listeners | Where-Object { $ids -contains [int]$_.OwningProcess }).Count)
 }
 
+function Test-UpdateBridgeReady {
+    if ([Environment]::OSVersion.Version.Build -lt 20348) { return $false }
+    $ids = @(Get-ProxyPids)
+    if (-not $ids.Count) { return $false }
+    $listeners = @(Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $UpdateBridgePort -State Listen -ErrorAction SilentlyContinue)
+    return [bool](@($listeners | Where-Object { $ids -contains [int]$_.OwningProcess }).Count)
+}
+
 function Stop-Proxy {
     $service = Get-ProxyService
     if ($service -and -not (Test-ProxyServiceOwner $service)) { throw 'Farklı bir hizmet durdurulmayacak.' }
@@ -425,6 +435,140 @@ function Register-Task([string[]]$SelectedServices) {
 }
 
 # ---------------- uygulamalar ----------------
+function Get-DiscordAppDataRoots {
+    $roots = New-Object System.Collections.Generic.List[string]
+    if ($env:APPDATA -and (Test-Path -LiteralPath $env:APPDATA)) { $roots.Add($env:APPDATA) }
+    try {
+        $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
+        $shells = @(Get-CimInstance Win32_Process -Filter "Name='explorer.exe' AND SessionId=$session" -ErrorAction SilentlyContinue)
+        foreach ($shell in $shells) {
+            $sidRes = Invoke-CimMethod -InputObject $shell -MethodName GetOwnerSid -ErrorAction SilentlyContinue
+            if ($sidRes -and $sidRes.ReturnValue -eq 0 -and $sidRes.Sid) {
+                $prof = (Get-ItemProperty -Path ("HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\" + $sidRes.Sid) -Name ProfileImagePath -ErrorAction SilentlyContinue).ProfileImagePath
+                if ($prof) {
+                    $roaming = Join-Path $prof 'AppData\Roaming'
+                    if ((Test-Path -LiteralPath $roaming) -and -not ($roots | Where-Object { $_ -ieq $roaming })) { $roots.Add($roaming) }
+                }
+            }
+        }
+    } catch { }
+    return @($roots)
+}
+
+function Get-DiscordSettingsPaths([string[]]$Roots = @(Get-DiscordAppDataRoots)) {
+    $paths = New-Object System.Collections.Generic.List[string]
+    foreach ($root in $Roots) {
+        foreach ($ch in @('discord', 'discordptb', 'discordcanary')) {
+            $dir = Join-Path $root $ch
+            if (Test-Path -LiteralPath $dir -PathType Container) {
+                $p = Join-Path $dir 'settings.json'
+                if (-not ($paths | Where-Object { $_ -ieq $p })) { $paths.Add($p) }
+            }
+        }
+    }
+    return @($paths)
+}
+
+function Write-DiscordSettingsJson([string]$Path, $Obj) {
+    $json = $Obj | ConvertTo-Json -Depth 10
+    $tmp = "$Path.emydpi.tmp"
+    [IO.File]::WriteAllText($tmp, $json + "`r`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::Copy($tmp, $Path, $true)
+    Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+}
+
+function Set-DiscordUpdateSettings([bool]$UseBridge = (Test-UpdateBridgeReady), [string[]]$SettingsPaths = @(Get-DiscordSettingsPaths)) {
+    $updated = 0
+    foreach ($path in $SettingsPaths) {
+        try {
+            $obj = $null
+            if (Test-Path -LiteralPath $path -PathType Leaf) {
+                $raw = [IO.File]::ReadAllText($path, [Text.UTF8Encoding]::new($false))
+                if ([string]::IsNullOrWhiteSpace($raw)) { $obj = [pscustomobject]@{} }
+                else { $obj = $raw | ConvertFrom-Json }
+            } else {
+                $obj = [pscustomobject]@{}
+            }
+            if ($null -eq $obj -or $obj -isnot [PSCustomObject]) { continue }
+
+            $changed = $false
+            $curEp = if ($null -ne $obj.PSObject.Properties['NEW_UPDATE_ENDPOINT']) { [string]$obj.NEW_UPDATE_ENDPOINT } else { '' }
+            $isDefaultOrOurs = [string]::IsNullOrWhiteSpace($curEp) -or
+                               $curEp -ieq 'https://updates.discord.com/' -or
+                               $curEp -ieq 'https://updates.discord.com' -or
+                               $curEp -like "http://127.0.0.1:$UpdateBridgePort*"
+
+            if ($UseBridge) {
+                if ($isDefaultOrOurs -and $curEp -ne $UpdateBridgeUrl) {
+                    $obj | Add-Member -NotePropertyName 'NEW_UPDATE_ENDPOINT' -NotePropertyValue $UpdateBridgeUrl -Force
+                    $changed = $true
+                }
+            } else {
+                if ($curEp -like "http://127.0.0.1:$UpdateBridgePort*") {
+                    $obj.PSObject.Properties.Remove('NEW_UPDATE_ENDPOINT')
+                    $changed = $true
+                }
+            }
+
+            $deadlineTarget = if ($UseBridge) { 8000 } else { 5000 }
+            $hasDeadline = $null -ne $obj.PSObject.Properties['DESKTOP_TTI_UPDATE_CHECK_DEADLINE_MS']
+            $curDeadline = if ($hasDeadline) { $obj.DESKTOP_TTI_UPDATE_CHECK_DEADLINE_MS } else { 0 }
+            $wasManaged = ($null -ne $obj.PSObject.Properties['EMYDPI_MANAGED_UPDATE']) -and [bool]$obj.EMYDPI_MANAGED_UPDATE
+            if (-not $hasDeadline -or $curDeadline -le 0 -or ($wasManaged -and $curDeadline -ne $deadlineTarget)) {
+                $obj | Add-Member -NotePropertyName 'DESKTOP_TTI_UPDATE_CHECK_DEADLINE_MS' -NotePropertyValue $deadlineTarget -Force
+                $obj | Add-Member -NotePropertyName 'EMYDPI_MANAGED_UPDATE' -NotePropertyValue $true -Force
+                $changed = $true
+            } elseif ($UseBridge -and $curEp -eq $UpdateBridgeUrl -and -not $wasManaged) {
+                $obj | Add-Member -NotePropertyName 'EMYDPI_MANAGED_UPDATE' -NotePropertyValue $true -Force
+                $changed = $true
+            }
+
+            if ($changed) {
+                Write-DiscordSettingsJson $path $obj
+                $updated++
+            }
+        } catch {
+            Info "Discord ayarı güncellenemedi ($path): $($_.Exception.Message)"
+        }
+    }
+    if ($updated -gt 0) {
+        if ($UseBridge) { Ok 'Discord masaüstü güncelleyicisi yerel TLS 1.3 köprüsüne bağlandı.' }
+        else { Ok 'Discord masaüstü açılış zaman aşımı (TLS 1.3 fail-open) ayarlandı.' }
+    }
+}
+
+function Restore-DiscordUpdateSettings([string[]]$SettingsPaths = @(Get-DiscordSettingsPaths)) {
+    $restored = 0
+    foreach ($path in $SettingsPaths) {
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+        try {
+            $raw = [IO.File]::ReadAllText($path, [Text.UTF8Encoding]::new($false))
+            if ([string]::IsNullOrWhiteSpace($raw)) { continue }
+            $obj = $raw | ConvertFrom-Json
+            if ($null -eq $obj -or $obj -isnot [PSCustomObject]) { continue }
+
+            $changed = $false
+            if ($null -ne $obj.PSObject.Properties['NEW_UPDATE_ENDPOINT'] -and ([string]$obj.NEW_UPDATE_ENDPOINT) -like "http://127.0.0.1:$UpdateBridgePort*") {
+                $obj.PSObject.Properties.Remove('NEW_UPDATE_ENDPOINT')
+                $changed = $true
+            }
+            $wasManaged = ($null -ne $obj.PSObject.Properties['EMYDPI_MANAGED_UPDATE']) -and [bool]$obj.EMYDPI_MANAGED_UPDATE
+            if ($wasManaged) {
+                if ($null -ne $obj.PSObject.Properties['DESKTOP_TTI_UPDATE_CHECK_DEADLINE_MS']) {
+                    $obj.PSObject.Properties.Remove('DESKTOP_TTI_UPDATE_CHECK_DEADLINE_MS')
+                }
+                $obj.PSObject.Properties.Remove('EMYDPI_MANAGED_UPDATE')
+                $changed = $true
+            }
+            if ($changed) {
+                Write-DiscordSettingsJson $path $obj
+                $restored++
+            }
+        } catch { }
+    }
+    if ($restored -gt 0) { Ok 'Discord güncelleme ayarları varsayılana döndürüldü.' }
+}
+
 function Restart-Discord {
     $folder = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Discord Inc'
     $running = @(Get-Process -Name 'Discord', 'DiscordCanary', 'DiscordPTB' -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessName } | Select-Object -Unique)
@@ -531,9 +675,34 @@ function Test-DiscordManifest {
         return $false
     }
     foreach ($line in [EmyProxy]::CompareUpdateTls()) { Info $line }
-    Info 'Güncelleme listesi isteği · Windows HTTP · sistem TLS ayarı'
     $app = if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Discord\phoenix\logs\discord-desktop.log')) { 'phoenix' } else { 'app' }
     $arch = if ([Environment]::Is64BitOperatingSystem) { 'x64' } else { 'x86' }
+    $bridgeOk = $false
+    if (Test-UpdateBridgeReady) {
+        Info "Güncelleme listesi isteği · yerel TLS 1.3 köprüsü (127.0.0.1:$UpdateBridgePort)"
+        $bReq = [Net.HttpWebRequest]::Create("${UpdateBridgeUrl}distributions/$app/manifests/latest?install_id=0&channel=stable&platform=win&arch=$arch")
+        $bReq.Proxy = $null
+        $bReq.AllowAutoRedirect = $false
+        $bReq.Timeout = 15000
+        $bReq.ReadWriteTimeout = 8000
+        $bReq.KeepAlive = $false
+        $bResp = $null
+        try {
+            $bResp = $bReq.GetResponse()
+            $bReader = [IO.StreamReader]::new($bResp.GetResponseStream())
+            try { $bManifest = $bReader.ReadToEnd() | ConvertFrom-Json }
+            finally { $bReader.Dispose() }
+            if ($bResp.StatusCode -eq 200 -and $bManifest.full.host_version -and $bManifest.full.url -like "${UpdateBridgeUrl}_dl/*") {
+                Ok "Yerel TLS 1.3 köprüsü üzerinden Discord güncelleme listesi alındı ($app, $arch)."
+                $bridgeOk = $true
+            } else {
+                Bad "Yerel TLS 1.3 köprüsü geçerli güncelleme listesi döndürmedi ($app, $arch)."
+            }
+        } catch {
+            Bad "Yerel TLS 1.3 güncelleme köprüsü isteği başarısız ($app, $arch) · $($_.Exception.Message)"
+        } finally { if ($bResp) { $bResp.Dispose() } }
+    }
+    Info 'Güncelleme listesi isteği · Windows HTTP · sistem TLS ayarı'
     $request = [Net.HttpWebRequest]::Create("https://updates.discord.com/distributions/$app/manifests/latest?install_id=0&channel=stable&platform=win&arch=$arch")
     $request.Proxy = $null
     $request.AllowAutoRedirect = $false
@@ -557,11 +726,12 @@ function Test-DiscordManifest {
             $reason = 'HTTP ' + [int]$_.Exception.Response.StatusCode
             $_.Exception.Response.Dispose()
         }
-        Bad "Discord güncelleme isteği başarısız ($app, $arch) · $reason"
+        if ($bridgeOk) { Info "Sistem HTTPS güncelleme isteği başarısız ($reason), ancak yerel TLS 1.3 köprüsü çalışıyor." }
+        else { Bad "Discord güncelleme isteği başarısız ($app, $arch) · $reason" }
     } catch {
-        Bad 'Discord güncelleme yanıtı okunamadı.'
+        if (-not $bridgeOk) { Bad 'Discord güncelleme yanıtı okunamadı.' }
     } finally { if ($response) { $response.Dispose() } }
-    return $false
+    return $bridgeOk
 }
 
 function Invoke-LineTest([string[]]$svc) {
@@ -627,6 +797,8 @@ switch ($Action) {
         }
 
         Step 'Uygulamalar'
+        if ($svc -contains 'Discord') { Set-DiscordUpdateSettings }
+        else { Restore-DiscordUpdateSettings }
         Restart-Apps $svc
         Ok 'Kurulum tamam.'
     }
@@ -646,6 +818,7 @@ switch ($Action) {
             Info 'Yönlendirmeler kaldığı için proxy korundu. Dosya ve DNS kuralı izinlerini kontrol edip kaldırmayı yeniden dene.'
             exit 2
         }
+        Restore-DiscordUpdateSettings
         Stop-Proxy
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
         Remove-ProxyService
@@ -658,11 +831,14 @@ switch ($Action) {
         Step 'Başlatma'
         if (-not (Test-Port443)) { exit 4 }
         if (-not (Start-Proxy)) { exit 7 }
-        Restart-Apps (Get-InstalledServices)
+        $installedSvc = @(Get-InstalledServices)
+        if ($installedSvc -contains 'Discord') { Set-DiscordUpdateSettings }
+        Restart-Apps $installedSvc
     }
 
     'stop' {
         Step 'Durdurma'
+        Restore-DiscordUpdateSettings
         Stop-Proxy
         Ok 'Proxy durduruldu.'
         if ((Hosts-Active) -or (Get-DnsRules).Count) { Info 'Proxy kapalıyken Discord/Roblox/Wattpad bağlanamaz. Tekrar açmak için Başlat''a bas.' }

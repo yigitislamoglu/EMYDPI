@@ -21,13 +21,15 @@ using System.Net.Security;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Authentication;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
 public static class EmyProxy
 {
-    public const string Version = "2.4.5";
+    public const string Version = "2.5.0";
+    public static int UpdateBridgePort = 44380;
 
     static readonly object LogLock = new object();
     static string LogPath, StatePath, DnsPath;
@@ -151,12 +153,14 @@ public static class EmyProxy
     // ================= çalıştırma =================
     static volatile bool Stopping;
     static volatile TcpListener RunningListener;
+    static volatile TcpListener RunningUpdateBridge;
     static volatile Socket RunningDns;
 
     public static void Stop()
     {
         Stopping = true;
         try { if (RunningListener != null) RunningListener.Stop(); } catch { }
+        try { if (RunningUpdateBridge != null) RunningUpdateBridge.Stop(); } catch { }
         try { if (RunningDns != null) RunningDns.Close(); } catch { }
     }
 
@@ -187,6 +191,8 @@ public static class EmyProxy
         {
             if (!string.IsNullOrEmpty(dnsIp) && !StartDns(dnsIp) && ready != null)
                 throw new InvalidOperationException("Yerel DNS dinleyicisi başlatılamadı.");
+            if (SupportsTls13 && UpdateBridgePort > 0 && (SelectedServices == null || Array.IndexOf(SelectedServices, "Discord") >= 0))
+                StartUpdateBridge(UpdateBridgePort);
             if (mode == "auto") ThreadPool.QueueUserWorkItem(delegate { Tune(false); });
             if (ready != null) ready();
             while (!Stopping)
@@ -207,6 +213,7 @@ public static class EmyProxy
         {
             Stop();
             RunningListener = null;
+            RunningUpdateBridge = null;
             RunningDns = null;
             NetworkChange.NetworkAddressChanged -= addressChanged;
             NetworkChange.NetworkAvailabilityChanged -= availabilityChanged;
@@ -1126,8 +1133,508 @@ public static class EmyProxy
     }
 
     // Schannel TLS 1.3 desteği Windows Server 2022 ve Windows 11 ile başlar.
-    static readonly SslProtocols ProbeProtocols = Environment.OSVersion.Version.Build >= 20348
+    static readonly bool SupportsTls13 = Environment.OSVersion.Version.Build >= 20348;
+    static readonly SslProtocols ProbeProtocols = SupportsTls13
         ? SslProtocols.Tls12 | (SslProtocols)12288 : SslProtocols.Tls12;
+
+    // Windows 10'da .NET SslStream yalnızca TLS 1.2 destekler. ISP TLS 1.2 sunucu
+    // sertifikasını engelliyorsa tarayıcı ve Discord'un kullandığı TLS 1.3'ü ham
+    // ClientHello + ServerHello/şifreli yanıt kontrolü ile test et.
+    static void BuildRawTls13Hello(string host, out byte[] hdr, out byte[] body, out int nameOff, out int nameLen)
+    {
+        byte[] hostBytes = Encoding.ASCII.GetBytes(host);
+        byte[] random = new byte[32];
+        byte[] sessionId = new byte[32];
+        byte[] pubKey = new byte[32];
+        using (RNGCryptoServiceProvider rng = new RNGCryptoServiceProvider())
+        {
+            rng.GetBytes(random);
+            rng.GetBytes(sessionId);
+            rng.GetBytes(pubKey);
+        }
+        pubKey[0] |= 1;
+        pubKey[31] &= 0x7F;
+
+        using (MemoryStream ext = new MemoryStream())
+        {
+            // 1) server_name (0x0000)
+            int sniEntryLen = 3 + hostBytes.Length;
+            int sniListLen = 2 + sniEntryLen;
+            ext.Write(new byte[] { 0x00, 0x00, (byte)(sniListLen >> 8), (byte)sniListLen,
+                                   (byte)(sniEntryLen >> 8), (byte)sniEntryLen, 0x00,
+                                   (byte)(hostBytes.Length >> 8), (byte)hostBytes.Length }, 0, 9);
+            ext.Write(hostBytes, 0, hostBytes.Length);
+            // 2) supported_groups (0x000a): x25519 (0x001d), secp256r1 (0x0017)
+            ext.Write(new byte[] { 0x00, 0x0a, 0x00, 0x06, 0x00, 0x04, 0x00, 0x1d, 0x00, 0x17 }, 0, 10);
+            // 3) signature_algorithms (0x000d)
+            ext.Write(new byte[] { 0x00, 0x0d, 0x00, 0x0e, 0x00, 0x0c,
+                                   0x04, 0x03, 0x08, 0x04, 0x04, 0x01, 0x05, 0x03, 0x08, 0x05, 0x05, 0x01 }, 0, 18);
+            // 4) supported_versions (0x002b): TLS 1.3 (0x0304)
+            ext.Write(new byte[] { 0x00, 0x2b, 0x00, 0x03, 0x02, 0x03, 0x04 }, 0, 7);
+            // 5) psk_key_exchange_modes (0x002d): psk_dhe_ke (1)
+            ext.Write(new byte[] { 0x00, 0x2d, 0x00, 0x02, 0x01, 0x01 }, 0, 6);
+            // 6) key_share (0x0033): x25519 (0x001d) + 32 bayt genel anahtar
+            ext.Write(new byte[] { 0x00, 0x33, 0x00, 0x26, 0x00, 0x24, 0x00, 0x1d, 0x00, 0x20 }, 0, 10);
+            ext.Write(pubKey, 0, 32);
+
+            byte[] extBytes = ext.ToArray();
+            using (MemoryStream hs = new MemoryStream())
+            {
+                hs.Write(new byte[] { 0x01, 0x00, 0x00, 0x00 }, 0, 4); // handshake başlığı (uzunluk aşağıda dolacak)
+                hs.Write(new byte[] { 0x03, 0x03 }, 0, 2);             // legacy_version
+                hs.Write(random, 0, 32);
+                hs.WriteByte(32);
+                hs.Write(sessionId, 0, 32);
+                hs.Write(new byte[] { 0x00, 0x06, 0x13, 0x01, 0x13, 0x02, 0x13, 0x03 }, 0, 8);
+                hs.Write(new byte[] { 0x01, 0x00 }, 0, 2);
+                hs.Write(new byte[] { (byte)(extBytes.Length >> 8), (byte)extBytes.Length }, 0, 2);
+                hs.Write(extBytes, 0, extBytes.Length);
+
+                body = hs.ToArray();
+                int hsLen = body.Length - 4;
+                body[1] = (byte)(hsLen >> 16);
+                body[2] = (byte)(hsLen >> 8);
+                body[3] = (byte)hsLen;
+                hdr = new byte[] { 0x16, 0x03, 0x01, (byte)(body.Length >> 8), (byte)body.Length };
+                ParseSni(body, out nameOff, out nameLen);
+            }
+        }
+    }
+
+    public static int ProbeRawTls13(string host, string ip, string strategy)
+    {
+        Stopwatch sw = Stopwatch.StartNew();
+        Socket s = ConnectWithTimeout(ip, ConnectTimeoutMs);
+        if (s == null) return -2;
+        try
+        {
+            s.ReceiveTimeout = s.SendTimeout = ReplyTimeoutMs + 500;
+            byte[] hdr, body;
+            int nameOff, nameLen;
+            BuildRawTls13Hello(host, out hdr, out body, out nameOff, out nameLen);
+            if (nameOff < 0) return -1;
+            SendHello(s, strategy, hdr, body, nameOff, nameLen);
+            byte[] flight = ReadFlightWithin(s, ReplyTimeoutMs + 500);
+            return flight != null && flight.Length > 0 ? (int)sw.ElapsedMilliseconds : -1;
+        }
+        catch { return -1; }
+        finally { try { s.Close(); } catch { } }
+    }
+
+    static int[] ProbeAllRawTls13(string host, string ip, string[] strategies)
+    {
+        int[] res = new int[strategies.Length];
+        Thread[] ts = new Thread[strategies.Length];
+        for (int i = 0; i < strategies.Length; i++)
+        {
+            int k = i;
+            ts[i] = new Thread(delegate () { res[k] = ProbeRawTls13(host, ip, strategies[k]); }, 256 * 1024);
+            ts[i].IsBackground = true;
+            ts[i].Start();
+        }
+        foreach (Thread t in ts) t.Join();
+        return res;
+    }
+
+    static int PickBestRawTls13(int[] ms, string host, string ip)
+    {
+        List<int> ok = new List<int>();
+        for (int i = 0; i < ms.Length; i++) if (ms[i] >= 0) ok.Add(i);
+        ok.Sort(delegate (int x, int y) {
+            int comparison = StrategyScore(x, ms[x]).CompareTo(StrategyScore(y, ms[y]));
+            return comparison != 0 ? comparison : x.CompareTo(y);
+        });
+        foreach (int i in ok) if (ProbeRawTls13(host, ip, Strategies[i]) >= 0) return i;
+        return -1;
+    }
+
+    // ================= yerel TLS 1.3 Discord güncelleme köprüsü =================
+    // Discord masaüstü güncelleyicisi (updater.node / schannel-0.1.19) Windows 11'de bile
+    // TLS 1.2 gönderir; sunucu sertifikasını okuyan DPI'lar bunu keser. Bu köprü yalnızca
+    // 127.0.0.1 üzerinden gelen Discord güncelleme isteklerini gerçek sertifika doğrulamalı
+    // TLS 1.3 + çalışan DPI yöntemi ile iletir (MITM / kök sertifika gerekmez).
+    static readonly string[] AllowedDlHosts = {
+        "dl2.discordapp.net", "stable.dl2.discordapp.net",
+        "canary.dl2.discordapp.net", "ptb.dl2.discordapp.net", "dl.discordapp.net"
+    };
+
+    public static bool ParseUpdateBridgeRoute(string rawTarget, out string upstreamHost, out string upstreamPath, out bool rewriteManifest)
+    {
+        upstreamHost = null; upstreamPath = null; rewriteManifest = false;
+        if (string.IsNullOrEmpty(rawTarget) || !rawTarget.StartsWith("/") || rawTarget.Length > 2048) return false;
+        for (int i = 0; i < rawTarget.Length; i++)
+        {
+            char c = rawTarget[i];
+            if (c <= 0x20 || c >= 0x7F || c == '\\') return false;
+        }
+        if (rawTarget.Contains("..")) return false;
+        if (rawTarget.StartsWith("/distributions/"))
+        {
+            upstreamHost = "updates.discord.com";
+            upstreamPath = rawTarget;
+            rewriteManifest = true;
+            return true;
+        }
+        if (rawTarget.StartsWith("/_dl/"))
+        {
+            int slash = rawTarget.IndexOf('/', 5);
+            if (slash <= 5) return false;
+            string host = rawTarget.Substring(5, slash - 5).ToLowerInvariant();
+            if (Array.IndexOf(AllowedDlHosts, host) < 0) return false;
+            upstreamHost = host;
+            upstreamPath = rawTarget.Substring(slash);
+            return true;
+        }
+        return false;
+    }
+
+    public static string RewriteManifestUrls(string body, int listenPort)
+    {
+        if (string.IsNullOrEmpty(body) || listenPort <= 0) return body;
+        string result = body;
+        foreach (string dlHost in AllowedDlHosts)
+        {
+            string from = "https://" + dlHost + "/";
+            string to = "http://127.0.0.1:" + listenPort + "/_dl/" + dlHost + "/";
+            result = result.Replace(from, to);
+        }
+        return result;
+    }
+
+    static bool StartUpdateBridge(int port)
+    {
+        TcpListener bridge = null;
+        try
+        {
+            bridge = new TcpListener(IPAddress.Loopback, port);
+            bridge.Start(64);
+            RunningUpdateBridge = bridge;
+            int actualPort = ((IPEndPoint)bridge.LocalEndpoint).Port;
+            Thread t = new Thread(delegate ()
+            {
+                while (!Stopping)
+                {
+                    TcpClient c;
+                    try { c = bridge.AcceptTcpClient(); }
+                    catch
+                    {
+                        if (Stopping) break;
+                        Thread.Sleep(100);
+                        continue;
+                    }
+                    ThreadPool.QueueUserWorkItem(delegate { HandleUpdateBridgeClient(c, actualPort); });
+                }
+            });
+            t.IsBackground = true;
+            t.Start();
+            Log("[+] Discord TLS 1.3 güncelleme köprüsü hazır (127.0.0.1:" + actualPort + ").");
+            return true;
+        }
+        catch (Exception e)
+        {
+            try { if (bridge != null) bridge.Stop(); } catch { }
+            LogOnce("bridge-listen", 60, "[!] Discord TLS 1.3 güncelleme köprüsü (127.0.0.1:" + port + ") açılamadı: " + e.Message);
+            return false;
+        }
+    }
+
+    static string ReadHttpLine(Stream s, int maxLen)
+    {
+        List<byte> buf = new List<byte>(128);
+        while (buf.Count < maxLen)
+        {
+            int b = s.ReadByte();
+            if (b < 0) return buf.Count == 0 ? null : Encoding.ASCII.GetString(buf.ToArray());
+            if (b == '\n')
+            {
+                int len = buf.Count;
+                if (len > 0 && buf[len - 1] == '\r') len--;
+                return Encoding.ASCII.GetString(buf.ToArray(), 0, len);
+            }
+            buf.Add((byte)b);
+        }
+        throw new IOException("HTTP başlık satırı çok uzun");
+    }
+
+    static void WriteSimpleHttpError(Stream cs, string status, string message)
+    {
+        try
+        {
+            byte[] body = Encoding.UTF8.GetBytes(message);
+            byte[] resp = Encoding.ASCII.GetBytes(
+                "HTTP/1.1 " + status + "\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " +
+                body.Length + "\r\nConnection: close\r\n\r\n");
+            cs.Write(resp, 0, resp.Length);
+            cs.Write(body, 0, body.Length);
+        }
+        catch { }
+    }
+
+    static SslStream ConnectUpdateBridgeTls13(string host, out Socket sock, out string usedMethod)
+    {
+        sock = null; usedMethod = null;
+        string[] ips = Resolve(host);
+        if (ips == null || ips.Length == 0) return null;
+        List<int> order = BuildOrder(host);
+        for (int i = 0; i < Strategies.Length; i++)
+            if (!order.Contains(i) && !IsDeadForHost(host, i)) order.Add(i);
+        if (!order.Contains(NativeUpdate)) order.Add(NativeUpdate);
+        int startIdx = UpdateStartIndex(host, ips);
+        List<int[]> plan = UpdateAttempts(order, ips.Length, startIdx);
+        Stopwatch sw = Stopwatch.StartNew();
+        for (int p = 0; p < plan.Count && sw.ElapsedMilliseconds < 15000; p++)
+        {
+            int method = plan[p][0];
+            string ip = ips[plan[p][1]];
+            string name = MethodName(method);
+            Socket candidate = ConnectWithTimeout(ip, 2500);
+            if (candidate == null) continue;
+            try
+            {
+                candidate.ReceiveTimeout = 10000;
+                candidate.SendTimeout = 10000;
+                HelloStream hs = new HelloStream(candidate, name);
+                SslStream ssl = new SslStream(hs);
+                ssl.AuthenticateAsClient(host, null, (SslProtocols)12288, false);
+                candidate.ReceiveTimeout = 30000;
+                candidate.SendTimeout = 30000;
+                sock = candidate;
+                usedMethod = name;
+                if (Mode == "auto" && method >= 0)
+                {
+                    lock (HostLearned)
+                    {
+                        HostLearned[host] = method;
+                        UpdateAddress[host] = ip;
+                    }
+                }
+                return ssl;
+            }
+            catch
+            {
+                try { candidate.Close(); } catch { }
+            }
+        }
+        return null;
+    }
+
+    static byte[] ReadChunkedBody(Stream s, int maxBytes)
+    {
+        using (MemoryStream ms = new MemoryStream())
+        {
+            while (true)
+            {
+                string line = ReadHttpLine(s, 256);
+                if (line == null) break;
+                int semi = line.IndexOf(';');
+                if (semi >= 0) line = line.Substring(0, semi);
+                int chunkLen = Convert.ToInt32(line.Trim(), 16);
+                if (chunkLen == 0)
+                {
+                    while (true)
+                    {
+                        string trailer = ReadHttpLine(s, 2048);
+                        if (string.IsNullOrEmpty(trailer)) break;
+                    }
+                    break;
+                }
+                if (chunkLen < 0 || ms.Length + chunkLen > maxBytes) throw new IOException("Güncelleme yanıtı çok büyük");
+                byte[] chunk = new byte[chunkLen];
+                if (!ReadExact(s, chunk, 0, chunkLen)) throw new IOException("Eksik güncelleme parçası");
+                ms.Write(chunk, 0, chunkLen);
+                ReadHttpLine(s, 16); // chunk sonu CRLF
+            }
+            return ms.ToArray();
+        }
+    }
+
+    static byte[] ReadBoundedBody(Stream s, long contentLength, int maxBytes)
+    {
+        using (MemoryStream ms = new MemoryStream())
+        {
+            byte[] buf = new byte[16384];
+            long remaining = contentLength;
+            while (true)
+            {
+                int want = remaining >= 0 ? (int)Math.Min(buf.Length, remaining) : buf.Length;
+                if (want == 0) break;
+                int n = s.Read(buf, 0, want);
+                if (n <= 0) break;
+                if (ms.Length + n > maxBytes) throw new IOException("Güncelleme yanıtı çok büyük");
+                ms.Write(buf, 0, n);
+                if (remaining >= 0) remaining -= n;
+            }
+            return ms.ToArray();
+        }
+    }
+
+    static void HandleUpdateBridgeClient(TcpClient client, int listenPort)
+    {
+        Socket upSock = null;
+        SslStream ssl = null;
+        try
+        {
+            client.NoDelay = true;
+            client.ReceiveTimeout = 15000;
+            client.SendTimeout = 30000;
+            NetworkStream cs = client.GetStream();
+            string reqLine = ReadHttpLine(cs, 4096);
+            if (string.IsNullOrEmpty(reqLine)) return;
+            string[] parts = reqLine.Split(' ');
+            if (parts.Length < 3) { WriteSimpleHttpError(cs, "400 Bad Request", "Invalid request"); return; }
+            string method = parts[0].ToUpperInvariant();
+            string rawTarget = parts[1];
+            Dictionary<string, string> fwdHeaders = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int h = 0; h < 64; h++)
+            {
+                string line = ReadHttpLine(cs, 4096);
+                if (string.IsNullOrEmpty(line)) break;
+                int colon = line.IndexOf(':');
+                if (colon <= 0) continue;
+                string k = line.Substring(0, colon).Trim();
+                string v = line.Substring(colon + 1).Trim();
+                if (k.Equals("User-Agent", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("Accept", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("Range", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("If-None-Match", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("If-Modified-Since", StringComparison.OrdinalIgnoreCase))
+                {
+                    fwdHeaders[k] = v;
+                }
+            }
+            if (method != "GET" && method != "HEAD")
+            {
+                WriteSimpleHttpError(cs, "405 Method Not Allowed", "Method not allowed");
+                return;
+            }
+            string upstreamHost, upstreamPath;
+            bool rewriteManifest;
+            if (!ParseUpdateBridgeRoute(rawTarget, out upstreamHost, out upstreamPath, out rewriteManifest))
+            {
+                WriteSimpleHttpError(cs, "403 Forbidden", "Forbidden path");
+                return;
+            }
+
+            Stopwatch sw = Stopwatch.StartNew();
+            string usedMethod;
+            ssl = ConnectUpdateBridgeTls13(upstreamHost, out upSock, out usedMethod);
+            if (ssl == null)
+            {
+                LogOnce("bridge-fail" + upstreamHost, 30, "[!] Discord TLS 1.3 güncelleme köprüsü bağlanamadı: " + upstreamHost);
+                WriteSimpleHttpError(cs, "502 Bad Gateway", "Upstream TLS 1.3 connection failed");
+                return;
+            }
+
+            StringBuilder req = new StringBuilder();
+            req.Append(method).Append(' ').Append(upstreamPath).Append(" HTTP/1.1\r\n");
+            req.Append("Host: ").Append(upstreamHost).Append("\r\n");
+            if (!fwdHeaders.ContainsKey("User-Agent")) req.Append("User-Agent: Discord-Updater/1\r\n");
+            foreach (KeyValuePair<string, string> kv in fwdHeaders)
+                req.Append(kv.Key).Append(": ").Append(kv.Value).Append("\r\n");
+            req.Append("Accept-Encoding: identity\r\n");
+            req.Append("Connection: close\r\n\r\n");
+            byte[] reqBytes = Encoding.ASCII.GetBytes(req.ToString());
+            ssl.Write(reqBytes, 0, reqBytes.Length);
+            ssl.Flush();
+
+            string statusLine = ReadHttpLine(ssl, 4096);
+            if (string.IsNullOrEmpty(statusLine))
+            {
+                WriteSimpleHttpError(cs, "502 Bad Gateway", "Empty upstream response");
+                return;
+            }
+            string[] stParts = statusLine.Split(' ');
+            int statusCode = 0;
+            if (stParts.Length >= 2) int.TryParse(stParts[1], out statusCode);
+
+            List<KeyValuePair<string, string>> respHeaders = new List<KeyValuePair<string, string>>();
+            long contentLength = -1;
+            bool isChunked = false;
+            string contentType = "application/octet-stream";
+            for (int h = 0; h < 128; h++)
+            {
+                string line = ReadHttpLine(ssl, 8192);
+                if (string.IsNullOrEmpty(line)) break;
+                int colon = line.IndexOf(':');
+                if (colon <= 0) continue;
+                string k = line.Substring(0, colon).Trim();
+                string v = line.Substring(colon + 1).Trim();
+                if (k.Equals("Content-Length", StringComparison.OrdinalIgnoreCase)) long.TryParse(v, out contentLength);
+                else if (k.Equals("Transfer-Encoding", StringComparison.OrdinalIgnoreCase) && v.IndexOf("chunked", StringComparison.OrdinalIgnoreCase) >= 0) isChunked = true;
+                else if (k.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)) contentType = v;
+                else if (k.Equals("Location", StringComparison.OrdinalIgnoreCase)) v = RewriteManifestUrls(v, listenPort);
+
+                if (k.Equals("Content-Type", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("Content-Range", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("Accept-Ranges", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("ETag", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("Last-Modified", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("Cache-Control", StringComparison.OrdinalIgnoreCase) ||
+                    k.Equals("Location", StringComparison.OrdinalIgnoreCase))
+                {
+                    respHeaders.Add(new KeyValuePair<string, string>(k, v));
+                }
+            }
+
+            LogOnce("bridge-ok" + upstreamHost + usedMethod, 15,
+                "[+] Discord güncelleme köprüsü (TLS 1.3): " + upstreamHost + " · " + usedMethod + " · " + sw.ElapsedMilliseconds + " ms");
+
+            bool noBody = method == "HEAD" || statusCode == 204 || statusCode == 304 || (statusCode >= 100 && statusCode < 200);
+            if (!noBody && rewriteManifest && statusCode == 200)
+            {
+                byte[] rawBody = isChunked ? ReadChunkedBody(ssl, 4 * 1024 * 1024) : ReadBoundedBody(ssl, contentLength, 4 * 1024 * 1024);
+                string text = Encoding.UTF8.GetString(rawBody);
+                string rewritten = RewriteManifestUrls(text, listenPort);
+                byte[] outBody = Encoding.UTF8.GetBytes(rewritten);
+                StringBuilder outHdr = new StringBuilder();
+                outHdr.Append(statusLine).Append("\r\n");
+                foreach (KeyValuePair<string, string> kv in respHeaders)
+                    outHdr.Append(kv.Key).Append(": ").Append(kv.Value).Append("\r\n");
+                outHdr.Append("Content-Length: ").Append(outBody.Length).Append("\r\n");
+                outHdr.Append("Connection: close\r\n\r\n");
+                byte[] hdrBytes = Encoding.ASCII.GetBytes(outHdr.ToString());
+                cs.Write(hdrBytes, 0, hdrBytes.Length);
+                cs.Write(outBody, 0, outBody.Length);
+                cs.Flush();
+                return;
+            }
+
+            StringBuilder passHdr = new StringBuilder();
+            passHdr.Append(statusLine).Append("\r\n");
+            foreach (KeyValuePair<string, string> kv in respHeaders)
+                passHdr.Append(kv.Key).Append(": ").Append(kv.Value).Append("\r\n");
+            if (isChunked && !noBody) passHdr.Append("Transfer-Encoding: chunked\r\n");
+            else if (contentLength >= 0) passHdr.Append("Content-Length: ").Append(contentLength).Append("\r\n");
+            passHdr.Append("Connection: close\r\n\r\n");
+            byte[] passHdrBytes = Encoding.ASCII.GetBytes(passHdr.ToString());
+            cs.Write(passHdrBytes, 0, passHdrBytes.Length);
+            if (!noBody)
+            {
+                byte[] buf = new byte[32 * 1024];
+                long left = isChunked ? -1 : contentLength;
+                while (true)
+                {
+                    int want = left >= 0 ? (int)Math.Min(buf.Length, left) : buf.Length;
+                    if (want == 0) break;
+                    int n = ssl.Read(buf, 0, want);
+                    if (n <= 0) break;
+                    cs.Write(buf, 0, n);
+                    if (left >= 0) left -= n;
+                }
+            }
+            cs.Flush();
+        }
+        catch (Exception e)
+        {
+            LogOnce("bridge-err", 30, "[!] Discord TLS 1.3 güncelleme köprüsü hatası: " + e.Message);
+        }
+        finally
+        {
+            try { if (ssl != null) ssl.Dispose(); } catch { }
+            try { if (upSock != null) upSock.Close(); } catch { }
+            try { client.Close(); } catch { }
+        }
+    }
 
     static int[] ProbeAll(string host, string ip, string[] strategies)
     {
@@ -1266,13 +1773,26 @@ public static class EmyProxy
                 ms = ProbeAll(host, ips[1], Strategies);
                 best = PickBest(ms, host, ips[1]);
             }
+            bool rawTls13 = false;
+            if (best < 0 && previousMs < 0 && !SupportsTls13)
+            {
+                Log("[i] Windows 10 test istemcisi TLS 1.2 ile geçemedi; tarayıcı/Discord TLS 1.3 testi yapılıyor...");
+                ms = ProbeAllRawTls13(host, ip, Strategies);
+                best = PickBestRawTls13(ms, host, ip);
+                if (best < 0 && ips.Length > 1)
+                {
+                    ms = ProbeAllRawTls13(host, ips[1], Strategies);
+                    best = PickBestRawTls13(ms, host, ips[1]);
+                }
+                rawTls13 = best >= 0;
+            }
             lastTune = DateTime.Now;
             if (previousMs >= 0 && (best < 0 || !PreferMeasured(best, ms[best], previousMethod, previousMs)))
             {
                 Log("[+] Bağlantı hazır · yöntem: " + Strategies[previousMethod] + " · " + previousMs + " ms");
                 return;
             }
-            if (best >= 0) { SaveLearned(best); Log("[+] Bağlantı hazır · yöntem: " + Strategies[best] + " · " + ms[best] + " ms"); }
+            if (best >= 0) { SaveLearned(best); Log("[+] Bağlantı hazır" + (rawTls13 ? " (TLS 1.3)" : "") + " · yöntem: " + Strategies[best] + " · " + ms[best] + " ms"); }
             else LogOnce("tunefail", 60, "[!] Hiçbir yöntem bu hatta geçemedi. Arayüzden \"Bağlantıyı test et\" ile rapor alıp bize gönder.");
         }
     }
@@ -1667,6 +2187,13 @@ public static class EmyProxy
             rows.Add(label + " HEAD · doğrudan test (" + Strategies[Learned] + ", adres 1): " + ResultText(direct)
                 + " · yerel proxy: " + ResultText(local));
         }
+        if (!SupportsTls13)
+        {
+            int direct13 = ProbeRawTls13(host, ips[0], Strategies[Learned]);
+            int local13 = ProbeRawTls13(host, "127.0.0.1", "plain");
+            rows.Add("TLS 1.3 el sıkışma (ham test) · doğrudan test (" + Strategies[Learned] + ", adres 1): "
+                + ResultText(direct13) + " · yerel proxy: " + ResultText(local13));
+        }
         return rows.ToArray();
     }
 
@@ -1686,12 +2213,23 @@ public static class EmyProxy
         Out("# Yöntemler");
         int[] ms = null;
         int best = -1;
+        bool useRawTls13 = false;
         for (int a = 0; a < Math.Min(5, ips.Length); a++)
         {
             if (a > 0) Out("[i] Sonraki DNS adresinde yöntemler deneniyor (" + (a + 1) + "/" + ips.Length + ").");
             ms = ProbeAll(host, ips[a], Strategies);
             best = PickBest(ms, host, ips[a]);
             if (best >= 0) break;
+        }
+        if (best < 0 && !SupportsTls13)
+        {
+            Out("[i] Windows 10 test istemcisi yalnızca TLS 1.2 destekliyor ve TLS 1.2 bu hatta geçemedi. Tarayıcı/Discord'un kullandığı TLS 1.3 ile yöntemler deneniyor.");
+            for (int a = 0; a < Math.Min(3, ips.Length); a++)
+            {
+                ms = ProbeAllRawTls13(host, ips[a], Strategies);
+                best = PickBestRawTls13(ms, host, ips[a]);
+                if (best >= 0) { useRawTls13 = true; break; }
+            }
         }
         for (int i = 0; i < Strategies.Length; i++) Out((ms[i] >= 0 ? "[+] " : "[i] ") + Strategies[i] + ": " + ResultText(ms[i]));
         if (best < 0)
@@ -1701,21 +2239,24 @@ public static class EmyProxy
             return 6;
         }
 
-        Out("# HTTPS erişim testleri (" + Strategies[best] + " ile)");
+        Out(useRawTls13
+            ? "# TLS 1.3 erişim testleri (" + Strategies[best] + " ile)"
+            : "# HTTPS erişim testleri (" + Strategies[best] + " ile)");
         int bad = 0;
         foreach (string h in hosts)
         {
             string[] hi = Resolve(h);
             if (hi != null && hi.Length == 0) hi = null;
             string used = Strategies[best];
-            int r = hi == null ? -2 : Probe(h, hi[0], used);
-            if (r < 0 && hi != null && hi.Length > 1) r = Probe(h, hi[hi.Length - 1], used);
+            int r = hi == null ? -2 : (useRawTls13 ? ProbeRawTls13(h, hi[0], used) : Probe(h, hi[0], used));
+            if (r < 0 && hi != null && hi.Length > 1)
+                r = useRawTls13 ? ProbeRawTls13(h, hi[hi.Length - 1], used) : Probe(h, hi[hi.Length - 1], used);
             string note = "";
             if (r < 0 && hi != null && used.Contains("oob"))
             {
                 foreach (string fb in new string[] { "splitsni", "split2", "tlsrec", "tlsrecmid", "tlsrec2", "splitdis", "disordertls", "disordersni", "disorder", "recfrag", "multi", "frag", "plain" })
                 {
-                    int rf = Probe(h, hi[0], fb);
+                    int rf = useRawTls13 ? ProbeRawTls13(h, hi[0], fb) : Probe(h, hi[0], fb);
                     if (rf >= 0) { r = rf; note = " (" + fb + ")"; break; }
                 }
             }
@@ -1725,7 +2266,7 @@ public static class EmyProxy
         if (bad == 0)
         {
             if (preferred < 0) preferred = best;
-            Out("[+] " + ServiceOf(host) + " HTTPS testleri geçti. Yöntem: " + Strategies[best]);
+            Out("[+] " + ServiceOf(host) + (useRawTls13 ? " TLS 1.3" : " HTTPS") + " testleri geçti. Yöntem: " + Strategies[best]);
         }
         else Out("[!] " + ServiceOf(host) + " · " + bad + " adrese bağlanılamadı.");
         return bad == 0 ? 0 : 6;
