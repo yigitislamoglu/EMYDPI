@@ -58,6 +58,32 @@ Turkcell Superbox kullanıyorsan sağlayıcı alanında **Turkcell Superbox (4.5
 
 Otomatik mod bağlantı kurulum sürelerini ölçer. Oyun içi ping, ağ ve oyun sunucusuna da bağlıdır. HTTPS testinin geçmesi Discord’un açıldığını garanti etmez. Vodafone ve Linyit üzerinde son sürümün gerçek istemci sonuçlarını bekliyoruz. [Sorun bildirirken](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose) sürüm, işletim sistemi, sağlayıcı ve takıldığın adımı belirt. Raporu paylaşmadan önce incele. Ham günlük, hesap bilgisi veya modem etiketi paylaşma.
 
+## Ek site ekleme
+
+Hazır servislerin dışında bir alan adını da aynı yoldan geçirebilirsin. Liste EMYDPI klasöründeki `emydpi-sites.txt` dosyasında tutulur (satır başına bir alan adı) ve yalnızca senin eklediğin adları içerir.
+
+| Platform | Ekle | Sil | Listele |
+| --- | --- | --- | --- |
+| Windows | Arayüzde **Ek siteler** sayfası → alan adını yaz → **Ekle** → **Uygula** (konsolda **[S] Ek siteler**) | aynı sayfada **Sil** | aynı sayfa |
+| Linux | `sudo ./emydpi.sh sites add ornek.com` | `sudo ./emydpi.sh sites remove ornek.com` | `./emydpi.sh sites` |
+| macOS | `~/Library/Application Support/EMYDPI/emydpi-sites.txt` dosyasını düzenle, bağlantıyı durdurup yeniden başlat | | |
+
+Bir siteyi silmeden kapatmak için pasif yap: Windows’ta **Ek siteler** sayfasındaki aç/kapa anahtarı, Linux’ta `sudo ./emydpi.sh sites disable ornek.com` (geri açmak için `enable`). Pasif site dosyada `# ornek.com` satırı olarak kalır ve yönlendirilmez.
+
+- Windows’ta alt alan adları (`cdn.ornek.com`) DNS kuralıyla kendiliğinden dahil olur. Linux ve macOS’ta `hosts` joker desteklemediği için yalnızca `ornek.com` ve `www.ornek.com` yönlendirilir; diğer alt alan adlarını ayrı satır olarak ekle.
+- Yöntem yalnızca alan adına bakan engellerde işe yarar. IP adresinden engellenen siteler açılmaz.
+- Ek siteler, seçili servisler için öğrenilen bağlantı yöntemini değiştirmez.
+
+## Bildirim alanı simgesi (Windows, isteğe bağlı)
+
+Durumu görev çubuğunun sağ alt köşesinden izlemek için EMYDPI klasöründe şunu bir kez çalıştır:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi-tray-setup.ps1
+```
+
+Simge çalışırken yeşil, proxy durduğunda kırmızı olur ve oturum açılışında kendiliğinden başlar. Sağ tık menüsünden proxy’yi başlatıp durdurabilir, bağlantıyı test edebilir, ek siteleri düzenleyebilir ve günlüğü açabilirsin. Başlat ve durdur yönetici izni istemez; site listesini uygulamak ister. Kaldırmak için aynı komuta `-Remove` ekle.
+
 ## Bağlantı ve gizlilik
 
 - Windows motoru yerel olarak `127.0.0.1:443` üzerinde çalışır. Otomatik mod 19 genel yöntem arasından seçim yapar ve Discord güncelleme adresleri için ek bağlantı seçenekleri kullanır.

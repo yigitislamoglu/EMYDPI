@@ -54,6 +54,8 @@ def listener(services):
 def authorize(action, services, endpoint=None):
     # The shell receives literal script text and validated arguments, never a user-writable script path.
     names = [host for service in services for host in core.SERVICE_DOMAINS[service]]
+    if action == "start":
+        names += [n for n in core.custom_host_names(core.load_custom_sites()) if n not in names]
     if any(not re.fullmatch(r"[a-z0-9.-]+", host) for host in names):
         raise ValueError("Geçersiz alan adı")
     script = (HERE / "hosts.sh").read_text()
@@ -69,6 +71,9 @@ def authorize(action, services, endpoint=None):
 
 def serve(services, mode, parent):
     allowed = [zone for service in services for zone in core.SERVICE_ZONES[service]]
+    # User-defined sites: ~/Library/Application Support/EMYDPI/emydpi-sites.txt
+    core.CUSTOM_SITES[:] = core.load_custom_sites()
+    allowed += core.CUSTOM_SITES
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())

@@ -113,8 +113,40 @@ public static class EmyProxy
         Log(msg);
     }
 
+    // User-defined sites (emydpi-sites.txt, one domain per line). Read when the proxy starts.
+    static string[] CustomSuffixes = new string[0];
+
+    static void LoadCustomSites(string dir)
+    {
+        List<string> list = new List<string>();
+        try
+        {
+            string path = Path.Combine(dir, "emydpi-sites.txt");
+            if (File.Exists(path))
+            {
+                foreach (string raw in File.ReadAllLines(path))
+                {
+                    string d = raw.Trim().ToLowerInvariant();
+                    if (d.Length == 0 || d.StartsWith("#")) continue;
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(d, "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,24}$")) continue;
+                    if (!list.Contains(d)) list.Add(d);
+                }
+            }
+        }
+        catch { }
+        CustomSuffixes = list.ToArray();
+    }
+
+    static bool IsCustom(string host)
+    {
+        foreach (string s in CustomSuffixes)
+            if (host == s || host.EndsWith("." + s)) return true;
+        return false;
+    }
+
     static string ServiceOf(string host)
     {
+        if (IsCustom(host)) return "Site";
         if (host == "wattpad.com" || host.EndsWith(".wattpad.com")) return "Wattpad";
         return host.EndsWith("blox.com") ? "Roblox" : "Discord";
     }
@@ -135,6 +167,7 @@ public static class EmyProxy
         string dir = Path.GetDirectoryName(logPath);
         StatePath = Path.Combine(dir, "emydpi-strategy.txt");
         DnsPath = Path.Combine(dir, "emydpi-dns.txt");
+        LoadCustomSites(dir);
         // .NET Framework 4.7+ SystemDefault. DNS ve tanı istekleri için işletim sistemi seçer.
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)0;
         ServicePointManager.DefaultConnectionLimit = 32;
@@ -245,6 +278,8 @@ public static class EmyProxy
 
     static bool IsAllowed(string host)
     {
+        // User-defined sites do not depend on the service selection
+        if (IsCustom(host)) return true;
         foreach (string s in AllowedSuffixes)
             if (host == s || host.EndsWith("." + s))
                 return SelectedServices == null || Array.IndexOf(SelectedServices, ServiceOf(host)) >= 0;
@@ -1401,6 +1436,8 @@ public static class EmyProxy
                 LogOnce("hello" + host + recLen, 15, "[i] " + host + " · TLS ClientHello " + recLen + " bayt · DNS adres sayısı " + ips.Length);
             List<int> order = BuildOrder(host);
             bool updateHost = Mode == "auto" && IsUpdateHost(host);
+            // User-defined sites never change the method learned for the selected services
+            bool custom = IsCustom(host);
             byte[] first = null; int firstLen = 0;
             int used = -1, ipIdx = updateHost ? UpdateStartIndex(host, ips) : 0, noConnect = 0;
             int attempts = 0;
@@ -1452,7 +1489,7 @@ public static class EmyProxy
                     if (Mode != "auto") break;
                     if (!tuned)
                     {
-                        tuned = true; Tune(true);
+                        tuned = true; if (!custom) Tune(true);
                         if (!order.Contains(Learned) && !IsDeadForHost(host, Learned)) { order.Add(Learned); continue; }
                     }
                     int nextIdx = -1;
@@ -1502,7 +1539,7 @@ public static class EmyProxy
                     HostLearned[host] = used;
                     switchGlobal = false;
                     if (updateHost) UpdateAddress[host] = ips[ipIdx % ips.Length];
-                    else
+                    else if (!custom)
                     {
                         FailStreak[used] = 0;
                         foreach (int b in blocked) FailStreak[b]++;

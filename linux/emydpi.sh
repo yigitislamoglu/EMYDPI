@@ -36,7 +36,8 @@ if [ -z "$ACT" ]; then
   esac
 fi
 
-if [[ "$ACT" =~ ^(install|uninstall|start|stop)$ ]] && [ "$(id -u)" -ne 0 ]; then
+# "sites" needs root only when it changes the list (add / remove / enable / disable)
+if { [[ "$ACT" =~ ^(install|uninstall|start|stop)$ ]] || { [ "$ACT" = "sites" ] && [ "$#" -gt 1 ]; }; } && [ "$(id -u)" -ne 0 ]; then
   exec sudo python3 "$PY" "$ACT" "${@:2}"
 fi
 

@@ -48,6 +48,7 @@ echo   [6] Log goster
 echo   [7] Yontem sec      (gelismis, normalde gerekmez)
 echo   [8] Servis sec      (Discord / Roblox / Wattpad)
 echo   [9] Cloudflare DNS  (1.1.1.1 ac / sifirla)
+echo   [S] Ek siteler      (ekle / sil / listele)
 echo   [0] Cikis
 echo.
 set "secim="
@@ -62,7 +63,33 @@ if "%secim%"=="6" ( %PS% -Action log       & pause & goto menu )
 if "%secim%"=="7" goto yontem
 if "%secim%"=="8" goto servis
 if "%secim%"=="9" goto cfdns
+if /i "%secim%"=="s" goto siteler
 if "%secim%"=="0" exit /b
+goto menu
+
+:siteler
+echo.
+echo   Ek siteler (hazir servislerin disinda yonlendirilen alan adlari):
+%PS% -Action sites
+echo.
+echo   [1] Site ekle
+echo   [2] Site sil
+echo   [3] Pasif yap      (listede kalir, yonlendirilmez)
+echo   [4] Etkinlestir
+echo   [0] Geri
+echo.
+set "st="
+set "site="
+set /p "st=Seciminiz: "
+if "%st%"=="1" set /p "site=Alan adi (or. ornek.com): "
+if "%st%"=="2" set /p "site=Silinecek alan adi: "
+if "%st%"=="3" set /p "site=Pasif yapilacak alan adi: "
+if "%st%"=="4" set /p "site=Etkinlestirilecek alan adi: "
+if not defined site goto menu
+if "%st%"=="1" ( %PS% -Action sites -AddSite "%site%" & pause )
+if "%st%"=="2" ( %PS% -Action sites -RemoveSite "%site%" & pause )
+if "%st%"=="3" ( %PS% -Action sites -DisableSite "%site%" & pause )
+if "%st%"=="4" ( %PS% -Action sites -EnableSite "%site%" & pause )
 goto menu
 
 :servis

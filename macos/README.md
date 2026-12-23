@@ -27,3 +27,7 @@ Durdurduktan sonra birkaç saniye bekle. Beklenmedik kapanma veya elektrik kesin
 ## Kaynaktan derleme
 
 Xcode komut satırı araçları, sistem Ruby’si, OpenSSL ve Python 3.13 gerekir. Depo kökünde sanal ortamda `python3 -m pip install pyinstaller==6.16.0 certifi` çalıştır. İlgili mimaride `bash macos/build.sh` ile paket oluşturulur. Uygulamayı yönetici olarak çalıştırma.
+
+## Ek site ekleme
+
+`~/Library/Application Support/EMYDPI/emydpi-sites.txt` dosyasına satır başına bir alan adı yaz (ör. `ornek.com`), ardından bağlantıyı durdurup yeniden başlat. `ornek.com` ve `www.ornek.com` yönlendirilir; diğer alt alan adlarını ayrı satır olarak ekle. Dosyadaki geçersiz satırlar yok sayılır.

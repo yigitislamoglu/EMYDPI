@@ -6,7 +6,7 @@
 # 4) proxy     : 127.0.0.1:443'te dinler, ClientHello'yu operatörün okuyamayacağı şekilde gönderir
 
 param(
-    [ValidateSet('install', 'uninstall', 'start', 'stop', 'status', 'statusjson', 'test', 'log', 'cfdns', 'resetdns')]
+    [ValidateSet('install', 'uninstall', 'start', 'stop', 'status', 'statusjson', 'test', 'log', 'cfdns', 'resetdns', 'sites')]
     [string]$Action = 'status',
     # auto: hattına uyan yöntemi kendisi bulur. Diğerleri tek yöntemi zorlar.
     [ValidateSet('auto', 'splitsni', 'split2', 'tlsrec', 'tlsrecmid', 'tlsrec2', 'oob2', 'oob', 'oobmid', 'oobdis', 'disoob', 'disoobsni', 'splitdis', 'oobtls', 'disordersni', 'disordertls', 'disorder', 'recfrag', 'multi', 'frag')]
@@ -18,7 +18,18 @@ param(
     # Çakışan programları sormadan durdur (arayüz onay aldıktan sonra kullanır)
     [switch]$StopConflicts,
     # Önceki sürümlerle komut satırı uyumluluğu. Kurulum zaten sistem DNS ayarını korur.
-    [switch]$SkipSystemDns
+    [switch]$SkipSystemDns,
+    # Do not close and reopen the apps after install (used when only the site list changed)
+    [switch]$NoRestartApps,
+    # -Action sites: domain to add to / remove from the list. With neither, the list is printed.
+    [string]$AddSite = '',
+    [string]$RemoveSite = '',
+    # A disabled site stays in the list as a commented-out line and is not redirected.
+    [string]$DisableSite = '',
+    [string]$EnableSite = '',
+    # -Action sites: replace the whole list from a file (one domain per line, "# domain" = disabled)
+    # and refresh once. Used by the GUI to apply several changes together.
+    [string]$SitesFrom = ''
 )
 
 # Çıkış kodları: 0 tamam, 1 beklenmeyen hata, 2 hosts engellendi, 3 desteklenmeyen Windows, 4 port dolu,
@@ -34,6 +45,8 @@ $StateFile  = Join-Path $Dir 'emydpi-strategy.txt'
 $DnsCache   = Join-Path $Dir 'emydpi-dns.txt'
 $DnsBackup  = Join-Path $Dir 'emydpi-sysdns.json'
 $ReportFile = Join-Path $Dir 'emydpi-rapor.txt'
+$SitesFile  = Join-Path $Dir 'emydpi-sites.txt'   # user-defined sites, one domain per line
+$SitePattern = '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$'
 $TaskName   = 'EMYDPI'
 $DnsIp      = '127.53.53.53'      # yerel DNS adresi (127.0.0.1:53 kullanan programlarla çakışmasın diye)
 $HostsPath  = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
@@ -87,6 +100,38 @@ $ServiceZones = @{
 $AllServices = @($ServiceDomains.Keys)
 
 # ---------------- DNS kuralı (NRPT) ----------------
+# ---------------- user-defined sites ----------------
+function Get-CustomSites([switch]$Disabled) {
+    if (-not (Test-Path $SitesFile)) { return @() }
+    $list = @()
+    foreach ($l in [IO.File]::ReadAllLines($SitesFile)) {
+        $d = $l.Trim().ToLower()
+        # A commented-out domain ("# example.com") is a disabled site
+        $off = $d.StartsWith('#')
+        if ($off) { $d = $d.TrimStart('#').Trim() }
+        if (-not $d -or $off -ne [bool]$Disabled -or $d -notmatch $SitePattern) { continue }
+        if ($list -notcontains $d) { $list += $d }
+    }
+    return @($list)
+}
+
+# "https://www.Example.com/page" -> "example.com". Returns an empty string when invalid.
+function ConvertTo-SiteName([string]$text) {
+    $d = $text.Trim().ToLower() -replace '^[a-z][a-z0-9+.-]*://', ''
+    $d = ($d -split '[/?#:\s]')[0]
+    $d = ($d -replace '^\*\.', '' -replace '^www\.', '').Trim('.')
+    if ($d -notmatch $SitePattern) { return '' }
+    # A bare public suffix (such as com.tr) is not a site
+    if ($d -match '^(com|net|org|gov|edu|co|gen|web|k12|bel|av|dr|tv|info|biz)\.[a-z]{2}$') { return '' }
+    return $d
+}
+
+function Save-CustomSites([string[]]$sites, [string[]]$disabled = @()) {
+    $lines = @('# EMYDPI user-defined sites: one domain per line') + @($sites | Where-Object { $_ }) +
+        @($disabled | Where-Object { $_ -and $sites -notcontains $_ } | ForEach-Object { "# $_" })
+    [IO.File]::WriteAllLines($SitesFile, [string[]]$lines, (New-Object Text.UTF8Encoding $false))
+}
+
 function Get-DnsRules { @(Get-DnsClientNrptRule -ErrorAction SilentlyContinue | Where-Object { $_.Comment -eq 'EMYDPI' }) }
 
 function Remove-DnsRules {
@@ -95,7 +140,7 @@ function Remove-DnsRules {
 
 function Set-DnsRules([string[]]$svc) {
     Remove-DnsRules
-    $ns = @($svc | ForEach-Object { $ServiceZones[$_] } | ForEach-Object { $_; ".$_" })
+    $ns = @(@($svc | ForEach-Object { $ServiceZones[$_] }) + @(Get-CustomSites) | ForEach-Object { $_; ".$_" })
     Add-DnsClientNrptRule -Namespace $ns -NameServers $DnsIp -Comment 'EMYDPI' -DisplayName ('EMYDPI:' + ($svc -join ',')) | Out-Null
 }
 
@@ -556,6 +601,12 @@ switch ($Action) {
         Test-Windows
         $svc = @(Resolve-Services)
         $domains = @($svc | ForEach-Object { $ServiceDomains[$_] })
+        # User-defined sites: the domain and its www name go to hosts, the DNS rule covers other subdomains
+        $custom = @(Get-CustomSites)
+        foreach ($c in $custom) {
+            foreach ($n in @($c, "www.$c")) { if ($domains -notcontains $n) { $domains += $n } }
+        }
+        if ($custom.Count) { Info ('Ek siteler: ' + ($custom -join ', ')) }
 
         Step 'Kontroller'
         Resolve-Conflicts
@@ -606,7 +657,7 @@ switch ($Action) {
         }
 
         Step 'Uygulamalar'
-        Restart-Apps $svc
+        if (-not $NoRestartApps) { Restart-Apps $svc }
         Ok 'Kurulum tamam.'
     }
 
@@ -707,6 +758,78 @@ switch ($Action) {
             learned   = $learned
             conflicts = @(@(Get-Conflicts) | ForEach-Object { $_.Name } | Select-Object -Unique)
         } | ConvertTo-Json -Compress
+    }
+
+    'sites' {
+        $list = @(Get-CustomSites)
+        $off = @(Get-CustomSites -Disabled | Where-Object { $list -notcontains $_ })
+        $ops = @(@($AddSite, $RemoveSite, $DisableSite, $EnableSite) | Where-Object { $_ })
+        if (-not $ops.Count -and -not $SitesFrom) {
+            $list | ForEach-Object { Write-Host "  $_" }
+            $off | ForEach-Object { Write-Host "  $_ (pasif)" }
+            if (-not ($list.Count + $off.Count)) { Info 'Ek site yok. Eklemek için: -Action sites -AddSite ornek.com' }
+            break
+        }
+        if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            Bad 'Site listesini değiştirmek için yönetici izni gerekir.'; exit 1
+        }
+        if ($SitesFrom) {
+            if ($ops.Count) { Bad '-SitesFrom başka bir site işlemiyle birlikte kullanılamaz.'; exit 1 }
+            if (-not (Test-Path -LiteralPath $SitesFrom -PathType Leaf)) { Bad 'Liste dosyası bulunamadı.'; exit 1 }
+            $zones = @($ServiceZones.Values | ForEach-Object { $_ })
+            $newOn = @(); $newOff = @()
+            foreach ($l in [IO.File]::ReadAllLines($SitesFrom)) {
+                $raw = $l.Trim()
+                if (-not $raw) { continue }
+                $isOff = $raw.StartsWith('#')
+                $n = ConvertTo-SiteName ($raw.TrimStart('#'))
+                if (-not $n) { if (-not $isOff) { Bad "$raw geçerli bir alan adı değil, atlandı." }; continue }
+                if (@($zones | Where-Object { $n -eq $_ -or $n.EndsWith(".$_") }).Count) { Bad "$n zaten bir servisin parçası, atlandı."; continue }
+                if ($isOff) { if ($newOff -notcontains $n) { $newOff += $n } } elseif ($newOn -notcontains $n) { $newOn += $n }
+            }
+            $newOff = @($newOff | Where-Object { $newOn -notcontains $_ })
+            $same = (($newOn | Sort-Object) -join ',') -eq (($list | Sort-Object) -join ',')
+            if ($same -and (($newOff | Sort-Object) -join ',') -eq (($off | Sort-Object) -join ',')) { Info 'Listede değişiklik yok.'; break }
+            $list = $newOn; $off = $newOff
+            Ok "Liste kaydedildi: $($list.Count) etkin, $($off.Count) pasif."
+            # Only disabled entries changed: nothing to refresh
+            if ($same) { Save-CustomSites $list $off; break }
+        } else {
+            if ($ops.Count -gt 1) { Bad 'Tek seferde bir işlem yapılabilir.'; exit 1 }
+            $name = ConvertTo-SiteName $ops[0]
+            if (-not $name) { Bad 'Geçerli bir alan adı değil. Örnek: ornek.com'; exit 1 }
+            if ($AddSite -or $EnableSite) {
+                $zones = @($ServiceZones.Values | ForEach-Object { $_ })
+                if (@($zones | Where-Object { $name -eq $_ -or $name.EndsWith(".$_") }).Count) {
+                    Bad "$name zaten bir servisin parçası. Servis seçiminden aç."; exit 1
+                }
+                if ($list -contains $name) { Info "$name zaten etkin."; break }
+                if ($EnableSite -and $off -notcontains $name) { Info "$name listede yok."; break }
+                $list += $name
+                $off = @($off | Where-Object { $_ -ne $name })
+                if ($EnableSite) { Ok "$name etkinleştirildi." } else { Ok "$name eklendi." }
+            } elseif ($DisableSite) {
+                if ($off -contains $name) { Info "$name zaten pasif."; break }
+                if ($list -notcontains $name) { Info "$name listede yok."; break }
+                $list = @($list | Where-Object { $_ -ne $name })
+                $off += $name
+                Ok "$name pasif yapıldı."
+            } else {
+                if ($list -notcontains $name -and $off -notcontains $name) { Info "$name listede yok."; break }
+                $list = @($list | Where-Object { $_ -ne $name })
+                $off = @($off | Where-Object { $_ -ne $name })
+                Ok "$name silindi."
+            }
+        }
+        Save-CustomSites $list $off
+        if (-not ((Hosts-Active) -or (Get-DnsRules).Count)) { Info 'EMYDPI kurulu değil. Liste, Kur / Onar sırasında uygulanacak.'; break }
+        # Refresh hosts, the DNS rule and the proxy while keeping the installed method
+        $taskMode = 'auto'
+        $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
+        if ($task) { $mm = [regex]::Match([string]$task.Actions[0].Arguments, '-Mode (\w+)'); if ($mm.Success) { $taskMode = $mm.Groups[1].Value } }
+        $global:LASTEXITCODE = 0
+        & $PSCommandPath -Action install -NoPrompt -NoRestartApps -Mode $taskMode
+        exit $LASTEXITCODE
     }
 
     'log' {
