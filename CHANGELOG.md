@@ -1,5 +1,14 @@
 # Değişiklik Günlüğü
 
+## [Android 3.0.0-beta.3] - yayımlanmadı
+
+- **Telefon açılınca başlat** anahtarı Ayarlar'a eklendi. Telefon açılıp kilidi açıldıktan sonra EMYDPI kendiliğinden başlar.
+- Uygulama güncellendiğinde, öncesinde açıksa EMYDPI geri açılır.
+- Bildirim paneline tek dokunuşla açıp kapatan **EMYDPI düğmesi** eklendi.
+- Pil kısıtlamasını kaldırma düğmesi ve hatırlatması eklendi.
+- İnternet gelmeden başlatılırsa, bağlantı kurulunca yöntem yeniden kontrol edilir.
+- Ayarlar ekranı küçük telefonlarda kaydırılabilir.
+
 ## [2.6.2] - 2026-12-24
 
 - **Pakette artık `.exe` yok.** `EMYDPI-Kurulum.exe` kaldırıldı, 2.6.0'da pakete eklenen hazır `emy-service.exe` de çıkarıldı. Bu imzasız dosyaları VirusTotal'da birkaç motor şüpheli buluyordu.

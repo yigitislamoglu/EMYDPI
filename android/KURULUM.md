@@ -42,11 +42,18 @@ EMYDPI ekranından çıkabilirsin. Çalıştığı sürece bildirim çubuğunda 
 
 ## Telefon açılınca kendiliğinden başlasın
 
-1. EMYDPI'de **Ayarlar → Telefon açılınca başlat (VPN ayarları)** düğmesine dokun.
-2. EMYDPI'nin yanındaki dişliye dokun, **Her zaman açık VPN**'i aç.
-3. **VPN olmadan bağlantıları engelle** seçeneğini kapalı bırak. Açarsan EMYDPI'den geçmeyen uygulamalar internete çıkamaz.
+1. EMYDPI'de **Ayarlar → Telefon açılınca başlat** anahtarını aç. VPN izni sorulursa **Tamam**'a dokun.
+2. **Pil kısıtlamasını kaldır**'a dokun ve izin ver. Yoksa telefon pil tasarrufu için EMYDPI'yi kapatabilir.
 
-Bazı telefonlarda bu menünün yeri veya adı farklıdır.
+Telefon yeniden başladığında ekran kilidini bir kez açman gerekir. EMYDPI bundan kısa süre sonra başlar.
+
+**Xiaomi, Oppo, Vivo, Huawei gibi telefonlarda** ayrıca telefonun ayarlarından EMYDPI için **Otomatik başlatma** iznini açman gerekebilir.
+
+**Yine de başlamıyorsa** Android'in kendi özelliğini kullan: **Ayarlar → Telefonun VPN ayarları**'na dokun, EMYDPI'nin yanındaki dişliden **Her zaman açık VPN**'i aç. **VPN olmadan bağlantıları engelle** seçeneğini kapalı bırak. Açarsan EMYDPI'den geçmeyen uygulamalar internete çıkamaz.
+
+## Tek dokunuşla aç, kapat
+
+**Ayarlar → Bildirim paneline düğme ekle**'ye dokun. EMYDPI düğmesi, Wi-Fi düğmesinin olduğu panele eklenir. Android 12 ve öncesinde paneli aşağı çekip düzenle (kalem) simgesinden EMYDPI'yi kendin sürüklersin.
 
 ## Sorun mu var?
 
@@ -56,7 +63,7 @@ Bazı telefonlarda bu menünün yeri veya adı farklıdır.
 | **Seçtiğin uygulamalar bu telefonda yüklü değil** | Discord'u veya Roblox'u yükle ya da yüklü olan bir uygulamayı seç. |
 | **VPN açılamadı** | Diğer VPN'i kapat. Telefonun VPN ayarlarında onun **Her zaman açık** seçeneğini de kapat, sonra tekrar **Başlat**'a dokun. |
 | **Çalışıyor** yazıyor ama Discord açılmıyor | Discord'u tamamen kapatıp aç. Olmazsa aşağıdaki testi çalıştır. |
-| Bir süre sonra kendi kendine kapanıyor | Telefonun ayarlarında EMYDPI'nin pil kullanımını **Kısıtlanmamış** yap. |
+| Bir süre sonra kendi kendine kapanıyor | EMYDPI'de **Ayarlar → Pil kısıtlamasını kaldır**'a dokun. |
 | Discord tarayıcıda açılmıyor | EMYDPI'de **Tarayıcılar**'ı aç. |
 
 ### Bağlantı testini çalıştır
@@ -69,6 +76,6 @@ GitHub hesabın yoksa **Kopyala**'ya dokunup raporu bize başka bir yoldan ilete
 
 ## Güncelleme ve kaldırma
 
-**Güncelleme:** Yeni APK'yı indirip aç, **Güncelle**'ye dokun. "Uygulama yüklenmedi" derse eskisini kaldırıp yenisini kur.
+**Güncelleme:** Yeni APK'yı indirip aç, **Güncelle**'ye dokun. `beta.3` ve sonrasında, güncellemeden önce açıksa EMYDPI kendiliğinden geri açılır. "Uygulama yüklenmedi" derse eskisini kaldırıp yenisini kur.
 
 **Kaldırma:** Önce **Durdur**'a dokun, sonra EMYDPI'yi diğer uygulamalar gibi kaldır.

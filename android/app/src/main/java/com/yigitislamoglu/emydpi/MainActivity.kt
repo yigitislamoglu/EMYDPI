@@ -1,10 +1,13 @@
 package com.yigitislamoglu.emydpi
 
 import android.Manifest
+import android.app.StatusBarManager
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
@@ -57,6 +60,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var scrollLog: ScrollView
 
     private lateinit var rgModes: RadioGroup
+    private lateinit var swAutoStart: SwitchMaterial
+    private lateinit var btnBattery: MaterialButton
 
     private var logOnlyBad = false
     private var lastReport = ""
@@ -69,6 +74,17 @@ class MainActivity : AppCompatActivity() {
             launchVpnService()
         } else {
             Toast.makeText(this, "VPN izni verilmedi.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val autoStartPermLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == RESULT_OK) {
+            enableAutoStart()
+        } else {
+            swAutoStart.isChecked = false
+            Toast.makeText(this, "Otomatik başlaması için VPN izni gerekiyor.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -139,11 +155,7 @@ class MainActivity : AppCompatActivity() {
                     Toast.makeText(this, "En az bir uygulama seç.", Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
+                askNotifications()
                 val prep = VpnService.prepare(this)
                 if (prep != null) vpnPermLauncher.launch(prep) else launchVpnService()
             }
@@ -151,6 +163,7 @@ class MainActivity : AppCompatActivity() {
 
         setupModes()
         setupDns()
+        setupAutoStart()
 
         btnRunTest.setOnClickListener { runLineTest() }
         btnCopyReport.setOnClickListener {
@@ -203,6 +216,12 @@ class MainActivity : AppCompatActivity() {
         refreshLog()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Pil penceresi kapandığında yazı güncellensin.
+        refreshBattery()
+    }
+
     override fun onStop() {
         EmyState.removeStateListener(stateListener)
         EmyLog.removeListener(logListener)
@@ -212,6 +231,78 @@ class MainActivity : AppCompatActivity() {
     private fun launchVpnService() {
         val intent = Intent(this, EmyVpnService::class.java).setAction(EmyVpnService.ACTION_START)
         ContextCompat.startForegroundService(this, intent)
+    }
+
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    private fun setupAutoStart() {
+        swAutoStart = findViewById(R.id.swAutoStart)
+        btnBattery = findViewById(R.id.btnBattery)
+
+        swAutoStart.isChecked = EmyPrefs.isAutoStart(this)
+        swAutoStart.setOnCheckedChangeListener { _, checked ->
+            if (!checked) {
+                EmyPrefs.setAutoStart(this, false)
+            } else if (!EmyPrefs.isAutoStart(this)) {
+                // Telefon açılırken izin penceresi gösterilemez, izni şimdi al.
+                val prep = VpnService.prepare(this)
+                if (prep != null) autoStartPermLauncher.launch(prep) else enableAutoStart()
+            }
+        }
+
+        btnBattery.setOnClickListener {
+            if (AutoStart.isBatteryUnrestricted(this)) {
+                Toast.makeText(this, "Pil kısıtlaması zaten kapalı.", Toast.LENGTH_SHORT).show()
+            } else if (!AutoStart.openBatterySettings(this)) {
+                Toast.makeText(this, "Telefon ayarlarında EMYDPI'nin pil kullanımını Kısıtlanmamış yap.", Toast.LENGTH_LONG).show()
+            }
+        }
+        findViewById<MaterialButton>(R.id.btnAddTile).setOnClickListener { addTile() }
+    }
+
+    private fun enableAutoStart() {
+        EmyPrefs.setAutoStart(this, true)
+        if (AutoStart.isBatteryUnrestricted(this)) {
+            Toast.makeText(this, "EMYDPI telefon açılınca başlayacak.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Bir adım daha")
+            .setMessage("Telefon pil tasarrufu için EMYDPI'yi kapatabilir. Açık kalması için pil kısıtlamasını kaldır.")
+            .setPositiveButton("Kaldır") { _, _ -> AutoStart.openBatterySettings(this) }
+            .setNegativeButton("Şimdi değil", null)
+            .show()
+    }
+
+    private fun refreshBattery() {
+        btnBattery.text = if (AutoStart.isBatteryUnrestricted(this)) "Pil kısıtlaması kapalı" else "Pil kısıtlamasını kaldır"
+    }
+
+    private fun addTile() {
+        val help = "Bildirim panelini aşağı çek, düzenle (kalem) simgesine dokun ve EMYDPI'yi sürükle."
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            Toast.makeText(this, help, Toast.LENGTH_LONG).show()
+            return
+        }
+        val sbm = getSystemService(StatusBarManager::class.java) ?: return
+        sbm.requestAddTileService(
+            ComponentName(this, EmyTileService::class.java), getString(R.string.app_name),
+            Icon.createWithResource(this, R.drawable.ic_notif_shield), mainExecutor
+        ) { result ->
+            val msg = when (result) {
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED -> "Düğme eklendi."
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> "Düğme zaten ekli."
+                StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> null
+                else -> help
+            }
+            if (msg != null) Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun setupModes() {

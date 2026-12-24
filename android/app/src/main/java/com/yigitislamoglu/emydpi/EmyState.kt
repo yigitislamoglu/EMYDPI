@@ -7,7 +7,7 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 object EmyState {
-    const val VERSION = "3.0.0-beta.2"
+    const val VERSION = "3.0.0-beta.3"
     const val STATE_VERSION = "v9:"
 
     @Volatile var running: Boolean = false
@@ -72,6 +72,8 @@ object EmyPrefs {
     private const val K_MODE = "mode"
     private const val K_LEARNED = "learned"
     private const val K_DNS = "dns"
+    private const val K_AUTOSTART = "autostart"
+    private const val K_WAS_RUNNING = "was_running"
 
     val DNS_CHOICES = listOf("auto" to "Otomatik (önerilen)", "cloudflare" to "Cloudflare", "google" to "Google", "adguard" to "AdGuard", "quad9" to "Quad9 (şifresiz yedek)")
 
@@ -85,6 +87,13 @@ object EmyPrefs {
 
     fun isBrowsersEnabled(ctx: Context) = sp(ctx).getBoolean(K_BROWSERS, false)
     fun setBrowsersEnabled(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_BROWSERS, v).apply()
+
+    fun isAutoStart(ctx: Context) = sp(ctx).getBoolean(K_AUTOSTART, false)
+    fun setAutoStart(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_AUTOSTART, v).apply()
+
+    // Kullanıcı durdurmadıysa true kalır. Güncellemeden sonra geri açmak için kullanılır.
+    fun wasRunning(ctx: Context) = sp(ctx).getBoolean(K_WAS_RUNNING, false)
+    fun setWasRunning(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_WAS_RUNNING, v).apply()
 
     fun getMode(ctx: Context): String = sp(ctx).getString(K_MODE, "auto") ?: "auto"
     fun setMode(ctx: Context, mode: String) = sp(ctx).edit().putString(K_MODE, mode).apply()

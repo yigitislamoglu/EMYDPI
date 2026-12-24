@@ -23,6 +23,7 @@ class EmyVpnService : VpnService() {
 
     companion object {
         const val ACTION_START = "com.yigitislamoglu.emydpi.START"
+        const val ACTION_AUTO = "com.yigitislamoglu.emydpi.AUTO"
         const val ACTION_STOP = "com.yigitislamoglu.emydpi.STOP"
         private const val CHANNEL_ID = "emydpi_vpn"
         private const val NOTIF_ID = 1001
@@ -48,11 +49,15 @@ class EmyVpnService : VpnService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
+            EmyPrefs.setWasRunning(this, false)
             worker.execute { shutDown(null, startId) }
             return START_NOT_STICKY
         }
         showNotification()
+        val auto = intent?.action == ACTION_AUTO
         worker.execute {
+            // Android'in "Her zaman açık VPN" özelliği bizden önce başlattıysa bağlantıyı koparma.
+            if (auto && EmyState.running) return@execute
             try { startVpn(startId) } catch (e: Exception) { shutDown("Başlatılamadı: ${e.message ?: e.javaClass.simpleName}", startId) }
         }
         return START_STICKY
@@ -163,16 +168,20 @@ class EmyVpnService : VpnService() {
         }
 
         watchNetwork()
+        EmyPrefs.setWasRunning(this, true)
+        AutoStart.clearNotice(this)
         EmyState.running = true
         EmyState.notifyState()
     }
 
     private fun watchNetwork() {
         val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        // Telefon yeni açıldığında internet henüz gelmemiş olabilir.
+        val startedOffline = cm.activeNetwork == null
         val cb = object : ConnectivityManager.NetworkCallback() {
             private var last: Network? = null
             override fun onAvailable(network: Network) {
-                val changed = last != null && last != network
+                val changed = if (last == null) startedOffline else last != network
                 last = network
                 if (changed) {
                     EmyLog.add("[i] Ağ değişti, yöntem yeniden kontrol ediliyor.")
@@ -206,6 +215,7 @@ class EmyVpnService : VpnService() {
     override fun onRevoke() {
         // super.onRevoke() servisi hemen kapatır; temizlik onDestroy içinde yapılır.
         EmyLog.add("[i] VPN izni başka bir uygulamaya geçti.")
+        EmyPrefs.setWasRunning(this, false)
         super.onRevoke()
     }
 

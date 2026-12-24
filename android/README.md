@@ -16,7 +16,9 @@ Adım adım anlatım ve sorun çözümleri: **[Kurulum rehberi](KURULUM.md)**
 
 **"Uygulama yüklenmedi" hatası:** `beta.1` farklı bir anahtarla imzalandı. Yeni sürümü kurmadan önce onu bir kez kaldır.
 
-**Telefon açılınca başlasın:** **Ayarlar → Telefon açılınca başlat** düğmesiyle VPN ayarlarını aç, EMYDPI için **Her zaman açık VPN**'i seç. "VPN olmadan bağlantıları engelle" seçeneğini kapalı bırak.
+**Telefon açılınca başlasın:** **Ayarlar → Telefon açılınca başlat** anahtarını aç ve pil kısıtlamasını kaldır.
+
+**Tek dokunuşla aç, kapat:** **Ayarlar → Bildirim paneline düğme ekle**.
 
 ## Bilmen gerekenler
 
