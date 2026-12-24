@@ -1,6 +1,6 @@
 # Değişiklik Günlüğü
 
-## [Android 3.0.0] - yayımlanmadı
+## [Android 3.0.0] - 2026-12-25
 
 Android sürümü betadan çıktı.
 
