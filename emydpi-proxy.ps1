@@ -19,7 +19,7 @@ function Write-StartupFailure([string]$stage, [Exception]$failure) {
     [Console]::Error.WriteLine($line)
 }
 try {
-    Add-Type -Path (Join-Path $dir 'emydpi-proxy.cs')
+    Add-Type -Path (Join-Path $dir 'emydpi-proxy.cs') -ReferencedAssemblies 'System.dll', 'System.Core.dll', 'System.Security.dll'
     [EmyProxy]::SelectServices($Services)
 } catch {
     Write-StartupFailure 'derleme' $_.Exception

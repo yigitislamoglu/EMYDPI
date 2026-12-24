@@ -1,4 +1,4 @@
-﻿# EMYDPI v2.6.1 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
+﻿# EMYDPI v2.6.2 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
 # 1) hosts     : seçilen servislerin alan adları -> 127.0.0.1
 # 2) DNS kuralı: sadece bu servislerin DNS sorguları EMYDPI'ye gelir, cevap şifreli DNS'ten (önce Cloudflare) verilir
@@ -753,7 +753,7 @@ function Test-DiscordManifest {
         Bad 'Discord güncelleme adresi EMYDPI''ye yönlenmiyor. Durum ekranında Discord seçimini kontrol edip Onar seçeneğini kullan.'
         return $false
     }
-    $lines = if ($TestExe) { & $TestExe --update-tls } else { [EmyProxy]::CompareUpdateTls() }
+    $lines = [EmyProxy]::CompareUpdateTls()
     foreach ($line in $lines) { Info $line }
     $app = if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Discord\phoenix\logs\discord-desktop.log')) { 'phoenix' } else { 'app' }
     $arch = if ([Environment]::Is64BitOperatingSystem) { 'x64' } else { 'x86' }
@@ -815,15 +815,8 @@ function Test-DiscordManifest {
 }
 
 function Invoke-LineTest([string[]]$svc) {
-    $TestExe = Get-PackagedExecutable
-    if ($TestExe) {
-        & $TestExe --diagnose ($svc -join ',') $LogFile | Out-Host
-        $result = $LASTEXITCODE
-    } else {
-        # Kaynak koddan çalıştırılıyor.
-        Add-Type -Path $ProxyCs
-        $result = [EmyProxy]::Diagnose($LogFile, ($svc -join ','))
-    }
+    Add-Type -Path $ProxyCs -ReferencedAssemblies 'System.dll', 'System.Core.dll', 'System.Security.dll'
+    $result = [EmyProxy]::Diagnose($LogFile, ($svc -join ','))
     if ($svc -contains 'Discord') {
         try { $ok = Test-DiscordManifest }
         catch { Bad 'Discord güncelleme adresi kontrol edilemedi.'; $ok = $false }

@@ -1,13 +1,11 @@
-name: Build Windows installer
+name: Windows install test
 
 on:
   push:
     branches: [ main ]
     paths:
-      - 'build.ps1'
       - 'emydpi*'
       - 'EMYDPI.bat'
-      - 'kurulum/**'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
 
@@ -15,49 +13,9 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build
-    runs-on: windows-2025
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Build
-        shell: powershell
-        run: |
-          ./build.ps1
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp kurulum\EMYDPI.iss
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          Get-FileHash EMYDPI-Kurulum.exe, emy-service.exe -Algorithm SHA256 | Format-List Path, Hash
-
-      # Dosyaların bu kaynak koddan burada derlendiğini herkes doğrulayabilir.
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-path: |
-            emy-service.exe
-            EMYDPI-Kurulum.exe
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: EMYDPI-Windows
-          path: |
-            emy-service.exe
-            EMYDPI-Kurulum.exe
-          retention-days: 30
-
-  # Programı temiz bir Windows'a kurar, bağlantıyı dener ve kaldırır.
+  # Kaynak dosyaları temiz bir Windows'a kurar, bağlantıyı dener ve kaldırır.
   install:
     name: Install and remove
-    needs: build
     strategy:
       fail-fast: false
       matrix:
@@ -66,58 +24,55 @@ jobs:
     timeout-minutes: 12
 
     steps:
-      - name: Download artifact
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          name: EMYDPI-Windows
+          persist-credentials: false
 
-      - name: Defender scan
+      - name: No executables in the repository
         shell: powershell
-        continue-on-error: true
         run: |
-          & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File "$PWD\EMYDPI-Kurulum.exe" -DisableRemediation
-          "MpCmdRun exit code: $LASTEXITCODE"
+          $exe = @(git ls-files '*.exe' '*.dll' '*.msi')
+          if ($exe.Count) { throw "Executable found: $exe" }
+          'PASS no executables'
 
       - name: Install, then install again over it
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
-          $app = "$env:ProgramFiles\EMYDPI"
           $hosts = "$env:SystemRoot\System32\drivers\etc\hosts"
           foreach ($round in 'first install', 'install over existing') {
-            $p = Start-Process .\EMYDPI-Kurulum.exe '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=setup.log' -Wait -PassThru
-            if ($p.ExitCode) { Get-Content setup.log -Encoding UTF8 -Tail 60 }
-            Check ($p.ExitCode -eq 0) $round
+            & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 -Action install -NoPrompt
+            Check ($LASTEXITCODE -eq 0) $round
             $s = Get-CimInstance Win32_Service -Filter "Name='EMYDPIProxy'"
             Check ($s.State -eq 'Running' -and $s.StartMode -eq 'Auto' -and $s.StartName -match 'LocalService') 'service is running'
             Check ([IO.File]::ReadAllText($hosts) -match 'EMYDPI BASLANGIC') 'hosts entries written'
-            Check (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\EMYDPI.lnk") 'start menu shortcut'
             foreach ($u in 'https://discord.com/api/v10/gateway', 'https://www.roblox.com/') {
               $r = & curl.exe -s -o NUL -w '%{http_code} %{remote_ip}' --max-time 25 $u
               "$u $r"
               Check ($r -match '127\.0\.0\.1' -and $r -notmatch '^000') 'connected through EMYDPI'
             }
           }
-          Get-Content setup.log -Encoding UTF8 | Where-Object { $_ -match '\[[+i!]\] |HATA' }
-          $j = & powershell -NoProfile -ExecutionPolicy Bypass -File "$app\Kurulum\emydpi.ps1" -Action statusjson | ConvertFrom-Json
+          $j = & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 -Action statusjson | ConvertFrom-Json
           $j | Format-List
           Check ($j.proxy -and $j.bridge) 'update bridge is open'
+
+      - name: Connection test
+        shell: powershell
+        run: |
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 -Action test -NoPrompt
+          if ($LASTEXITCODE -ne 0) { throw "FAIL connection test $LASTEXITCODE" }
+          'PASS connection test'
 
       - name: Remove
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
-          $k = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like 'EMYDPI*' }
-          Check ([bool]$k) "listed in installed apps: $($k.DisplayName)"
-          $log = "$env:RUNNER_TEMP\remove.log"
-          Start-Process ($k.UninstallString.Trim('"')) "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=`"$log`""
-          for ($i = 0; $i -lt 45 -and (Test-Path "$env:ProgramFiles\EMYDPI"); $i++) { Start-Sleep 2 }
-          Get-Content $log -Encoding UTF8 | Select-Object -Last 60
-          Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'emydpi|_unins|unins000' } | ForEach-Object { "$($_.ProcessId) $($_.CommandLine)" }
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 -Action uninstall -NoPrompt
+          Check ($LASTEXITCODE -eq 0) 'uninstall'
           Check (-not (Get-Service EMYDPIProxy -ErrorAction SilentlyContinue)) 'service removed'
           Check ([IO.File]::ReadAllText("$env:SystemRoot\System32\drivers\etc\hosts") -notmatch 'EMYDPI') 'hosts entries removed'
           Check (-not @(Get-DnsClientNrptRule | Where-Object { $_.Comment -eq 'EMYDPI' }).Count) 'DNS rules removed'
-          if (Test-Path "$env:ProgramFiles\EMYDPI") { Get-ChildItem "$env:ProgramFiles\EMYDPI" -Recurse | ForEach-Object { $_.FullName } }
-          Check (-not (Test-Path "$env:ProgramFiles\EMYDPI")) 'folder removed'
+          Check (-not (Test-Path "$env:ProgramFiles\EMYDPI\emy-service.exe")) 'service program removed'

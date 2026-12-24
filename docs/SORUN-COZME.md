@@ -72,13 +72,13 @@ Yani uyarı yanlış olabilir, ama eline sahte bir dosya geçmiş de olabilir. *
 
 Emin olamadıysan temizletmek her zaman güvenli seçenektir. EMYDPI'yi sonra yeniden kurabilirsin.
 
-**Temizlikten sonra Discord hiç açılmıyorsa** EMYDPI'nin dosyaları silinmiş ama yönlendirmeleri kalmış olabilir. Kurulum programını yeniden indirip çalıştır. EMYDPI'yi artık istemiyorsan ardından Windows'un uygulama listesinden kaldır, yönlendirmeler de silinir.
+**Temizlikten sonra Discord hiç açılmıyorsa** EMYDPI'nin dosyaları silinmiş ama yönlendirmeleri kalmış olabilir. EMYDPI.zip'i yeniden indirip **Onar**'a bas. EMYDPI'yi artık istemiyorsan ardından **Ayarlar → Bakım → EMYDPI'yi kaldır**'ı kullan, yönlendirmeler de silinir.
 
-**Biz ne yapıyoruz?** Kurulum dosyası GitHub'da açık koddan derlenir ve her derlemede Defender ile taranır. 2.6.1 dosyalarını 24 Aralık 2026'da Kaspersky'nin dosya taramasından da geçirdik, tespit çıkmadı. Dosya taraması temiz olsa da antivirüs, program çalışırken davranışına uyarı verebilir.
+**VirusTotal'da neden tespit çıkmıştı?** 2.6.0 ve 2.6.1'de paketin içinde hazır, imzasız bir `.exe` vardı ve birkaç motor bunu şüpheli buldu. 2.6.2'den itibaren `.exe` dağıtmıyoruz, paket yalnızca okunabilir metin dosyalarından oluşuyor. Hizmet yine de bilgisayarında oluşturulup çalıştığı için antivirüsün davranışına uyarı verme ihtimali sürer.
 
 ## Kurulum tamamlanmadı
 
-Kurulum programı nedenini ekranda yazar. En sık görülenler:
+Panel nedenini ekranda yazar. En sık görülenler:
 
 | Mesaj | Ne yapmalı? |
 | --- | --- |

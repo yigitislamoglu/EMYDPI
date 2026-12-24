@@ -15,7 +15,7 @@ EMYDPI, Türkiye'de Discord, Roblox ve Wattpad'e bağlanmanı kolaylaştıran ü
 
 | Cihazın | İndir | Nasıl kurulur? |
 | --- | --- | --- |
-| **Windows 10 / 11** | **[EMYDPI-Kurulum.exe](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Kurulum.exe)** | İndir, aç, **Kur**'a bas |
+| **Windows 10 / 11** | **[EMYDPI.zip](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip)** | İndir, klasöre çıkar, **EMYDPI.bat**'ı aç, **Kur**'a bas |
 | **Android 10+** (beta) | **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0-beta.2/EMYDPI-Android.apk)** | İndir, yükle, **Başlat**'a dokun |
 | **Linux** | [EMYDPI-Linux.tar.gz](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz) | [Üç satır komut](docs/KURULUM.md#linux) |
 | **macOS 13+** (beta) | [Apple Silicon](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-arm64.dmg) · [Intel](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-x86_64.dmg) | [macOS sayfası](macos/README.md) |
@@ -29,13 +29,14 @@ Adım adım anlatım: **[Kurulum rehberi](docs/KURULUM.md)** · Takıldıysan: *
 
 ### Windows 10 / 11
 
-1. **[EMYDPI-Kurulum.exe](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Kurulum.exe)** dosyasını aç, izin isterse **Evet** de.
-2. **Kur**'a bas ve bitmesini bekle.
-3. Discord veya Roblox açıksa kapatıp yeniden aç.
+1. **[EMYDPI.zip](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip)** dosyasını indir ve masaüstü gibi bir yere klasör olarak çıkar.
+2. Klasördeki **EMYDPI.bat** dosyasını aç, izin isterse **Evet** de.
+3. **Kur**'a bas ve bitmesini bekle.
+4. Discord veya Roblox açıksa kapatıp yeniden aç.
 
-EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinden başlar. Paneli Başlat menüsünden açabilirsin.
+EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinden başlar. Paneli açmak için yine **EMYDPI.bat**'ı kullan.
 
-"Windows kişisel bilgisayarınızı korudu" yazarsa, programın ücretli imza sertifikası olmadığı içindir. Dosyayı bu sayfadan indirdiysen **Ek bilgi → Yine de çalıştır** ile devam edebilirsin.
+**Pakette `.exe` yok.** İndirdiğin her şey açıp okuyabileceğin metin dosyalarıdır. Arka plan hizmeti, kurulum sırasında bu dosyalardan senin bilgisayarında oluşturulur.
 
 <p align="center"><img src="assets/gui.png" alt="EMYDPI panelinin Durum sayfası, servislere giden bağlantı haritası" width="720"></p>
 
@@ -106,14 +107,14 @@ Uzak bir sunucudan geçmezsin. Android'de sistemin VPN özelliği kullanılır a
 <details>
 <summary><b>Nasıl güncellerim?</b></summary>
 
-Panel yeni sürüm çıkınca haber verir. Yeni **EMYDPI-Kurulum.exe** dosyasını indirip açman yeterli, ayarların korunur.
+Panel yeni sürüm çıkınca haber verir. Yeni **EMYDPI.zip** dosyasını ayrı bir klasöre çıkar, **EMYDPI.bat**'ı açıp **Onar**'a bas. Ayarların korunur.
 
 </details>
 
 <details>
 <summary><b>Nasıl kaldırırım?</b></summary>
 
-Windows **Ayarlar → Uygulamalar → Yüklü uygulamalar → EMYDPI → Kaldır**. Eklediği yönlendirmeler ve Discord ayarı da geri alınır.
+Panelde **Ayarlar → Bakım → EMYDPI'yi kaldır**'a bas, sonra klasörü sil. Eklediği yönlendirmeler ve Discord ayarı da geri alınır.
 
 </details>
 
@@ -149,12 +150,9 @@ Programın tamamı bu depoda, istediğin dosyayı açıp okuyabilirsin:
 | [emydpi-service.cs](emydpi-service.cs) | Windows hizmeti ve bildirim alanı simgesi |
 | [emydpi.ps1](emydpi.ps1) · [emydpi-service-install.ps1](emydpi-service-install.ps1) | Kurma, kaldırma, onarma ve bağlantı testi |
 | [emydpi-gui.ps1](emydpi-gui.ps1) | Panel |
-| [kurulum/EMYDPI.iss](kurulum/EMYDPI.iss) | Windows kurulum programı |
 | [android/](android) · [linux/](linux) · [macos/](macos) | Diğer platformlar |
 
-Windows kurulum programı ve Android uygulaması [GitHub Actions](https://github.com/yigitislamoglu/EMYDPI/actions)'ta bu koddan derlenir. Windows kurulumu her derlemede temiz bir bilgisayara kurulup kaldırılarak denenir.
-
-Kendin derlemek için: `build.ps1`, ardından [Inno Setup](https://jrsoftware.org/isinfo.php) ile `ISCC.exe kurulum\EMYDPI.iss`. Android için: [derleme adımları](android/README.md#kaynaktan-derleme).
+Windows paketinde derlenmiş dosya bulunmaz, kurulumda çalışan kod burada gördüğün koddur. Kurulum, her değişiklikte temiz bir Windows'a kurulup kaldırılarak [GitHub Actions](https://github.com/yigitislamoglu/EMYDPI/actions)'ta denenir. Android uygulaması da orada bu koddan derlenir: [derleme adımları](android/README.md#kaynaktan-derleme).
 
 Bağlantının nasıl çalıştığını merak ediyorsan: **[EMYDPI nasıl çalışır?](NASIL-CALISIR.md)**
 

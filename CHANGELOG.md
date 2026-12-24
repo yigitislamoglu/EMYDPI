@@ -1,5 +1,11 @@
 # Değişiklik Günlüğü
 
+## [2.6.2] - 2026-12-24
+
+- **Pakette artık `.exe` yok.** `EMYDPI-Kurulum.exe` kaldırıldı, 2.6.0'da pakete eklenen hazır `emy-service.exe` de çıkarıldı. Bu imzasız dosyaları VirusTotal'da birkaç motor şüpheli buluyordu.
+- Kurulum yine `EMYDPI.bat` ile yapılır. Windows hizmeti, 2.5.0'daki gibi kurulum sırasında kaynak koddan bilgisayarında oluşturulur.
+- Bağlantı motoru değişmedi.
+
 ## [2.6.1] - 2026-12-23
 
 - **Tek dosyayla Windows kurulumu:** `EMYDPI-Kurulum.exe` indirilir, açılır ve kurar. Zip çıkarmak gerekmez. Başlat menüsüne kısayol, Windows'un uygulama listesine kaldırma seçeneği eklenir. Güncellemede ayarlar korunur.

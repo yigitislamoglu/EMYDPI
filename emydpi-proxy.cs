@@ -29,7 +29,7 @@ using System.Threading.Tasks;
 
 public static class EmyProxy
 {
-    public const string Version = "2.6.1";
+    public const string Version = "2.6.2";
     public static int UpdateBridgePort = 44380;
 
     static readonly object LogLock = new object();

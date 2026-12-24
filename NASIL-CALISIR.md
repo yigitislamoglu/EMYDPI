@@ -169,8 +169,7 @@ Proxy logunda (arayüzde **Günlük** sayfasında) bu şöyle görünür:
 
 ## 4. Kurulumda ne oluyor?
 
-`EMYDPI-Kurulum.exe` dosyaları `C:\Program Files\EMYDPI\Kurulum` klasörüne koyar ve paneldeki **Kur / Onar** ile aynı işlemi
-başlatır. `Kur / Onar` sırasıyla şunları yapar:
+`Kur / Onar` sırasıyla şunları yapar:
 
 0. **Ön kontroller:** Windows sürümü (10 1809+ / 11), PowerShell kısıtlaması, çakışan DPI programları
    (GoodbyeDPI, zapret vb.) ve 443 portunun boş olup olmadığı kontrol edilir. Sorun varsa Türkçe açıklamayla durur.
@@ -236,10 +235,9 @@ Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütunuyla `--
 
 Windows kaynak kodunun tamamı pakettedir, istersen her satırını okuyabilirsin:
 [`EMYDPI.bat`](EMYDPI.bat) · [`emydpi-gui.ps1`](emydpi-gui.ps1) · [`emydpi.ps1`](emydpi.ps1) · [`emydpi-proxy.ps1`](emydpi-proxy.ps1) ·
-[`emydpi-proxy.cs`](emydpi-proxy.cs) · [`emydpi-service.cs`](emydpi-service.cs) · [`emydpi-service-install.ps1`](emydpi-service-install.ps1) ·
-[`kurulum/EMYDPI.iss`](kurulum/EMYDPI.iss) (kurulum programı)
+[`emydpi-proxy.cs`](emydpi-proxy.cs) · [`emydpi-service.cs`](emydpi-service.cs) · [`emydpi-service-install.ps1`](emydpi-service-install.ps1)
 
-Paketteki `emy-service.exe`, `emydpi-proxy.cs` ve `emydpi-service.cs` dosyalarından [`build.ps1`](build.ps1) ile derlenir.
-Bu programı silersen kurulum aynı kodu bilgisayarında derler.
+Pakette `.exe` yoktur. Windows hizmeti olarak çalışan `emy-service.exe`, kurulumda `emydpi-proxy.cs` ve `emydpi-service.cs`
+dosyalarından Windows'un kendi .NET derleyicisiyle bilgisayarında oluşturulur.
 
 Paketi doğrulamak için dosyanın SHA-256 değerini sürümdeki `SHA256SUMS.txt` ile karşılaştır.

@@ -3,7 +3,7 @@
 param([switch]$NoElevate)
 
 $ErrorActionPreference = 'Stop'
-$Version = '2.6.1'
+$Version = '2.6.2'
 $Dir     = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Main    = Join-Path $Dir 'emydpi.ps1'
 $ServiceDir = Join-Path $env:ProgramFiles 'EMYDPI'
@@ -1123,7 +1123,7 @@ $Help = @(
     @('GoodbyeDPI, zapret veya SplitWire kullanıyordum', 'İkisi aynı anda çalışamaz. Önce onu kaldır, sonra EMYDPI''de Onar''a bas.'),
     @('Roblox açılmıyor', 'Roblox''u görev yöneticisinden tamamen kapatıp yeniden aç. Durum sayfasında Roblox''un açık olduğundan emin ol.'),
     @('Tarayıcıdan giremiyorum', 'Tarayıcının ayarlarından "Güvenli DNS"i kapat ve tarayıcıyı yeniden başlat.'),
-    @('EMYDPI klasörünü taşıdım', 'Yeni yerinden EMYDPI.bat''ı açıp Onar''a bas. EMYDPI-Kurulum.exe ile kurarsan klasörle uğraşmazsın.')
+    @('EMYDPI klasörünü taşıdım', 'Yeni yerinden EMYDPI.bat''ı açıp Onar''a bas.')
 )
 foreach ($h in $Help) {
     $q = New-Object Windows.Controls.Primitives.ToggleButton; $q.Content = $h[0]; $q.Style = $win.FindResource('Faq')

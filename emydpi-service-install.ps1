@@ -71,15 +71,6 @@ function Get-ServiceOption([string]$Name) {
 }
 function Resolve-ServiceOption([string]$Name, [string]$Given) { if ($Given) { $Given } else { Get-ServiceOption $Name } }
 
-# Paketteki hazır program. Sürümü bu betikle uyuşmuyorsa kullanılmaz.
-function Get-PackagedExecutable {
-    $path = Join-Path $Dir 'emy-service.exe'
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
-    $version = [regex]::Match([IO.File]::ReadAllText($ProxyCs), 'const string Version = "([^"]+)"').Groups[1].Value
-    if ((Get-Item -LiteralPath $path).VersionInfo.FileVersion -ne $version) { throw 'emy-service.exe bu sürüme ait değil. Paketi yeniden indirip boş bir klasöre çıkar.' }
-    return $path
-}
-
 function Get-ServiceConfigLines([string[]]$SelectedServices) {
     [string[]]@("mode=$Mode", ('services=' + ($SelectedServices -join ',')),
         ('dns=' + (Resolve-ServiceOption 'dns' $Dns)), ('bridge=' + (Resolve-ServiceOption 'bridge' $Bridge)),
@@ -106,14 +97,10 @@ function Install-ProxyService([string[]]$SelectedServices) {
     $oldTray = Get-ScheduledTask -TaskName $TrayTask -ErrorAction SilentlyContinue
     $stopped = $false; $created = $false; $replaced = $false; $success = $false; $restored = $false
     try {
-        $packaged = Get-PackagedExecutable
-        if ($packaged) { [IO.File]::Copy($packaged, $candidate) }
-        else {
-            # Kaynak koddan çalıştırılıyor: programı burada derle.
-            $refs = @('System.dll','System.Core.dll','System.ServiceProcess.dll','System.Windows.Forms.dll','System.Drawing.dll','System.Security.dll')
-            Add-Type -Path @($ProxyCs, (Join-Path $Dir 'emydpi-service.cs')) -ReferencedAssemblies $refs `
-                -OutputAssembly $candidate -OutputType WindowsApplication -ErrorAction Stop
-        }
+        # Pakette hazır program yok: hizmet, açık kaynak dosyalarından burada derlenir.
+        $refs = @('System.dll','System.Core.dll','System.ServiceProcess.dll','System.Windows.Forms.dll','System.Drawing.dll','System.Security.dll')
+        Add-Type -Path @($ProxyCs, (Join-Path $Dir 'emydpi-service.cs')) -ReferencedAssemblies $refs `
+            -OutputAssembly $candidate -OutputType WindowsApplication -ErrorAction Stop
         $stopped = $true
         if ($oldTray) { Stop-ScheduledTask -TaskName $TrayTask -ErrorAction Stop }
         Stop-Proxy
