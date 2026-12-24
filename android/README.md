@@ -1,9 +1,9 @@
-# EMYDPI Android (Beta)
+# EMYDPI Android
 
 Discord, Roblox ve isteğe bağlı olarak tarayıcılar için yerel bağlantı aracı. Root gerekmez, uzak VPN sunucusu kullanılmaz.
 
 > [!NOTE]
-> Bu bir beta sürümüdür. Discord, sesli sohbet ve Roblox'un farklı telefon ve operatörlerdeki sonuçlarını topluyoruz.
+> Her telefon ve operatörde denenmedi. Sende çalışmazsa **Test → Bildir** ile haber ver.
 
 ## Kurulum
 
@@ -19,6 +19,8 @@ Adım adım anlatım ve sorun çözümleri: **[Kurulum rehberi](KURULUM.md)**
 **Telefon açılınca başlasın:** **Ayarlar → Telefon açılınca başlat** anahtarını aç ve pil kısıtlamasını kaldır.
 
 **Tek dokunuşla aç, kapat:** **Ayarlar → Bildirim paneline düğme ekle**.
+
+**Yeni sürümler:** EMYDPI yeni sürüm çıkınca bildirim gönderir. GitHub'daki sürüm numarasına günde en fazla birkaç kez bakar, senin hakkında bilgi göndermez. **Ayarlar → Yeni sürüm çıkınca haber ver**'den kapatabilirsin.
 
 ## Bilmen gerekenler
 

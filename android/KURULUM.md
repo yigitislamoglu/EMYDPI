@@ -3,7 +3,7 @@
 Kurulum birkaç dakika sürer. Root, hesap veya bilgisayar gerekmez.
 
 > [!NOTE]
-> Bu bir beta sürümüdür. Her telefon ve operatörde çalıştığı henüz doğrulanmadı.
+> Her telefon ve operatörde denenmedi. Çalışmazsa [bize raporunu gönder](#bağlantı-testini-çalıştır).
 
 ## Başlamadan önce
 
@@ -14,7 +14,7 @@ Kurulum birkaç dakika sürer. Root, hesap veya bilgisayar gerekmez.
 
 ## 1. Uygulamayı indir
 
-Telefonundan bu bağlantıya dokun: **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0-beta.2/EMYDPI-Android.apk)**
+Telefonundan bu bağlantıya dokun: **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0/EMYDPI-Android.apk)**
 
 APK'yı yalnızca bu bağlantıdan veya [sürüm sayfasından](https://github.com/yigitislamoglu/EMYDPI/releases?q=Android&expanded=true) indir. Yorumlardan, gruplardan veya özel mesajlardan gelen dosyaları kurma.
 
@@ -76,6 +76,8 @@ GitHub hesabın yoksa **Kopyala**'ya dokunup raporu bize başka bir yoldan ilete
 
 ## Güncelleme ve kaldırma
 
-**Güncelleme:** Yeni APK'yı indirip aç, **Güncelle**'ye dokun. `beta.3` ve sonrasında, güncellemeden önce açıksa EMYDPI kendiliğinden geri açılır. "Uygulama yüklenmedi" derse eskisini kaldırıp yenisini kur.
+**Güncelleme:** Yeni sürüm çıkınca EMYDPI bildirim gönderir ve ana ekranda **İndir** düğmesi çıkar. İnen dosyayı aç, **Güncelle**'ye dokun. Ayarların korunur. Elle bakmak için **Ayarlar → Yeni sürüm var mı?**'ya dokun.
+
+Beta kullanıyorsan bu bildirim gelmez, yeni sürümü bir kez yukarıdaki bağlantıdan kur. "Uygulama yüklenmedi" derse eskisini kaldırıp yenisini kur.
 
 **Kaldırma:** Önce **Durdur**'a dokun, sonra EMYDPI'yi diğer uygulamalar gibi kaldır.

@@ -11,8 +11,8 @@ android {
         applicationId = "com.yigitislamoglu.emydpi"
         minSdk = 29
         targetSdk = 35
-        versionCode = 3
-        versionName = "3.0.0-beta.3"
+        versionCode = 4
+        versionName = "3.0.0-rc.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

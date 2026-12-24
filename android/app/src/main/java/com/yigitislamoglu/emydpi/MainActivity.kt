@@ -62,6 +62,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rgModes: RadioGroup
     private lateinit var swAutoStart: SwitchMaterial
     private lateinit var btnBattery: MaterialButton
+    private lateinit var btnUpdate: MaterialButton
 
     private var logOnlyBad = false
     private var lastReport = ""
@@ -164,6 +165,7 @@ class MainActivity : AppCompatActivity() {
         setupModes()
         setupDns()
         setupAutoStart()
+        setupUpdates()
 
         btnRunTest.setOnClickListener { runLineTest() }
         btnCopyReport.setOnClickListener {
@@ -212,6 +214,8 @@ class MainActivity : AppCompatActivity() {
         EmyState.addStateListener(stateListener)
         EmyLog.addListener(logListener)
         showMissingApps()
+        UpdateCheck.clearIfUpdated(this)
+        UpdateCheck.check(this)
         refreshUi()
         refreshLog()
     }
@@ -305,6 +309,47 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupUpdates() {
+        btnUpdate = findViewById(R.id.btnUpdate)
+        btnUpdate.setOnClickListener { UpdateCheck.available(this)?.let { openDownload(it) } }
+
+        val sw = findViewById<SwitchMaterial>(R.id.swUpdateNotice)
+        sw.isChecked = EmyPrefs.isUpdateNotice(this)
+        sw.setOnCheckedChangeListener { _, checked ->
+            EmyPrefs.setUpdateNotice(this, checked)
+            if (checked) askNotifications()
+        }
+
+        val btn = findViewById<MaterialButton>(R.id.btnCheckUpdate)
+        btn.setOnClickListener {
+            btn.isEnabled = false
+            // Arka planda zaten bir kontrol sürüyorsa sonuç gelmez; düğme kilitli kalmasın.
+            btn.postDelayed({ btn.isEnabled = true }, 15_000)
+            UpdateCheck.check(this, force = true) { ok ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    btn.isEnabled = true
+                    val rel = UpdateCheck.available(this)
+                    when {
+                        !ok -> Toast.makeText(this, "Şu an kontrol edilemedi. İnternetini kontrol edip tekrar dene.", Toast.LENGTH_LONG).show()
+                        rel == null -> Toast.makeText(this, "En güncel sürümü kullanıyorsun.", Toast.LENGTH_SHORT).show()
+                        else -> MaterialAlertDialogBuilder(this)
+                            .setTitle("EMYDPI ${rel.name} çıktı")
+                            .setMessage("Dosya inince aç ve Güncelle'ye dokun. Ayarların korunur.")
+                            .setPositiveButton("İndir") { _, _ -> openDownload(rel) }
+                            .setNegativeButton("Sonra", null)
+                            .show()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun openDownload(rel: UpdateCheck.Release) {
+        runCatching { startActivity(UpdateCheck.downloadIntent(rel)) }
+            .onFailure { Toast.makeText(this, "İndirme sayfasını açacak bir tarayıcı bulunamadı.", Toast.LENGTH_LONG).show() }
+    }
+
     private fun setupModes() {
         val cur = EmyPrefs.getMode(this)
         rgModes.removeAllViews()
@@ -384,6 +429,10 @@ class MainActivity : AppCompatActivity() {
             ContextCompat.getColor(this, if (on) R.color.bad_red else R.color.accent)
         )
 
+        val update = UpdateCheck.available(this)
+        btnUpdate.visibility = if (update != null) View.VISIBLE else View.GONE
+        if (update != null) btnUpdate.text = "Yeni sürüm ${update.name} · İndir"
+
         val mode = EmyPrefs.getMode(this)
         val learned = EmyPrefs.getLearned(this)
         txtModeFact.text = if (mode == "auto") "Yöntem: Otomatik ($learned)" else "Yöntem: $mode (elle)"
@@ -419,6 +468,7 @@ class MainActivity : AppCompatActivity() {
         sb.append("EMYDPI ${EmyState.VERSION} (Android) bağlantı raporu\n")
         sb.append("Tarih: $dateStr\n")
         sb.append("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
+        sb.append("Telefon: ${Build.MANUFACTURER} ${Build.MODEL}\n")
         sb.append("Yöntem ayarı: ${EmyPrefs.getMode(this)}\n\n")
 
         Thread {

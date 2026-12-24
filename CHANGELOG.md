@@ -1,12 +1,18 @@
 # Değişiklik Günlüğü
 
-## [Android 3.0.0-beta.3] - yayımlanmadı
+## [Android 3.0.0] - yayımlanmadı
 
+Android sürümü betadan çıktı.
+
+- **Yeni sürüm bildirimi:** Yeni sürüm çıkınca bildirim gelir, ana ekranda **İndir** düğmesi görünür. Ayarlar'dan kapatılabilir.
 - **Telefon açılınca başlat** anahtarı Ayarlar'a eklendi. Telefon açılıp kilidi açıldıktan sonra EMYDPI kendiliğinden başlar.
 - Uygulama güncellendiğinde, öncesinde açıksa EMYDPI geri açılır.
 - Bildirim paneline tek dokunuşla açıp kapatan **EMYDPI düğmesi** eklendi.
 - Pil kısıtlamasını kaldırma düğmesi ve hatırlatması eklendi.
 - İnternet gelmeden başlatılırsa, bağlantı kurulunca yöntem yeniden kontrol edilir.
+- EMYDPI açıkken Android'in Wi-Fi bağlantısını sınırlı veri sayması giderildi.
+- Android arka planda başlatmaya izin vermezse uygulama çökmez.
+- Bağlantı raporuna telefon modeli eklendi.
 - Ayarlar ekranı küçük telefonlarda kaydırılabilir.
 
 ## [2.6.2] - 2026-12-24

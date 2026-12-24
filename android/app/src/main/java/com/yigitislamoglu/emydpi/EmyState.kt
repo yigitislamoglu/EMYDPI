@@ -7,7 +7,7 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 object EmyState {
-    const val VERSION = "3.0.0-beta.3"
+    const val VERSION = "3.0.0-rc.1"
     const val STATE_VERSION = "v9:"
 
     @Volatile var running: Boolean = false
@@ -74,6 +74,11 @@ object EmyPrefs {
     private const val K_DNS = "dns"
     private const val K_AUTOSTART = "autostart"
     private const val K_WAS_RUNNING = "was_running"
+    private const val K_UPD_NOTICE = "update_notice"
+    private const val K_UPD_LAST = "update_last_check"
+    private const val K_UPD_CODE = "update_code"
+    private const val K_UPD_NAME = "update_name"
+    private const val K_UPD_NOTIFIED = "update_notified"
 
     val DNS_CHOICES = listOf("auto" to "Otomatik (önerilen)", "cloudflare" to "Cloudflare", "google" to "Google", "adguard" to "AdGuard", "quad9" to "Quad9 (şifresiz yedek)")
 
@@ -94,6 +99,22 @@ object EmyPrefs {
     // Kullanıcı durdurmadıysa true kalır. Güncellemeden sonra geri açmak için kullanılır.
     fun wasRunning(ctx: Context) = sp(ctx).getBoolean(K_WAS_RUNNING, false)
     fun setWasRunning(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_WAS_RUNNING, v).apply()
+
+    fun isUpdateNotice(ctx: Context) = sp(ctx).getBoolean(K_UPD_NOTICE, true)
+    fun setUpdateNotice(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_UPD_NOTICE, v).apply()
+
+    fun getLastUpdateCheck(ctx: Context) = sp(ctx).getLong(K_UPD_LAST, 0L)
+    fun setLastUpdateCheck(ctx: Context, v: Long) = sp(ctx).edit().putLong(K_UPD_LAST, v).apply()
+
+    fun getNotifiedCode(ctx: Context) = sp(ctx).getLong(K_UPD_NOTIFIED, 0L)
+    fun setNotifiedCode(ctx: Context, v: Long) = sp(ctx).edit().putLong(K_UPD_NOTIFIED, v).apply()
+
+    fun getKnownRelease(ctx: Context): UpdateCheck.Release? {
+        val name = sp(ctx).getString(K_UPD_NAME, null) ?: return null
+        return UpdateCheck.Release(sp(ctx).getLong(K_UPD_CODE, 0L), name)
+    }
+    fun setKnownRelease(ctx: Context, r: UpdateCheck.Release) =
+        sp(ctx).edit().putLong(K_UPD_CODE, r.code).putString(K_UPD_NAME, r.name).apply()
 
     fun getMode(ctx: Context): String = sp(ctx).getString(K_MODE, "auto") ?: "auto"
     fun setMode(ctx: Context, mode: String) = sp(ctx).edit().putString(K_MODE, mode).apply()

@@ -18,6 +18,8 @@ import hev.htproxy.TProxyService
 import java.io.File
 import java.net.Socket
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
+import java.util.concurrent.TimeUnit
 
 class EmyVpnService : VpnService() {
 
@@ -45,6 +47,7 @@ class EmyVpnService : VpnService() {
     private val worker = Executors.newSingleThreadExecutor()
     private var netCallback: ConnectivityManager.NetworkCallback? = null
     private var tunPfd: ParcelFileDescriptor? = null
+    private var updateTimer: ScheduledExecutorService? = null
     @Volatile private var socks5: Socks5Server? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -53,7 +56,14 @@ class EmyVpnService : VpnService() {
             worker.execute { shutDown(null, startId) }
             return START_NOT_STICKY
         }
-        showNotification()
+        try {
+            showNotification()
+        } catch (e: Exception) {
+            // Android arka planda başlatmayı reddedebilir. Uygulama çökmesin.
+            EmyLog.add("[!] Android arka planda başlatmaya izin vermedi (${e.javaClass.simpleName}).")
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         val auto = intent?.action == ACTION_AUTO
         worker.execute {
             // Android'in "Her zaman açık VPN" özelliği bizden önce başlattıysa bağlantıyı koparma.
@@ -124,6 +134,8 @@ class EmyVpnService : VpnService() {
             .addAddress("198.18.0.1", 32)
             .addRoute("0.0.0.0", 0)
             .addDnsServer("198.18.0.2")
+            // Yoksa Android, Wi-Fi'deyken bile VPN'i sınırlı veri sayar ve uygulamalar indirmeyi kısar.
+            .setMetered(false)
 
         for (pkg in installed) {
             try { builder.addAllowedApplication(pkg) } catch (_: PackageManager.NameNotFoundException) { }
@@ -168,6 +180,11 @@ class EmyVpnService : VpnService() {
         }
 
         watchNetwork()
+        // Otomatik başlatmada uygulama ekranı hiç açılmayabilir; yeni sürümü buradan da kontrol et.
+        // Aralığı UpdateCheck belirler, saatlik deneme yalnızca internetsiz anları telafi eder.
+        updateTimer = Executors.newSingleThreadScheduledExecutor().also {
+            it.scheduleWithFixedDelay({ runCatching { UpdateCheck.check(this) } }, 1, 60, TimeUnit.MINUTES)
+        }
         EmyPrefs.setWasRunning(this, true)
         AutoStart.clearNotice(this)
         EmyState.running = true
@@ -197,6 +214,8 @@ class EmyVpnService : VpnService() {
         if (tunPfd == null && socks5 == null) return
         netCallback?.let { cb -> runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(cb) } }
         netCallback = null
+        updateTimer?.shutdownNow()
+        updateTimer = null
         runCatching {
             if (TProxyService.TProxyIsRunning()) TProxyService.TProxyStopService()
         }

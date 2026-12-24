@@ -39,7 +39,7 @@ Windows, internetten indirilen ve tanımadığı dosyalarda bunu gösterir. Dosy
 
 **Gereken:** Android 10 veya üzeri. Root gerekmez.
 
-1. **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0-beta.2/EMYDPI-Android.apk)** dosyasını telefonuna indir ve aç.
+1. **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0/EMYDPI-Android.apk)** dosyasını telefonuna indir ve aç.
 2. Telefon izin isterse bu kurulum için aç, **Yükle**'ye dokun.
 3. EMYDPI'yi aç, uygulamalarını seç, **Başlat**'a dokun ve VPN iznini onayla.
 4. Discord'u veya Roblox'u tamamen kapatıp yeniden aç.
