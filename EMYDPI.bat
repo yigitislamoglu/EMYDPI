@@ -1,7 +1,7 @@
 @echo off
 setlocal
-set "VER=2.6.2"
-title EMYDPI v%VER% - Discord + Roblox + Wattpad
+set "VER=2.7.3"
+title EMYDPI v%VER% - Discord + Roblox + Steam + Epic + Wattpad
 cd /d "%~dp0"
 
 :: Cift tiklama: arayuz acilir.  "EMYDPI.bat konsol": eski yazi menusu.
@@ -31,7 +31,7 @@ set "PS=powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0emydpi.ps1""
 :menu
 cls
 echo ==================================================
-echo          EMYDPI v%VER% - Discord + Roblox + Wattpad
+echo          EMYDPI v%VER% - Discord + Roblox + Steam + Epic + Wattpad
 echo   Sadece secilen servislerin trafigini DPI'dan
 echo   gecirir. Diger site ve DNS ayarlarina dokunmaz.
 echo   github.com/yigitislamoglu/EMYDPI
@@ -46,7 +46,7 @@ echo   [4] Proxy'yi durdur
 echo   [5] Baglanti testi  (hattina uyan yontemi bulur)
 echo   [6] Log goster
 echo   [7] Yontem sec      (gelismis, normalde gerekmez)
-echo   [8] Servis sec      (Discord / Roblox / Wattpad)
+echo   [8] Servis sec      (Discord / Roblox / Steam / Epic / Wattpad)
 echo   [9] Cloudflare DNS  (1.1.1.1 ac / sifirla)
 echo   [0] Cikis
 echo.
@@ -71,17 +71,23 @@ echo   Hangi servisler icin kurulsun?
 echo   [1] Discord + Roblox
 echo   [2] Sadece Discord
 echo   [3] Sadece Roblox
-echo   [4] Sadece Wattpad
-echo   [5] Tum servisler
+echo   [4] Sadece Steam
+echo   [5] Sadece Epic
+echo   [6] Steam + Epic
+echo   [7] Sadece Wattpad
+echo   [8] Tum servisler
 echo   [0] Geri
 echo.
 set "sv="
 set /p "sv=Seciminiz: "
 if "%sv%"=="1" ( %PS% -Action install -Services "Discord,Roblox" & pause & goto menu )
 if "%sv%"=="2" ( %PS% -Action install -Services "Discord"        & pause & goto menu )
-if "%sv%"=="4" ( %PS% -Action install -Services "Wattpad" & pause & goto menu )
-if "%sv%"=="5" ( %PS% -Action install -Services "Discord,Roblox,Wattpad" & pause & goto menu )
 if "%sv%"=="3" ( %PS% -Action install -Services "Roblox"         & pause & goto menu )
+if "%sv%"=="4" ( %PS% -Action install -Services "Steam"          & pause & goto menu )
+if "%sv%"=="5" ( %PS% -Action install -Services "Epic"           & pause & goto menu )
+if "%sv%"=="6" ( %PS% -Action install -Services "Steam,Epic"     & pause & goto menu )
+if "%sv%"=="7" ( %PS% -Action install -Services "Wattpad"        & pause & goto menu )
+if "%sv%"=="8" ( %PS% -Action install -Services "Discord,Roblox,Steam,Epic,Wattpad" & pause & goto menu )
 goto menu
 
 :cfdns

@@ -103,14 +103,20 @@ Discord güncelleyici  →  127.0.0.1:44380 (köprü)  →  TLS 1.3  →  update
 ağdadır. Bu durumda proxy yöntem değiştirmez. Wi-Fi değişimi, modem yeniden başlaması gibi ağ değişiklikleri
 algılanır ve öğrenilenler yenilenir.
 
-**Cloudflare öncelikli şifreli DNS (NRPT + DoH):** Kurulum, Windows'un NRPT özelliğiyle yalnızca seçilen servislerin (Discord, Roblox, Wattpad)
+**Cloudflare öncelikli şifreli DNS (NRPT + DoH):** Kurulum, Windows'un NRPT özelliğiyle yalnızca seçilen servislerin (Discord, Roblox, Wattpad, Steam, Epic)
 DNS sorgularını EMYDPI'nin yerel DNS sunucusuna (`127.53.53.53`) yönlendirir; sistemin genel DNS ayarına ve diğer
 sitelere dokunmaz. Gerçek IP'ler **7 DoH ve 2 UDP** sunucusundan çözülür: Cloudflare (`1.1.1.1`, `1.0.0.1`,
 `162.159.36.1`, `162.159.46.1`), Google (`8.8.8.8`, `8.8.4.4`), AdGuard (`94.140.14.140`) ve Quad9 (şifresiz UDP, `9.9.9.10:9953`,
 `149.112.112.10:9953`). Vodafone gibi hatlarda `1.1.1.1` veya AdGuard engellense bile otomatik yedeğe geçer. Bulunan
 IP'ler `emydpi-dns.txt` dosyasına önbelleklenir.
 
-**Güvenlik:** Proxy sadece seçili servislerin alan adlarına aracılık eder, başka bir adres gelirse reddeder.
+**Özel alan adları (`-CustomDomains`):** Panelden veya komut satırından girilen liste her zaman etkindir; ayrı bir anahtar yoktur. `hosts` dosyasına alan adının kendisi ve `www.` biçimi (`127.0.0.1`), NRPT'ye alan adının kendisi ve `.alanadi` biçimi (`DisplayName: EMYDPI:ozel`) eklenir; proxy izin listesine girer. Ayar `service.conf` dosyasındaki `custom=` satırında saklanır. Yalnızca HTTPS/443 (TCP) kapsanır; HTTP/80 ve UDP kapsam dışıdır. Tarayıcı kendi DoH/Şifreli DNS ayarını kullanıyorsa NRPT devre dışı kalır: alan adı ve `www.` hosts üzerinden yine açılır, diğer alt alanlar için tarayıcıda Güvenli DNS kapatılmalı veya sistem DNS'i kullanılmalıdır.
+
+**Otomatik kaynak keşfi**
+
+Listeyi değiştirip uyguladığında veya toplu yenilemeyi seçtiğinde EMYDPI her sitenin ana sayfasını çerez göndermeden okur. Tek site yenilemede yalnızca seçtiğin siteye bağlanır. Bulduğu kaynakları ilgili siteyle eşleştirerek yerel yapılandırmanın `cdn=` satırında saklar. Bir site yanıt vermezse önceki kayıtlarını korur. Sayfa açıldıktan sonra JavaScript ile üretilen bağlantılar bulunamayabilir.
+
+**Güvenlik:** Proxy seçili servislere, elle eklenen alan adları ile alt alanlarına ve otomatik bulunan kaynakların tam sunucu adlarına izin verir.
 DNS cevabında yerel/özel ağ adresi (`10.x`, `192.168.x`, `127.x` vb.) gelirse kabul etmez.
 
 ### Neden diğer DPI araçlarıyla birlikte çalışmaz?
@@ -164,7 +170,7 @@ Proxy logunda (arayüzde **Günlük** sayfasında) bu şöyle görünür:
 ```
 
 > **Neden sertifika hatası olmuyor?** Proxy TLS'i sonlandırmaz, yani araya girip kendi sertifikasını sunmaz.
-> Şifreleme doğrudan Discord/Roblox sunucusu ile senin uygulaman arasında kurulur, proxy sadece "kablo" görevi
+> Şifreleme doğrudan Discord/Roblox/Wattpad/Steam/Epic sunucusu ile senin uygulaman arasında kurulur, proxy sadece "kablo" görevi
 > görür. Bu yüzden sertifika kurmaya gerek yoktur ve proxy trafiğin içeriğini göremez.
 
 ## 4. Kurulumda ne oluyor?
@@ -179,15 +185,16 @@ Proxy logunda (arayüzde **Günlük** sayfasında) bu şöyle görünür:
 2. **hosts dosyası:** İlk değişiklikten önce yedek alınır (`hosts.emydpi.bak`). Ardından şu blok eklenir:
    ```
    # >>> EMYDPI BASLANGIC (otomatik - elle duzenlemeyin)
-   # Servisler: Discord,Roblox
+   # Servisler: Discord,Roblox,Wattpad,Steam,Epic
    127.0.0.1	discord.com
    127.0.0.1	gateway.discord.gg
    ...
    # <<< EMYDPI BITIS
    ```
+   Özel alan adı listesi doluysa aynı bloğa her alan adı için `127.0.0.1	ornek.com` ve `127.0.0.1	www.ornek.com` satırları da eklenir.
    Başka araçlardan kalmış aynı alan adlarına ait satırlar silinir; dosyanın geri kalanına dokunulmaz. Blok zaten
    doğruysa dosya hiç yazılmaz.
-3. **DNS ve tepsi:** Seçilen servisler için DNS kuralları eklenir. Ayrı bir `EMYDPI Tray` görevi,
+3. **DNS ve tepsi:** Seçilen servisler için NRPT kuralları eklenir; özel alan adları da `EMYDPI:ozel` görünen adıyla hem `alanadi` hem `.alanadi` olarak eklenir. Ayrı bir `EMYDPI Tray` görevi,
    oturum açıldığında yalnızca bildirim alanı simgesini başlatır. Hizmetin çalışması bu göreve bağlı değildir.
 4. DNS önbelleği temizlenir ve seçili uygulamalar yeniden açılır.
 
@@ -216,7 +223,7 @@ Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütunuyla `--
 
 **Yapar:**
 
-- `hosts` dosyasına sadece listedeki alan adları için `127.0.0.1` satırları ve Windows DNS istemcisine sadece bu servisler için NRPT kuralı (`127.53.53.53`) ekler.
+- `hosts` dosyasına sadece listedeki alan adları için `127.0.0.1` satırları ve Windows DNS istemcisine sadece bu servisler ile özel alan adları için NRPT kuralı (`127.53.53.53`) ekler. Özel alan adı listesi doluysa hosts'a alan adı + `www.`, NRPT'ye `alanadi` + `.alanadi` (`EMYDPI:ozel`) eklenir.
 - Discord seçiliyse güncelleme adresini Discord'un `settings.json` ve `launcher_settings.toml` ayar dosyalarına yazar.
 - Gerçek IP adreslerini öğrenmek için Cloudflare, Google, AdGuard üzerinden DoH veya Quad9 üzerinden UDP sunucularına sorgu gönderir.
   Sorguda sadece alan adı bulunur (ör. `discord.com`).
@@ -228,9 +235,9 @@ Görev Yöneticisi → Ayrıntılar ekranında **Komut satırı** sütunuyla `--
 
 - ❌ EMYDPI kendini otomatik güncellemez. Discord'un istediği güncelleme dosyalarını yalnızca Discord'a iletir.
 - ❌ Mesaj, ses ve giriş trafiğini çözmez, okumaz, kaydetmez. Yalnızca Discord güncelleme dosyaları köprüden açık hâlde geçer.
-- ❌ Sürücü kurmaz, DLL enjekte etmez, Discord/Roblox program dosyalarını değiştirmez.
+- ❌ Sürücü kurmaz, DLL enjekte etmez, Discord, Roblox, Wattpad, Steam veya Epic Games program dosyalarını değiştirmez.
 - ❌ Kurulum genel DNS ayarını korur. Cloudflare sistem DNS seçeneğini Ayarlar’dan ayrıca açabilirsin.
-- ❌ Hiçbir sunucuya veri, istatistik veya telemetri göndermez.
+- ❌ Kullanım istatistiği toplamaz ve telemetri göndermez.
 - ❌ Yönetici yetkisiyle sürekli çalışmaz (sadece kurulum/kaldırma anında).
 
 Windows kaynak kodunun tamamı pakettedir, istersen her satırını okuyabilirsin:

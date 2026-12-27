@@ -1,9 +1,10 @@
-﻿# EMYDPI v2.6.2 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
+﻿# EMYDPI v2.7.3 - Discord, Roblox, Steam, Epic ve Wattpad için yerel DPI/DNS atlatma
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
 # 1) hosts     : seçilen servislerin alan adları -> 127.0.0.1
 # 2) DNS kuralı: sadece bu servislerin DNS sorguları EMYDPI'ye gelir, cevap şifreli DNS'ten (önce Cloudflare) verilir
 # 3) sistem DNS: yalnızca kullanıcı Ayarlar bölümünden seçerse Cloudflare kullanır
 # 4) proxy     : 127.0.0.1:443'te dinler, ClientHello'yu operatörün okuyamayacağı şekilde gönderir
+# 5) özel alan adı: -CustomDomains listesi hosts + DNS kuralı (EMYDPI:ozel) + proxy'ye eklenir; yalnız HTTPS/443
 
 param(
     [ValidateSet('install', 'uninstall', 'start', 'stop', 'status', 'statusjson', 'test', 'log', 'clearlog', 'fixdiscord', 'cfdns', 'resetdns')]
@@ -11,8 +12,14 @@ param(
     # auto: hattına uyan yöntemi kendisi bulur. Diğerleri tek yöntemi zorlar.
     [ValidateSet('auto', 'splitsni', 'split2', 'tlsrec', 'tlsrecmid', 'tlsrec2', 'oob2', 'oob', 'oobmid', 'oobdis', 'disoob', 'disoobsni', 'splitdis', 'oobtls', 'disordersni', 'disordertls', 'disorder', 'recfrag', 'multi', 'frag')]
     [string]$Mode = 'auto',
-    # Virgülle ayrılmış: Discord,Roblox,Wattpad. Boş bırakılırsa mevcut kurulum (yoksa Discord ve Roblox) kullanılır.
+    # Virgülle ayrılmış: Discord,Roblox,Steam,Epic,Wattpad. Boş bırakılırsa mevcut kurulum (yoksa Discord ve Roblox) kullanılır.
     [string]$Services = '',
+    # Virgül/satır/boşlukla ayrılmış özel alan adları (ör. example.com). Hiç verilmezse kayıtlı liste korunur; boş metin bilerek verilirse temizler.
+    [string]$CustomDomains,
+    # Yeni siteler otomatik taranır. Kayıtlı bir siteyi tekrar taramak için alan adını ver.
+    [string]$RefreshCdn,
+    # Kayıtlı olanlar dahil her siteyi bir kez tara.
+    [switch]$RefreshAllCdn,
     # Aşağıdakiler boş bırakılırsa mevcut kurulumun ayarı korunur.
     # Şifreli DNS tercihi. Seçilen sunucu cevap vermezse diğerleri yine denenir.
     [ValidateSet('', 'auto', 'cloudflare', 'google', 'adguard', 'quad9')]
@@ -86,9 +93,11 @@ $ServiceDomains = [ordered]@{
         'discordcdn.com'
         # Resim/dosya yükleme sunucusu (storage.googleapis.com) engelli değil: doğrudan gider, daha hızlı
     )
-    # rbxcdn.com engelli değil, eklenmedi. Oyun sunucuları (UDP) IP ile bağlanır, engelli değil.
-    Roblox = @('roblox.com', 'ro.blox.com') + (@(
-        'www', 'web', 'apis', 'apis.rcs', 'auth', 'users', 'accountsettings', 'accountinformation',
+    # HTTPS içerikleri. Oyun sunucularının UDP bağlantıları değişmez.
+    Roblox = @('roblox.com', 'ro.blox.com', 'rbxcdn.com', 'setup.rbxcdn.com', 'images.rbxcdn.com',
+        'js.rbxcdn.com', 'css.rbxcdn.com', 'tr.rbxcdn.com', 'static.rbxcdn.com') +
+        @(0..7 | ForEach-Object { "t$_.rbxcdn.com" }) + (@(
+        'www', 'web', 'cdn.foundation', 'apis', 'apis.rcs', 'auth', 'users', 'accountsettings', 'accountinformation',
         'avatar', 'badges', 'catalog', 'chat', 'clientsettings', 'clientsettingscdn', 'contacts',
         'develop', 'economy', 'ecsv2', 'ephemeralcounters.api', 'friends', 'gamejoin', 'games',
         'groups', 'inventory', 'itemconfiguration', 'locale', 'notifications', 'premiumfeatures',
@@ -100,16 +109,136 @@ $ServiceDomains = [ordered]@{
         'pulsar', 'silver', 'contentstore', 'chatmoderation', 'groupsmoderation', 'textfilter',
         'gameinternationalization', 'engagementpayouts', 'economycreatorstats', 'midas', 'edge', 'events'
     ) | ForEach-Object { "$_.roblox.com" })
+    Steam = @(
+        'store.steampowered.com', 'www.steampowered.com', 'steampowered.com', 'api.steampowered.com',
+        'login.steampowered.com', 'help.steampowered.com', 'checkout.steampowered.com', 'client-download.steampowered.com',
+        'steamcommunity.com', 'www.steamcommunity.com', 'steamstatic.com', 'cdn.akamai.steamstatic.com',
+        'store.akamai.steamstatic.com', 'community.akamai.steamstatic.com', 'community.cloudflare.steamstatic.com',
+        'cdn.cloudflare.steamstatic.com', 'steamcdn-a.akamaihd.net', 'steamcommunity-a.akamaihd.net',
+        'steamuserimages-a.akamaihd.net', 'steamstore-a.akamaihd.net', 'steamgames.com', 'steam-chat.com'
+    )
+    Epic = @(
+        'epicgames.com', 'www.epicgames.com', 'store.epicgames.com', 'launcher.epicgames.com',
+        'accounts.epicgames.com', 'auth.epicgames.com', 'download.epicgames.com', 'cdn1.epicgames.com',
+        'cdn.epicgames.com', 'epicgamescdn.com', 'epicgames.dev', 'cdn2.unrealengine.com',
+        'epicgames-download1.akamaized.net',
+        'api.epicgames.dev', 'account-public-service-prod03.ol.epicgames.com',
+        'datarouter.ol.epicgames.com', 'distro-gateway-prod.ol.epicgames.com',
+        'content-download-egs.distro.on.epicgames.com', 'launcher-public-service-prod06.ol.epicgames.com',
+        'catalog-public-service-prod06.ol.epicgames.com', 'entitlement-public-service-prod08.ol.epicgames.com',
+        'launcher.store.epicgames.com', 'store-site-backend-static.ak.epicgames.com',
+        'download2.epicgames.com', 'download3.epicgames.com', 'download4.epicgames.com'
+    )
     Wattpad = @('wattpad.com', 'www.wattpad.com', 'api.wattpad.com', 'img.wattpad.com', 'a.wattpad.com', 'assets.wattpad.com', 'static.wattpad.com', 'covers.wattpad.com')
 }
 # DNS kuralı: bu adlar ve tüm alt alan adları
 $ServiceZones = @{
     Discord = @('discord.com', 'discord.gg', 'discord.media', 'discord.co', 'discord.new', 'discord.gift',
                 'discord.dev', 'discordapp.com', 'discordapp.net', 'discordcdn.com')
-    Roblox  = @('roblox.com', 'ro.blox.com')
+    Roblox  = @('roblox.com', 'ro.blox.com', 'rbxcdn.com')
+    Steam   = @('steampowered.com', 'steamcommunity.com', 'steamstatic.com', 'steamcontent.com',
+                'steamgames.com', 'steam-chat.com', 'steamdeck.com')
+    Epic    = @('epicgames.com', 'epicgames.dev', 'epicgamescdn.com', 'epicgames-download1.akamaized.net', 'cdn2.unrealengine.com')
     Wattpad = @('wattpad.com')
 }
 $AllServices = @($ServiceDomains.Keys)
+
+# ---------------- özel alan adları ----------------
+# Virgül/satır/noktalı virgül/boşlukla ayrılmış listeyi doğrular; kanonik (küçük harf, punycode) adları sırayla döndürür.
+function ConvertTo-CustomDomainList([string]$Raw) {
+    if ([string]::IsNullOrWhiteSpace($Raw)) { return @() }
+    $idn = New-Object Globalization.IdnMapping
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]'
+    $out = New-Object 'System.Collections.Generic.List[string]'
+    $lines = $Raw -split "`r?`n"
+    for ($li = 0; $li -lt $lines.Count; $li++) {
+        $parts = $lines[$li] -split '[\s,;]+'
+        foreach ($part in $parts) {
+            $rawPart = $part.Trim()
+            if (-not $rawPart) { continue }
+            $bad = ''
+            if ($rawPart -match '://') { $bad = 'adres şeması (http:// gibi) kullanılamaz' }
+            elseif ($rawPart -match '[/\\?#@]') { $bad = 'yol, sorgu veya özel karakter içeremez' }
+            elseif ($rawPart -match ':') { $bad = 'port veya IPv6 adresi içeremez' }
+            elseif ($rawPart -match '\*') { $bad = 'wildcard (*) kullanılamaz' }
+            $d = $rawPart.ToLowerInvariant().TrimEnd('.')
+            if (-not $bad -and -not $d) { $bad = 'boş' }
+            if (-not $bad) {
+                try { $d = $idn.GetAscii($d).ToLowerInvariant() } catch { $bad = 'geçersiz uluslararası karakter' }
+            }
+            if (-not $bad) {
+                $labels = @($d -split '\.')
+                if ($d.Length -gt 253) { $bad = '253 karakterden uzun' }
+                elseif (@($labels | Where-Object { -not $_ }).Count) { $bad = 'boş etiket (..)' }
+                elseif (@($labels | Where-Object { $_.Length -gt 63 }).Count) { $bad = 'etiket 63 karakterden uzun' }
+                elseif ($labels.Count -lt 2) { $bad = 'en az iki etiketli olmalı (ör. example.com)' }
+                elseif ($d -notmatch '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$') { $bad = 'geçersiz karakter veya etiket başı/sonu tire' }
+                else {
+                    $ip = $null
+                    $tld = $labels[$labels.Count - 1]
+                    if ([Net.IPAddress]::TryParse($d, [ref]$ip)) { $bad = 'IP adresi olamaz' }
+                    elseif ($tld -notmatch '[a-z]') { $bad = 'üst düzey alan adı en az bir harf içermeli' }
+                }
+            }
+            if ($bad) { throw "Geçersiz özel alan adı '$rawPart' (satır $($li + 1)): $bad." }
+            if ($seen.Add($d)) { $out.Add($d) }
+        }
+    }
+    return $out.ToArray()
+}
+
+function Get-CustomDomains([string]$Raw) {
+    return @(ConvertTo-CustomDomainList $Raw)
+}
+
+function Get-StoredCustomDomains {
+    if (-not ($ServiceConf -and (Test-Path -LiteralPath $ServiceConf))) { return @() }
+    $line = Get-Content -LiteralPath $ServiceConf -ErrorAction SilentlyContinue | Where-Object { $_ -like 'custom=*' } | Select-Object -First 1
+    if (-not $line) { return @() }
+    return @(ConvertTo-CustomDomainList ($line.Substring(7)))
+}
+
+# Otomatik kaynaklar "site|sunucu" çiftleridir. Aynı sunucu birkaç siteye bağlı olabilir.
+function Resolve-CdnLinks([string[]]$Sites, [string[]]$Previous, [string]$Saved, [string]$RefreshSite, [switch]$RefreshAll) {
+    # Her sitenin kayıtlarını ayrı tut. Aynı CDN farklı sitelerde kullanılabilir.
+    $bySite = @{}
+    foreach ($site in $Sites) { $bySite[$site] = [Collections.Generic.List[string]]::new() }
+    foreach ($pair in ($Saved -split ',')) {
+        $owner = ($pair -split '\|', 2)[0]
+        if ($owner -and $bySite.ContainsKey($owner)) { $bySite[$owner].Add($pair) }
+    }
+    $pending = @($Sites | Where-Object { $RefreshAll -or $Previous -notcontains $_ -or $_ -eq $RefreshSite })
+    if ($pending.Count) { Step "Otomatik CDN taraması · $($pending.Count) site" }
+    # Her satırın hatası kendi sonucuyla sınırlı. Proxy tarama boyunca çalışır.
+    $completed = 0
+    for ($i = 0; $i -lt $pending.Count; $i += 4) {
+        $jobs = [ordered]@{}
+        for ($j = $i; $j -lt [Math]::Min($i + 4, $pending.Count); $j++) {
+            $site = $pending[$j]
+            try { $jobs[$site] = [EmyProxy]::FindResourcesAsync($site) }
+            catch { $jobs[$site] = $null }
+        }
+        foreach ($site in $jobs.Keys) {
+            $completed++
+            $progress = "$completed/$($pending.Count) · $site"
+            try {
+                if (-not $jobs[$site]) { throw 'Tarama başlatılamadı.' }
+                $found = @($jobs[$site].GetAwaiter().GetResult() | Where-Object { $_ -and $_ -ne $site -and $_ -ne "www.$site" } | Sort-Object -Unique)
+                if ($found.Count) {
+                    $bySite[$site].Clear()
+                    foreach ($name in $found) { $bySite[$site].Add("$site|$name") }
+                    Ok "$progress · $($found.Count) kaynak bulundu."
+                } else {
+                    Info "$progress · Yeni kaynak yok. Kayıtlı adres sayısı $($bySite[$site].Count)."
+                }
+            } catch {
+                Info "$progress · CDN taraması tamamlanamadı. Kayıtlı adres sayısı $($bySite[$site].Count)."
+            }
+        }
+    }
+    $links = foreach ($site in $Sites) { $bySite[$site] }
+    return ($links -join ',')
+}
 
 # ---------------- DNS kuralı (NRPT) ----------------
 function Get-DnsRules { @(Get-DnsClientNrptRule -ErrorAction SilentlyContinue | Where-Object { $_.Comment -eq 'EMYDPI' }) }
@@ -118,19 +247,32 @@ function Remove-DnsRules {
     Get-DnsRules | ForEach-Object { try { Remove-DnsClientNrptRule -Name $_.Name -Force -ErrorAction Stop } catch { } }
 }
 
-function Set-DnsRules([string[]]$svc) {
+function Set-DnsRules([string[]]$svc, [string[]]$custom = @(), [string[]]$exact = @()) {
     Remove-DnsRules
-    $ns = @($svc | ForEach-Object { $ServiceZones[$_] } | ForEach-Object { $_; ".$_" })
-    Add-DnsClientNrptRule -Namespace $ns -NameServers $DnsIp -Comment 'EMYDPI' -DisplayName ('EMYDPI:' + ($svc -join ',')) | Out-Null
+    $ns = @()
+    if ($svc -and $svc.Count) {
+        $ns = @($svc | ForEach-Object { $ServiceZones[$_] } | ForEach-Object { $_; ".$_" })
+        Add-DnsClientNrptRule -Namespace $ns -NameServers $DnsIp -Comment 'EMYDPI' -DisplayName ('EMYDPI:' + ($svc -join ',')) | Out-Null
+    }
+    $cns = @($custom | Where-Object { $_ -and $ns -notcontains $_ } | ForEach-Object { $_; ".$_" })
+    $cns += @($exact | Where-Object { $_ -and $ns -notcontains $_ -and $cns -notcontains $_ })
+    if ($cns.Count) {
+        Add-DnsClientNrptRule -Namespace $cns -NameServers $DnsIp -Comment 'EMYDPI' -DisplayName 'EMYDPI:ozel' | Out-Null
+    }
 }
 
 # Kural gerçekten çalışıyor mu? hosts'ta olmayan bir alt alan adı sorulur.
-function Test-DnsRules([string[]]$svc) {
-    $name = 'emydpi-' + (Get-Random -Maximum 999999) + '.' + $ServiceZones[$svc[0]][0]
-    for ($i = 0; $i -lt 6; $i++) {
-        try { if (([Net.Dns]::GetHostAddresses($name) | ForEach-Object { "$_" }) -contains '127.0.0.1') { return $true } } catch { }
-        Start-Sleep -Milliseconds 500
-        Clear-DnsClientCache -ErrorAction SilentlyContinue
+function Test-DnsRules([string[]]$svc, [string[]]$custom = @()) {
+    $zones = @()
+    if ($svc -and $svc.Count -and $ServiceZones[$svc[0]]) { $zones += $ServiceZones[$svc[0]][0] }
+    if ($custom -and $custom.Count) { $zones += $custom[0] }
+    foreach ($zone in $zones) {
+        $name = 'emydpi-' + (Get-Random -Maximum 999999) + '.' + $zone
+        for ($i = 0; $i -lt 6; $i++) {
+            try { if (([Net.Dns]::GetHostAddresses($name) | ForEach-Object { "$_" }) -contains '127.0.0.1') { return $true } } catch { }
+            Start-Sleep -Milliseconds 500
+            Clear-DnsClientCache -ErrorAction SilentlyContinue
+        }
     }
     return $false
 }
@@ -258,10 +400,16 @@ function Get-InstalledServices {
         }
     }
     $m = [regex]::Match((Read-Hosts), '# Servisler: ([A-Za-z, ]+)')
-    if ($m.Success) { return @($m.Groups[1].Value -split '\s*,\s*' | Where-Object { $_ }) }
+    if ($m.Success) {
+        $selected = @($m.Groups[1].Value -split '\s*,\s*' | Where-Object { $_ })
+        return @($AllServices | Where-Object { $selected -contains $_ })
+    }
     if (Hosts-Active) { return @('Discord') }   # v1.0.0 kurulumu
-    $r = Get-DnsRules | Select-Object -First 1
-    if ($r -and $r.DisplayName -match '^EMYDPI:(.+)$') { return @($Matches[1] -split ',') }
+    $r = Get-DnsRules | Where-Object { $_.DisplayName -ne 'EMYDPI:ozel' } | Select-Object -First 1
+    if ($r -and $r.DisplayName -match '^EMYDPI:(.+)$') {
+        $selected = @($Matches[1] -split ',' | Where-Object { $_ })
+        return @($AllServices | Where-Object { $selected -contains $_ })
+    }
     return @()
 }
 
@@ -368,9 +516,11 @@ function Stop-Proxy {
     Get-ProxyProcs | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force } catch { } }
 }
 
-function Get-ProxyArgs([string[]]$SelectedServices = @(Get-InstalledServices)) {
+function Get-ProxyArgs([string[]]$SelectedServices = @(Get-InstalledServices), [string[]]$CustomList = @(Get-StoredCustomDomains)) {
     if (-not $SelectedServices) { $SelectedServices = @('Discord','Roblox') }
-    "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$ProxyPs1`" -Mode $Mode -Services $($SelectedServices -join ',')"
+    $line = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$ProxyPs1`" -Mode $Mode -Services $($SelectedServices -join ',')"
+    if ($CustomList -and $CustomList.Count) { $line += " -CustomDomains `"$($CustomList -join ',')`"" }
+    return $line
 }
 
 function Get-TaskHealth($task, [string]$proxyPath) {
@@ -442,7 +592,7 @@ function Register-Task([string[]]$SelectedServices) {
     $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
     $settings  = New-ProxyTaskSettings
     $registered = Register-ScheduledTask -TaskName $TaskName -Action $act -Trigger $trigger -Principal $principal `
-        -Settings $settings -Description 'EMYDPI - Discord/Roblox/Wattpad erişim proxy''si' -Force -ErrorAction Stop
+        -Settings $settings -Description 'EMYDPI - Discord/Roblox/Steam/Epic/Wattpad erişim proxy''si' -Force -ErrorAction Stop
     $health = Get-TaskHealth $registered $ProxyPs1
     if ($health) { throw "Otomatik başlatma görevi doğrulanamadı ($health). Onar ile yeniden dene." }
     Ok 'Arka plan bağlantısı oturum açıldığında kendiliğinden başlayacak.'
@@ -671,6 +821,11 @@ function Restart-Apps([string[]]$svc) {
             Info 'Roblox açık: kapatıp yeniden aç.'
         } else { Ok 'Roblox hazır, açabilirsin.' }
     }
+    $hasSteam = $svc -contains 'Steam'
+    $hasEpic  = $svc -contains 'Epic'
+    if ($hasSteam -and $hasEpic) { Info 'Steam/Epic açıksa kapatıp yeniden aç.' }
+    elseif ($hasSteam) { Info 'Steam açıksa kapatıp yeniden aç.' }
+    elseif ($hasEpic) { Info 'Epic açıksa kapatıp yeniden aç.' }
 }
 
 # ---------------- ön kontroller ----------------
@@ -816,7 +971,8 @@ function Test-DiscordManifest {
 
 function Invoke-LineTest([string[]]$svc) {
     Add-Type -Path $ProxyCs -ReferencedAssemblies 'System.dll', 'System.Core.dll', 'System.Security.dll'
-    $result = [EmyProxy]::Diagnose($LogFile, ($svc -join ','))
+    $custom = @(Get-StoredCustomDomains)
+    $result = [EmyProxy]::Diagnose($LogFile, ($svc -join ','), ($custom -join ','))
     if ($svc -contains 'Discord') {
         try { $ok = Test-DiscordManifest }
         catch { Bad 'Discord güncelleme adresi kontrol edilemedi.'; $ok = $false }
@@ -830,19 +986,49 @@ switch ($Action) {
     'install' {
         Test-Windows
         $svc = @(Resolve-Services)
-        $domains = @($svc | ForEach-Object { $ServiceDomains[$_] })
+        try {
+            $custom = @(if ($PSBoundParameters.ContainsKey('CustomDomains')) { ConvertTo-CustomDomainList $CustomDomains } else { Get-StoredCustomDomains })
+        } catch { Bad $_.Exception.Message; exit 1 }
+        $domainSeen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+        $domains = @()
+        foreach ($d in @($svc | ForEach-Object { $ServiceDomains[$_] })) { if ($domainSeen.Add($d)) { $domains += $d } }
+        foreach ($d in $custom) {
+            if ($domainSeen.Add($d)) { $domains += $d }
+            if ($d.Length -le 249 -and $d -notlike 'www.*' -and $domainSeen.Add('www.' + $d)) { $domains += 'www.' + $d }
+        }
 
         Step 'Kontroller'
         Resolve-Conflicts
         if (-not (Test-Port443)) { exit 4 }
 
+        $cdnLinks = ''
+        $cdnHosts = @()
+        if ($custom.Count) {
+            Add-Type -Path $ProxyCs -ReferencedAssemblies 'System.dll', 'System.Core.dll', 'System.Security.dll'
+            [EmyProxy]::PreferDns((Resolve-ServiceOption 'dns' $Dns))
+            $previous = @(Get-StoredCustomDomains)
+            $scanAll = $RefreshAllCdn -or (($custom -join ',') -ne ($previous -join ','))
+            $cdnLinks = Resolve-CdnLinks $custom $previous (Get-ServiceOption 'cdn') $RefreshCdn -RefreshAll:$scanAll
+            $cdnHosts = @([EmyProxy]::ParseCdnLinks(($custom -join ','), $cdnLinks))
+        }
         # Hizmet hazır olmadan yönlendirmeleri değiştirme.
         Step 'Windows hizmeti'
-        Install-ProxyService $svc
-        Step ('Yönlendirme: ' + ($svc -join ' ve '))
-        $lines = @($domains | ForEach-Object { "127.0.0.1`t$_" })
+        Install-ProxyService $svc $custom $cdnLinks
+
+        # Otomatik bulunan bir ad kullanıcının kendi hosts satırını kaldıramaz.
         $cur = Read-Hosts
         $outside = Remove-ForeignEntries (Remove-Block $cur) $domains
+        $reserved = @{}
+        foreach ($line in ($outside.Text -split "`r?`n")) {
+            foreach ($name in ((($line -split '#')[0].Trim() -split '\s+') | Select-Object -Skip 1)) {
+                $reserved[$name] = $true
+            }
+        }
+        $exact = @($cdnHosts | Where-Object { $_ -and -not $reserved.ContainsKey($_) -and $domainSeen.Add($_) })
+        $domains += $exact
+        Step ('Yönlendirme: ' + ($svc -join ' ve '))
+        if ($custom.Count) { Info ('Özel alan adları: ' + ($custom -join ', ')) }
+        $lines = @($domains | ForEach-Object { "127.0.0.1`t$_" })
         $m = [regex]::Match($cur, '(?s)' + [regex]::Escape($Begin) + '(.*?)' + [regex]::Escape($End))
         $curLines = @()
         if ($m.Success) { $curLines = @($m.Groups[1].Value -split "`r?`n" | Where-Object { $_ -like '127.0.0.1*' }) }
@@ -863,8 +1049,11 @@ switch ($Action) {
 
         Step 'Servis DNS kuralları'
         $dnsOk = $false
-        try { Set-DnsRules $svc; Clear-DnsClientCache -ErrorAction SilentlyContinue; $dnsOk = Test-DnsRules $svc } catch { }
-        if ($dnsOk) { Ok 'Seçilen servislerin DNS sorguları EMYDPI üzerinden çözülecek.' }
+        try { Set-DnsRules $svc $custom $exact; Clear-DnsClientCache -ErrorAction SilentlyContinue; $dnsOk = Test-DnsRules $svc $custom } catch { }
+        if ($dnsOk) {
+            Ok 'Seçilen servislerin DNS sorguları EMYDPI üzerinden çözülecek.'
+            if ($custom.Count) { Ok ('Özel alan adlarının DNS sorguları da EMYDPI üzerinden çözülecek: ' + ($custom -join ', ')) }
+        }
         else { Remove-DnsRules; Info 'DNS kuralı bu bilgisayarda kullanılamadı, hosts kayıtlarıyla devam ediliyor.' }
         Info 'Mevcut sistem DNS ayarı korundu. Cloudflare seçeneği Ayarlar bölümünde.'
         ipconfig /flushdns | Out-Null
@@ -921,7 +1110,7 @@ switch ($Action) {
         Stop-Proxy
         Clear-DiscordSettings
         Ok 'Proxy durduruldu.'
-        if ((Hosts-Active) -or (Get-DnsRules).Count) { Info 'Proxy kapalıyken Discord/Roblox/Wattpad bağlanamaz. Tekrar açmak için Başlat''a bas.' }
+        if ((Hosts-Active) -or (Get-DnsRules).Count) { Info 'Proxy kapalıyken Discord/Roblox/Steam/Epic/Wattpad bağlanamaz. Tekrar açmak için Başlat''a bas.' }
     }
 
     'test' {
@@ -986,7 +1175,7 @@ switch ($Action) {
         if ($service -and -not $t) { Bad 'Windows hizmeti onarım istiyor.' }
         $c = @(Get-Conflicts)
         if ($c.Count) { Bad ('Çakışan program çalışıyor: ' + (@($c | ForEach-Object { $_.Name } | Select-Object -Unique) -join ', ')) }
-        if (($h -or $d) -and -not $p) { Bad 'Proxy kapalı: Discord/Roblox/Wattpad bağlanamaz. [3] ile başlat.' }
+        if (($h -or $d) -and -not $p) { Bad 'Proxy kapalı: Discord/Roblox/Steam/Epic/Wattpad bağlanamaz. [3] ile başlat.' }
     }
 
     'statusjson' {
@@ -1006,6 +1195,8 @@ switch ($Action) {
         if (Test-Path $StateFile) { $learned = ([IO.File]::ReadAllText($StateFile)).Trim() -replace '^v\d+:', '' }
         [pscustomobject]@{
             services  = @(Get-InstalledServices)
+            custom    = @(Get-StoredCustomDomains)
+            cdn       = @((Get-ServiceOption 'cdn') -split ',' | Where-Object { $_ })
             hosts     = [bool](Hosts-Active)
             dns       = [bool]((Get-DnsRules).Count)
             sysdns    = [bool](SystemDns-IsCloudflare)

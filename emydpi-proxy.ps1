@@ -4,6 +4,7 @@ param(
     [ValidateSet('auto', 'splitsni', 'split2', 'tlsrec', 'tlsrecmid', 'tlsrec2', 'oob2', 'oob', 'oobmid', 'oobdis', 'disoob', 'disoobsni', 'splitdis', 'oobtls', 'disordersni', 'disordertls', 'disorder', 'recfrag', 'multi', 'frag')]
     [string]$Mode = 'auto',
     [string]$Services = 'Discord,Roblox',
+    [string]$CustomDomains = '',
     [string]$DnsIp = '127.53.53.53'
 )
 $ErrorActionPreference = 'Stop'
@@ -20,7 +21,7 @@ function Write-StartupFailure([string]$stage, [Exception]$failure) {
 }
 try {
     Add-Type -Path (Join-Path $dir 'emydpi-proxy.cs') -ReferencedAssemblies 'System.dll', 'System.Core.dll', 'System.Security.dll'
-    [EmyProxy]::SelectServices($Services)
+    [EmyProxy]::SelectServices($Services, $CustomDomains)
 } catch {
     Write-StartupFailure 'derleme' $_.Exception
     exit 1

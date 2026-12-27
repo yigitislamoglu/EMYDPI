@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="EMYDPI · Discord, Roblox ve Wattpad için yerel bağlantı aracı" width="100%">
+  <img src="assets/banner.svg" alt="EMYDPI · Discord, Roblox, Wattpad, Steam ve Epic Games için yerel bağlantı aracı" width="100%">
 </p>
 
 <p align="center">
@@ -10,6 +10,8 @@
 </p>
 
 EMYDPI, Türkiye'de Discord, Roblox ve Wattpad'e bağlanmanı kolaylaştıran ücretsiz ve açık kaynaklı bir araçtır. Uzak bir VPN sunucusu kullanmaz. Bağlantıyı kendi cihazında hazırlar ve doğrudan servise gönderir.
+
+Windows sürümünde Steam ve Epic Games profillerini de seçebilir, kendi sitelerini ekleyebilir ve bu sitelerin kullandığı kaynak adreslerini topluca bulabilirsin.
 
 ## İndir
 
@@ -32,7 +34,7 @@ Adım adım anlatım: **[Kurulum rehberi](docs/KURULUM.md)** · Takıldıysan: *
 1. **[EMYDPI.zip](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip)** dosyasını indir ve masaüstü gibi bir yere klasör olarak çıkar.
 2. Klasördeki **EMYDPI.bat** dosyasını aç, izin isterse **Evet** de.
 3. **Kur**'a bas ve bitmesini bekle.
-4. Discord veya Roblox açıksa kapatıp yeniden aç.
+4. Discord, Roblox, Wattpad, Steam veya Epic Games açıksa kapatıp yeniden aç.
 
 EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinden başlar. Paneli açmak için yine **EMYDPI.bat**'ı kullan.
 
@@ -74,8 +76,9 @@ Uyarı yanlış da olabilir, eline sahte bir dosya geçmiş de olabilir. **Antiv
 
 ## Neler yapar?
 
-- **Sadece seçtiğin servisler.** Diğer siteler ve uygulamalar EMYDPI'den geçmez.
+- **Windows’ta servis seçimi.** Discord, Roblox, Wattpad, Steam (mağaza ve topluluk) ve Epic Games (launcher ve mağaza) arasından seçim yapabilirsin. Varsayılan olarak Discord ve Roblox seçilidir.
 - **Yöntemi kendisi bulur.** 19 bağlantı yöntemini hattında dener, çalışanı kaydeder.
+- **Özel alan adları.** Engelli siteleri kendi alan adı listene ekleyebilirsin; liste her zaman etkindir. Yalnızca HTTPS/443 (TCP) kapsanır; HTTP/80 ve UDP çalışmaz, alt alanlar NRPT kuralıyla çözülür (tarayıcıda Güvenli DNS/DoH kapalı olmalı).
 - **Discord uygulamasının güncellemesini de taşır.** Tarayıcıda açılıp uygulamada takılan hatlar için ayrı bir güncelleme köprüsü vardır.
 - **Hesabına dokunmaz.** Mesajlarını ve şifreni okuyamaz, bilgisayarına sertifika kurmaz.
 
@@ -128,7 +131,24 @@ Hayır, iPhone sürümü yok.
 <details>
 <summary><b>Başka site veya oyun eklenebilir mi?</b></summary>
 
-Şu an Discord, Roblox ve Wattpad destekleniyor. İsteğini [öneri olarak yazabilirsin](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose).
+Windows’ta Discord, Roblox, Wattpad, Steam (mağaza/topluluk) ve Epic Games (launcher/mağaza) destekleniyor. Listede olmayan engelli siteler için **Ayarlar → Genel → Özel alan adları** kutusuna alan adını ekleyebilirsin (aşağıya bak). İsteğini [öneri olarak yazabilirsin](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose).
+
+</details>
+
+<details>
+<summary><b>Özel alan adı nasıl eklerim, neler kapsanır?</b></summary>
+
+1. **Ayarlar → Genel → Özel alan adları** bölümüne siteleri topluca yapıştır. Her site ayrı bir satıra yerleşir. Tam bağlantılardan yalnızca alan adı alınır. Aynı alan adı bir kez işlenir.
+2. Listeyi değiştirdikten sonra **Uygula**'ya bas. EMYDPI tüm satırları tarar ve bulduğu içerik dağıtım ağı (CDN) adreslerini otomatik kaydeder. Aynı anda en fazla dört ana sayfayı çerez ve oturum bilgisi olmadan okur. Bir site yanıt vermezse diğerleri işlenir ve o sitenin önceki kayıtları korunur.
+3. **CDN listesi** tüm sitelerin kaynaklarını satır sırasına göre gruplar. Listeye dokunmadan tekrar taramak için **Tümünü yenile**'ye bas. Yalnızca bir siteyi yenilemek için imleci ilgili satıra getirip **CDN listesi** içindeki numaralı düğmeyi kullan.
+
+- Bir siteyi listeden çıkardığında onun otomatik kayıtları kalkar. Başka bir sitenin kullandığı veya elle yazdığın adresler korunur.
+- Site başına en fazla 40 kaynak adı kaydedilir. Oynatıcı ayarlarında veya sayfada görünen video ve akış bağlantıları da taranır. Medya içeriği indirilmez. Yalnızca girişten veya oynatma başladıktan sonra görünen kaynaklar eksik kalabilir.
+- Ortak CDN servislerinde yalnızca bulunan sunucu adı eklenir. Bir alan adının tüm alt alanlarını da eklemek istiyorsan ana alan adını ayrı bir satıra yaz.
+- Yalnızca HTTPS üzerinden 443 portu desteklenir. HTTP/80 ve UDP kapsam dışındadır.
+- Windows, alan adı ve `www.` biçimi için `hosts` kayıtlarını kullanır. Alt alanlar Windows DNS kurallarıyla yönlendirilir. Tarayıcı kendi şifreli DNS sunucusunu kullanıyorsa alt alanlar için sistem DNS'ini seç veya gereken adları listeye ayrıca ekle.
+- Komut satırında `-CustomDomains "example.com,site.org"` yalnız alan adı kabul eder. Parametreyi atlamak listeyi korur. Boş değer listeyi temizler. Kurulumda kayıtlı siteleri topluca yeniden taramak için `-RefreshAllCdn`, tek site için `-RefreshCdn example.com` kullan.
+- Proxy trafiğin şifresini çözmez; liste yalnızca yönlendirme için kullanılır.
 
 </details>
 
@@ -136,7 +156,7 @@ Hayır, iPhone sürümü yok.
 
 - Mesajlaşma ve giriş trafiğinin şifresi EMYDPI'de çözülmez. Bağlantı senin uygulamanla servis arasında şifreli kalır.
 - **Tek istisna Discord güncelleme dosyalarıdır.** Köprü bunları sunucu sertifikasını doğrulayarak indirir ve bilgisayarının içinden Discord'a verir. Hesap verisi içermezler.
-- Telemetri yoktur. Panel yalnızca yeni sürüm var mı diye GitHub'a bakar.
+- Telemetri yoktur. Panel sürüm kontrolü için GitHub'a bağlanır. Özel listeyi değiştirip uyguladığında veya toplu yenileme yaptığında her sitenin ana sayfası okunur. Tek site yenilemede yalnızca seçtiğin siteye istek gönderilir. Kaynak listesi oluşturulurken üçüncü taraf adreslerine istek gönderilmez.
 - Günlükler cihazında kalır. Rapor paylaşmadan önce içeriğini gözden geçir.
 - Windows'ta `hosts` kayıtları, seçili servislere özel DNS kuralları ve bir Windows hizmeti eklenir. Kaldırınca geri alınır.
 
@@ -160,4 +180,4 @@ Bağlantının nasıl çalıştığını merak ediyorsan: **[EMYDPI nasıl çal�
 
 [Kurulum rehberi](docs/KURULUM.md) · [Sorun çözme](docs/SORUN-COZME.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Tüm sürümler](https://github.com/yigitislamoglu/EMYDPI/releases) · [Sorun bildir](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose)
 
-<sub>EMYDPI'nin Discord, Roblox veya Wattpad ile bağlantısı yoktur. [MIT lisansı](LICENSE) © Yiğit Can İslamoğlu</sub>
+<sub>EMYDPI'nin Discord, Roblox, Wattpad, Steam veya Epic Games ile bağlantısı yoktur. [MIT lisansı](LICENSE) © Yiğit Can İslamoğlu</sub>

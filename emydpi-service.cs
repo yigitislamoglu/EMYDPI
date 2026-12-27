@@ -11,7 +11,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("EMYDPI")]
 [assembly: AssemblyProduct("EMYDPI")]
-[assembly: AssemblyDescription("Discord, Roblox ve Wattpad için yerel bağlantı hizmeti")]
+[assembly: AssemblyDescription("Discord, Roblox, Steam, Epic, Wattpad ve özel alan adları için yerel bağlantı hizmeti")]
 [assembly: AssemblyCompany("github.com/yigitislamoglu/EMYDPI")]
 [assembly: AssemblyCopyright("MIT License")]
 [assembly: AssemblyVersion(EmyProxy.Version)]
@@ -21,6 +21,8 @@ public sealed class EmyServiceConfig
 {
     public string Mode;
     public string Services;
+    public string CustomDomains = "";
+    public string CdnLinks = "";
     public string Dns = "auto";
     public bool Bridge = true;
     public bool OnlyProblems;
@@ -41,7 +43,7 @@ public sealed class EmyServiceConfig
             int split = line.IndexOf('=');
             if (split <= 0) throw new InvalidDataException("Geçersiz hizmet ayarı.");
             string key = line.Substring(0, split), value = line.Substring(split + 1);
-            if (Array.IndexOf(new string[] { "mode", "services", "dns", "bridge", "tray", "log" }, key) < 0 || values.ContainsKey(key))
+            if (Array.IndexOf(new string[] { "mode", "services", "dns", "bridge", "tray", "log", "custom", "cdn" }, key) < 0 || values.ContainsKey(key))
                 throw new InvalidDataException("Geçersiz hizmet ayarı.");
             values.Add(key, value);
         }
@@ -49,11 +51,21 @@ public sealed class EmyServiceConfig
             throw new InvalidDataException("Geçersiz yöntem veya servis.");
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (string service in values["services"].Split(','))
-            if ((service != "Discord" && service != "Roblox" && service != "Wattpad") || !seen.Add(service))
+            if ((service != "Discord" && service != "Roblox" && service != "Steam" && service != "Epic" && service != "Wattpad") || !seen.Add(service))
                 throw new InvalidDataException("Geçersiz servis seçimi.");
+        string custom = "";
+        if (values.TryGetValue("custom", out custom))
+        {
+            try { EmyProxy.ParseCustomDomains(custom); }
+            catch (FormatException) { throw new InvalidDataException("Geçersiz özel alan adı."); }
+        }
+        string links;
+        values.TryGetValue("cdn", out links);
+        try { EmyProxy.ParseCdnLinks(custom, links); }
+        catch (FormatException) { throw new InvalidDataException("Geçersiz CDN kaydı."); }
         Choice(values, "tray", "on", "on", "off");
         return new EmyServiceConfig {
-            Mode = values["mode"], Services = values["services"],
+            Mode = values["mode"], Services = values["services"], CustomDomains = custom ?? "", CdnLinks = links ?? "",
             Dns = Choice(values, "dns", "auto", "auto", "cloudflare", "google", "adguard", "quad9"),
             Bridge = Choice(values, "bridge", "on", "on", "off") == "on",
             OnlyProblems = Choice(values, "log", "normal", "normal", "problems") == "problems"
@@ -87,7 +99,7 @@ public sealed class EmyWindowsService : ServiceBase
     {
         EmyServiceConfig config = EmyServiceConfig.Load(Path.Combine(root, "service.conf"));
         string log = Path.Combine(root, "Data", "emydpi.log");
-        EmyProxy.SelectServices(config.Services);
+        EmyProxy.SelectServices(config.Services, config.CustomDomains, config.CdnLinks);
         EmyProxy.PreferDns(config.Dns);
         EmyProxy.OnlyProblems = config.OnlyProblems;
         if (!config.Bridge) EmyProxy.UpdateBridgePort = 0;
@@ -138,7 +150,8 @@ public sealed class EmyWindowsService : ServiceBase
         if (args.Length == 3 && args[0] == "--diagnose")
         {
             UseUtf8Output();
-            return EmyProxy.Diagnose(args[2], args[1]);
+            EmyServiceConfig config = EmyServiceConfig.Load(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "service.conf"));
+            return EmyProxy.Diagnose(args[2], args[1], config.CustomDomains);
         }
         if (args.Length == 1 && args[0] == "--update-tls")
         {

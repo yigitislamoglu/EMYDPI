@@ -60,7 +60,7 @@ function Register-TrayTask {
     Start-ScheduledTask -TaskName $TrayTask -ErrorAction Stop
 }
 
-$ServiceOptionDefaults = @{ dns = 'auto'; bridge = 'on'; tray = 'on'; log = 'normal' }
+$ServiceOptionDefaults = @{ dns = 'auto'; bridge = 'on'; tray = 'on'; log = 'normal'; custom = ''; cdn = '' }
 # Kurulu hizmetin ayarı. Eski sürüm dosyalarında satır yoksa varsayılan döner.
 function Get-ServiceOption([string]$Name) {
     if ($ServiceConf -and (Test-Path -LiteralPath $ServiceConf)) {
@@ -71,13 +71,14 @@ function Get-ServiceOption([string]$Name) {
 }
 function Resolve-ServiceOption([string]$Name, [string]$Given) { if ($Given) { $Given } else { Get-ServiceOption $Name } }
 
-function Get-ServiceConfigLines([string[]]$SelectedServices) {
+function Get-ServiceConfigLines([string[]]$SelectedServices, [string[]]$CustomList = @(), [string]$CdnLinks = '') {
     [string[]]@("mode=$Mode", ('services=' + ($SelectedServices -join ',')),
         ('dns=' + (Resolve-ServiceOption 'dns' $Dns)), ('bridge=' + (Resolve-ServiceOption 'bridge' $Bridge)),
-        ('tray=' + (Resolve-ServiceOption 'tray' $Tray)), ('log=' + (Resolve-ServiceOption 'log' $LogLevel)))
+        ('tray=' + (Resolve-ServiceOption 'tray' $Tray)), ('log=' + (Resolve-ServiceOption 'log' $LogLevel)),
+        ('custom=' + ($CustomList -join ',')), ('cdn=' + $CdnLinks))
 }
 
-function Install-ProxyService([string[]]$SelectedServices) {
+function Install-ProxyService([string[]]$SelectedServices, [string[]]$CustomList = @(), [string]$CdnLinks = '') {
     $old = Get-ProxyService
     if ($old -and -not (Test-ProxyServiceOwner $old)) { throw 'Aynı adlı farklı bir Windows hizmeti var.' }
     if ($old -and (([string]$old.StartName) -replace '\s', '') -ine 'NTAUTHORITY\LocalService') {
@@ -108,7 +109,7 @@ function Install-ProxyService([string[]]$SelectedServices) {
         if (-not (Wait-ProxyExecutableStopped)) { throw 'Hizmet veya tepsi işlemi hâlâ açık.' }
         if ($hadExe) { [IO.File]::Replace($candidate, $ServiceExe, $backup); $replaced = $true }
         else { [IO.File]::Move($candidate, $ServiceExe); $replaced = $true }
-        [IO.File]::WriteAllLines($ServiceConf, (Get-ServiceConfigLines $SelectedServices), [Text.Encoding]::ASCII)
+        [IO.File]::WriteAllLines($ServiceConf, (Get-ServiceConfigLines $SelectedServices $CustomList $CdnLinks), [Text.Encoding]::ASCII)
         if (-not $old) {
             $result = Invoke-CimMethod -ClassName Win32_Service -MethodName Create -Arguments @{
                 Name = $ServiceName; DisplayName = 'EMYDPI Proxy'; PathName = ('"' + $ServiceExe + '"')

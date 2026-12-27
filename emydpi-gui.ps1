@@ -3,7 +3,7 @@
 param([switch]$NoElevate)
 
 $ErrorActionPreference = 'Stop'
-$Version = '2.6.2'
+$Version = '2.7.3'
 $Dir     = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Main    = Join-Path $Dir 'emydpi.ps1'
 $ServiceDir = Join-Path $env:ProgramFiles 'EMYDPI'
@@ -136,10 +136,11 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
-          <Border x:Name="card" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16,12">
+          <Border x:Name="card" Background="{StaticResource Card}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="16,5">
             <Grid>
-              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
-              <Border x:Name="track" Width="40" Height="22" CornerRadius="11" Background="#4A5088" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <ContentPresenter Margin="0,0,14,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+              <Border Grid.Column="1" x:Name="track" Width="40" Height="22" CornerRadius="11" Background="#4A5088" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Ellipse x:Name="knob" Width="16" Height="16" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="3,0,3,0"/>
               </Border>
             </Grid>
@@ -161,10 +162,11 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
       <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
-          <Border x:Name="card" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,16">
+          <Border x:Name="card" Background="Transparent" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,11">
             <Grid>
-              <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Left"/>
-              <Border x:Name="track" Width="40" Height="22" CornerRadius="11" Background="#4A5088" HorizontalAlignment="Right" VerticalAlignment="Center">
+              <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <ContentPresenter Margin="0,0,14,0" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+              <Border Grid.Column="1" x:Name="track" Width="40" Height="22" CornerRadius="11" Background="#4A5088" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Ellipse x:Name="knob" Width="16" Height="16" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="3,0,3,0"/>
               </Border>
             </Grid>
@@ -207,13 +209,13 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="RadioButton">
           <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="10,7">
-            <StackPanel Orientation="Horizontal">
+            <DockPanel>
               <Grid Width="18" Height="18" Margin="0,0,12,0">
                 <Ellipse x:Name="ring" Stroke="#7A81BA" StrokeThickness="2"/>
                 <Ellipse x:Name="dot" Width="8" Height="8" Fill="#FFFFFF" Visibility="Collapsed"/>
               </Grid>
               <ContentPresenter VerticalAlignment="Center"/>
-            </StackPanel>
+            </DockPanel>
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#2A2E5C"/></Trigger>
@@ -330,16 +332,19 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
           <Grid x:Name="Facts">
             <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <!-- bağlantı haritası: hatların rengini Update-Map ayarlar -->
-            <Canvas Width="806" Height="244" VerticalAlignment="Center">
-              <Path x:Name="RouteIn" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M124,122 L284,122"/>
-              <Path x:Name="RouteDiscord" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,122 C454,122 446,34 528,34"/>
-              <Path x:Name="RouteRoblox" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,122 L528,122"/>
-              <Path x:Name="RouteWattpad" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,122 C454,122 446,210 528,210"/>
-              <StackPanel Canvas.Left="0" Canvas.Top="82" Width="112">
+            <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="0,0,0,12">
+            <Canvas Width="806" Height="296">
+              <Path x:Name="RouteIn" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M124,148 L284,148"/>
+              <Path x:Name="RouteDiscord" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,148 C454,148 446,28 528,28"/>
+              <Path x:Name="RouteRoblox" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,148 L528,88"/>
+              <Path x:Name="RouteSteam" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,148 L528,148"/>
+              <Path x:Name="RouteEpic" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,148 C454,148 446,208 528,208"/>
+              <Path x:Name="RouteWattpad" Stroke="#3B4078" StrokeThickness="4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeDashCap="Round" Data="M372,148 C454,148 446,268 528,268"/>
+              <StackPanel Canvas.Left="0" Canvas.Top="108" Width="112">
                 <TextBlock Text="&#xE7F8;" FontFamily="Segoe MDL2 Assets" FontSize="58" Foreground="#C9CEF5" HorizontalAlignment="Center"/>
                 <TextBlock Text="Bilgisayarın" Style="{StaticResource H2}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
               </StackPanel>
-              <Grid Canvas.Left="280" Canvas.Top="74" Width="96" Height="96">
+              <Grid Canvas.Left="280" Canvas.Top="100" Width="96" Height="96">
                 <Viewbox Width="96" Height="96"><Border CornerRadius="8" Width="32" Height="32">
                 <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#707CFF" Offset="0"/><GradientStop Color="#4A54E1" Offset="1"/></LinearGradientBrush></Border.Background>
                 <Canvas>
@@ -351,16 +356,23 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
                   <TextBlock x:Name="StateIcon" Text="&#xE895;" Style="{StaticResource Ico}" FontSize="13" Foreground="#FFFFFF" HorizontalAlignment="Center"/>
                 </Border>
               </Grid>
-              <ToggleButton x:Name="CbDiscord" Canvas.Left="536" Canvas.Top="0" Width="270" Height="68" Style="{StaticResource Switch}" IsChecked="True" AutomationProperties.Name="Discord">
+              <ToggleButton x:Name="CbDiscord" Canvas.Left="536" Canvas.Top="0" Width="270" Height="56" Style="{StaticResource Switch}" IsChecked="True" AutomationProperties.Name="Discord">
                 <StackPanel><TextBlock Text="Discord" Style="{StaticResource H2}"/><TextBlock Text="Mesaj ve ses" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
               </ToggleButton>
-              <ToggleButton x:Name="CbRoblox" Canvas.Left="536" Canvas.Top="88" Width="270" Height="68" Style="{StaticResource Switch}" IsChecked="True" AutomationProperties.Name="Roblox">
+              <ToggleButton x:Name="CbRoblox" Canvas.Left="536" Canvas.Top="60" Width="270" Height="56" Style="{StaticResource Switch}" IsChecked="True" AutomationProperties.Name="Roblox">
                 <StackPanel><TextBlock Text="Roblox" Style="{StaticResource H2}"/><TextBlock Text="Giriş ve oyun" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
               </ToggleButton>
-              <ToggleButton x:Name="CbWattpad" Canvas.Left="536" Canvas.Top="176" Width="270" Height="68" Style="{StaticResource Switch}" IsChecked="False" AutomationProperties.Name="Wattpad">
+              <ToggleButton x:Name="CbSteam" Canvas.Left="536" Canvas.Top="120" Width="270" Height="56" Style="{StaticResource Switch}" IsChecked="False" AutomationProperties.Name="Steam">
+                <StackPanel><TextBlock Text="Steam" Style="{StaticResource H2}"/><TextBlock Text="Mağaza ve topluluk" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
+              </ToggleButton>
+              <ToggleButton x:Name="CbEpic" Canvas.Left="536" Canvas.Top="180" Width="270" Height="56" Style="{StaticResource Switch}" IsChecked="False" AutomationProperties.Name="Epic">
+                <StackPanel><TextBlock Text="Epic" Style="{StaticResource H2}"/><TextBlock Text="Launcher ve mağaza" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
+              </ToggleButton>
+              <ToggleButton x:Name="CbWattpad" Canvas.Left="536" Canvas.Top="240" Width="270" Height="56" Style="{StaticResource Switch}" IsChecked="False" AutomationProperties.Name="Wattpad">
                 <StackPanel><TextBlock Text="Wattpad" Style="{StaticResource H2}"/><TextBlock Text="Hikâye ve kapak" Style="{StaticResource FactName}" Margin="0,2,0,0"/></StackPanel>
               </ToggleButton>
             </Canvas>
+            </Viewbox>
             <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,16,0,0">
               <StackPanel>
             <Grid>
@@ -441,9 +453,21 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
         <TextBlock x:Name="VerText" Grid.Row="1" Foreground="#8F96C4" FontSize="12.5" VerticalAlignment="Center" Margin="14,16,0,0"/>
 
         <ScrollViewer x:Name="SetGeneral" Grid.Column="2" VerticalScrollBarVisibility="Auto" Focusable="False">
-          <StackPanel Margin="0,-12,0,0">
+          <StackPanel Margin="0,0,12,0">
+              <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,14">
+                <StackPanel>
+                  <DockPanel>
+                    <Button x:Name="RefreshAllBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Height="34" Margin="8,0,0,0" Content="Tümünü yenile" IsEnabled="False" ToolTip="Kayıtlı tüm sitelerin CDN adreslerini yeniden bul ve uygula"/>
+                    <Button x:Name="FindCdnBtn" DockPanel.Dock="Right" Style="{StaticResource Btn}" Height="34" Content="CDN listesi" IsEnabled="False" ToolTip="Her sitenin CDN adreslerini birlikte göster"/>
+                    <TextBlock Text="Özel alan adları" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                  </DockPanel>
+                  <TextBlock Style="{StaticResource Sub}" Margin="0,2,0,8" Text="Siteleri topluca yapıştır. Uygula düğmesi her satırdaki site için CDN adreslerini bulup kaydeder."/>
+                  <TextBox x:Name="TxtCustomDomains" Height="116" AcceptsReturn="True" AcceptsTab="False" TextWrapping="NoWrap" FontFamily="Consolas" TextBlock.LineHeight="21" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Hidden" Background="#111329" Foreground="#F1F2FF" CaretBrush="#F1F2FF" BorderBrush="#32376B" BorderThickness="1" Padding="8,6" FontSize="13" SelectionBrush="#4A54E1"/>
+                  <TextBlock x:Name="TxtCustomHint" Style="{StaticResource Sub}" Margin="0,6,0,0" Text="Her satıra bir alan adı. Örn: example.com"/>
+                </StackPanel>
+              </Border>
               <ToggleButton x:Name="SwBridge" Style="{StaticResource SwitchRow}" IsChecked="True" AutomationProperties.Name="Discord güncelleme köprüsü">
-                <StackPanel MaxWidth="500" HorizontalAlignment="Left"><TextBlock Text="Discord güncelleme köprüsü" Style="{StaticResource H2}"/><TextBlock Text="Güncelleyiciyi bu bilgisayar üzerinden TLS 1.3 ile bağlar. Discord güncellemede takılıyorsa açık kalsın." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
+                <StackPanel MaxWidth="500" HorizontalAlignment="Left"><TextBlock Text="Discord güncelleme köprüsü" Style="{StaticResource H2}"/><TextBlock Text="Discord güncellemede takılıyorsa TLS 1.3 köprüsünü açık tut." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
               </ToggleButton>
               <ToggleButton x:Name="SwTray" Style="{StaticResource SwitchRow}" IsChecked="True" AutomationProperties.Name="Bildirim alanı simgesi">
                 <StackPanel MaxWidth="500" HorizontalAlignment="Left"><TextBlock Text="Bildirim alanı simgesi" Style="{StaticResource H2}"/><TextBlock Text="Oturum açılınca simge başlar. Kapatsan da bağlantı arka planda çalışır." Style="{StaticResource Sub}" Margin="0,2,0,0"/></StackPanel>
@@ -618,7 +642,7 @@ function Add-Row($panel, $scroll, [string]$line, [string]$time, [switch]$Split) 
         if ($Split -and $t -match '^(.{2,48}?): ([^:]{2,40})$') {
             $t = $Matches[1]
             $v = New-Object Windows.Controls.TextBlock
-            $v.Text = $Matches[2]; $v.FontSize = 13; $v.Foreground = Brush $k.T
+            $v.Text = $Matches[2]; $v.Margin = '16,0,0,0'; $v.FontSize = 13; $v.Foreground = Brush $k.T
             [Windows.Controls.DockPanel]::SetDock($v, 'Right')
             $null = $g.Children.Add($v)
         }
@@ -699,7 +723,7 @@ function Start-Emy([string]$argLine, [scriptblock]$done, $panel, $scroll, [switc
 $script:busy = $false
 function Set-Busy([bool]$busy) {
     $script:busy = $busy
-    foreach ($b in 'InstallBtn', 'PowerBtn', 'CbDiscord', 'CbRoblox', 'CbWattpad', 'UninstallBtn', 'TestBtn', 'ModePanel', 'CfDnsBtn', 'DnsPanel',
+    foreach ($b in 'InstallBtn', 'PowerBtn', 'CbDiscord', 'CbRoblox', 'CbSteam', 'CbEpic', 'CbWattpad', 'TxtCustomDomains', 'FindCdnBtn', 'RefreshAllBtn', 'UninstallBtn', 'TestBtn', 'ModePanel', 'CfDnsBtn', 'DnsPanel',
                    'SwBridge', 'SwTray', 'SwLog', 'FixDiscordBtn', 'ClearLogBtn', 'ResetSetBtn', 'BackBtn') { $ui[$b].IsEnabled = -not $busy }
     $win.Cursor = $(if ($busy) { [Windows.Input.Cursors]::AppStarting } else { $null })
     if ($busy) { $ui.ApplyBtn.IsEnabled = $false } else { Update-Buttons }
@@ -731,10 +755,10 @@ $Modes = @(
 function Add-Option($panel, [string]$group, [string]$key, [string]$name, [string]$desc, [bool]$checked, [int]$width) {
     $rb = New-Object Windows.Controls.RadioButton
     $rb.Style = $win.FindResource('Opt'); $rb.GroupName = $group; $rb.Tag = $key; $rb.IsChecked = $checked
-    $sp = New-Object Windows.Controls.StackPanel; $sp.Orientation = 'Horizontal'
+    $sp = New-Object Windows.Controls.DockPanel
     $a = New-Object Windows.Controls.TextBlock; $a.Text = $name; $a.FontWeight = 'SemiBold'; $a.FontSize = 13.5; $a.Foreground = Brush '#F1F2FF'
-    if ($width) { $a.Width = $width } else { $a.Margin = '0,0,12,0' }
-    $b = New-Object Windows.Controls.TextBlock; $b.Text = $desc; $b.FontSize = 13; $b.Foreground = Brush '#AEB4DC'
+    if ($width) { $a.MinWidth = $width }; $a.Margin = '0,0,12,0'
+    $b = New-Object Windows.Controls.TextBlock; $b.Text = $desc; $b.TextWrapping = 'Wrap'; $b.FontSize = 13; $b.Foreground = Brush '#AEB4DC'
     $null = $sp.Children.Add($a); $null = $sp.Children.Add($b)
     $rb.Content = $sp
     $rb.Add_Checked({ Update-Buttons })
@@ -753,6 +777,76 @@ foreach ($d in $DnsChoices) { Add-Option $ui.DnsPanel 'dns' $d[0] $d[1] $d[2] ($
 function Get-Choice($panel) { [string]($panel.Children | Where-Object { $_.IsChecked } | Select-Object -First 1).Tag }
 function Set-Choice($panel, [string]$key) { foreach ($rb in $panel.Children) { if ($rb.Tag -eq $key) { $rb.IsChecked = $true } } }
 
+# Özel alan adı doğrulaması (emydpi.ps1 ConvertTo-CustomDomainList ile aynı kurallar)
+function ConvertTo-CustomInput([string]$Raw) {
+    if ([string]::IsNullOrWhiteSpace($Raw)) { return @() }
+    $idn = New-Object Globalization.IdnMapping
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]'
+    $out = New-Object 'System.Collections.Generic.List[string]'
+    $lines = $Raw -split '\r\n?|\n|\u2028|\u2029'
+    for ($li = 0; $li -lt $lines.Count; $li++) {
+        # Virgül ve noktalı virgül bir bağlantının yolunda veya sorgusunda yer alabilir.
+        $parts = foreach ($token in ($lines[$li].Trim() -split '\s+')) {
+            if ($token -match '[?#]') { $token }
+            elseif ($token -match '/') { $token -split '[,;](?=https?://)' }
+            else { $token -split '[,;]+' }
+        }
+        foreach ($part in $parts) {
+            $rawPart = $part.Trim()
+            if (-not $rawPart) { continue }
+            if ($rawPart -match '^https?://' -or ($rawPart -notmatch '://' -and $rawPart -match '^[^/]+[/?#]')) {
+                $address = $(if ($rawPart -match '^https?://') { $rawPart } else { "https://$rawPart" })
+                $uri = $null
+                if ($address -match '[\s\\]' -or -not [Uri]::TryCreate($address, [UriKind]::Absolute, [ref]$uri) -or
+                    $uri.UserInfo -or -not $uri.IsDefaultPort -or $uri.HostNameType -ne [UriHostNameType]::Dns) {
+                    throw "Satır $($li + 1) için geçerli bir site adresi gir."
+                }
+                $rawPart = $uri.Host
+            }
+            $bad = ''
+            if ($rawPart -match '://') { $bad = 'adres şeması (http:// gibi) kullanılamaz' }
+            elseif ($rawPart -match '[/\\?#@]') { $bad = 'yol, sorgu veya özel karakter içeremez' }
+            elseif ($rawPart -match ':') { $bad = 'port veya IPv6 adresi içeremez' }
+            elseif ($rawPart -match '\*') { $bad = 'wildcard (*) kullanılamaz' }
+            $d = $rawPart.ToLowerInvariant().TrimEnd('.')
+            if (-not $bad -and -not $d) { $bad = 'boş' }
+            if (-not $bad) {
+                try { $d = $idn.GetAscii($d).ToLowerInvariant() } catch { $bad = 'geçersiz uluslararası karakter' }
+            }
+            if (-not $bad) {
+                $labels = @($d -split '\.')
+                if ($d.Length -gt 253) { $bad = '253 karakterden uzun' }
+                elseif (@($labels | Where-Object { -not $_ }).Count) { $bad = 'boş etiket (..)' }
+                elseif (@($labels | Where-Object { $_.Length -gt 63 }).Count) { $bad = 'etiket 63 karakterden uzun' }
+                elseif ($labels.Count -lt 2) { $bad = 'en az iki etiketli olmalı (ör. example.com)' }
+                elseif ($d -notmatch '^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$') { $bad = 'geçersiz karakter veya etiket başı/sonu tire' }
+                else {
+                    $ip = $null
+                    $tld = $labels[$labels.Count - 1]
+                    if ([Net.IPAddress]::TryParse($d, [ref]$ip)) { $bad = 'IP adresi olamaz' }
+                    elseif ($tld -notmatch '[a-z]') { $bad = 'üst düzey alan adı en az bir harf içermeli' }
+                }
+            }
+            if ($bad) { throw "Geçersiz özel alan adı '$rawPart' (satır $($li + 1)): $bad." }
+            if ($seen.Add($d)) { $out.Add($d) }
+        }
+    }
+    return $out.ToArray()
+}
+# Kutudaki metni doğrular: Text = virgülle birleşik kanonik liste, Error = ilk hata (yoksa boş).
+function Get-CustomInput {
+    $raw = ''
+    if ($ui.TxtCustomDomains) { $raw = [string]$ui.TxtCustomDomains.Text }
+    if ([string]::IsNullOrWhiteSpace($raw)) { return @{ Text = ''; Error = '' } }
+    try {
+        $list = @(ConvertTo-CustomInput $raw)
+        return @{ Text = ($list -join ','); Error = '' }
+    } catch {
+        return @{ Text = ($raw.Trim() -replace '\s+', ' '); Error = $_.Exception.Message }
+    }
+}
+function Get-StatusCustom($s) { if (-not $s) { return '' }; return (@($s.custom) -join ',') }
+
 # Ekrandaki seçimler. Adlar emydpi.ps1 -Action statusjson alanlarıyla aynıdır.
 function Get-Settings {
     @{
@@ -761,13 +855,16 @@ function Get-Settings {
         bridgeset = $(if ($ui.SwBridge.IsChecked) { 'on' } else { 'off' })
         tray      = $(if ($ui.SwTray.IsChecked) { 'on' } else { 'off' })
         loglevel  = $(if ($ui.SwLog.IsChecked) { 'problems' } else { 'normal' })
+        custom    = (Get-CustomInput).Text
     }
 }
 function Get-ChangedSettings {
     $s = $script:status
     if (-not $s) { return @() }
     $now = Get-Settings
-    return @($now.Keys | Where-Object { [string]$s.$_ -ne $now[$_] })
+    return @($now.Keys | Where-Object {
+        if ($_ -eq 'custom') { [string]$now[$_] -ne (Get-StatusCustom $s) } else { [string]$s.$_ -ne [string]$now[$_] }
+    })
 }
 function Get-Mode { [string]($ui.ModePanel.Children | Where-Object { $_.IsChecked } | Select-Object -First 1).Tag }
 
@@ -779,6 +876,8 @@ function Get-Selected {
     $svc = @()
     if ($ui.CbDiscord.IsChecked) { $svc += 'Discord' }
     if ($ui.CbRoblox.IsChecked)  { $svc += 'Roblox' }
+    if ($ui.CbSteam.IsChecked)   { $svc += 'Steam' }
+    if ($ui.CbEpic.IsChecked)    { $svc += 'Epic' }
     if ($ui.CbWattpad.IsChecked) { $svc += 'Wattpad' }
     return $svc
 }
@@ -796,7 +895,7 @@ function Update-Map {
     $s = $script:status
     $inst = Is-Installed; $on = $inst -and $s.proxy
     Set-Route 'In' $(if ($on) { 'live' } else { 'off' })
-    foreach ($n in 'Discord', 'Roblox', 'Wattpad') {
+    foreach ($n in 'Discord', 'Roblox', 'Steam', 'Epic', 'Wattpad') {
         $want = [bool]$ui["Cb$n"].IsChecked
         $have = $inst -and (@($s.services) -contains $n)
         Set-Route $n $(if ($want -ne $have) { 'pending' } elseif ($have -and $on) { 'live' } else { 'off' })
@@ -809,7 +908,10 @@ function Update-Buttons {
     if (-not $s) { return }
     Update-Map
     $inst = Is-Installed
-    $changed = $inst -and ((@($s.services) -join ',') -ne (@(Get-Selected) -join ','))
+    $ci = Get-CustomInput
+    $svcChanged = (@($s.services) -join ',') -ne (@(Get-Selected) -join ',')
+    $customChanged = $ci.Text -ne (Get-StatusCustom $s)
+    $changed = $inst -and ($svcChanged -or $customChanged)
     $partial = -not $inst -and ($s.taskexists -or $s.hosts -or $s.dns)
     $ui.InstallBtn.Content = $(if ($partial) { 'Onar' } elseif (-not $inst) { 'Kur' } elseif ($changed) { 'Değişikliği uygula' } else { 'Onar' })
     # her şey yolundayken ana buton öne çıkmasın
@@ -819,9 +921,24 @@ function Update-Buttons {
     $ui.PowerBtn.IsEnabled = $inst -or $s.proxy
     $ui.UninstallBtn.IsEnabled = [bool]($s.task -or $s.hosts -or $s.dns -or $s.proxy)
     $dirty = @(Get-ChangedSettings).Count -gt 0
-    $ui.ApplyBtn.IsEnabled = $inst -and $dirty
-    $ui.SetHint.Text = $(if (-not $inst) { 'Seçimlerin, Durum sayfasından kurulum yapınca geçerli olur.' }
+    $ui.FindCdnBtn.IsEnabled = [bool]($ci.Text -and -not $ci.Error)
+    $ui.RefreshAllBtn.IsEnabled = $inst -and $ui.FindCdnBtn.IsEnabled -and -not $dirty -and -not $svcChanged
+    $listed = @($ci.Text -split ',')
+    $cdnCount = @($s.cdn | Where-Object { $_ -and $listed -contains ($_ -split '\|', 2)[0] } | ForEach-Object { ($_ -split '\|', 2)[1] } | Sort-Object -Unique).Count
+    $ui.ApplyBtn.IsEnabled = $inst -and $dirty -and -not $ci.Error
+    if ($ci.Error) {
+        $ui.TxtCustomHint.Text = "Geçersiz: $($ci.Error)"
+        $ui.TxtCustomHint.Foreground = Brush '#FF8086'
+    } else {
+        $n = @($ci.Text -split ',' | Where-Object { $_ }).Count
+        $ui.TxtCustomHint.Text = $(if ($n) { "$n site · $cdnCount kayıtlı CDN adresi · HTTPS (443)" } else { 'Her satıra bir alan adı. Örn: example.com' })
+        $ui.TxtCustomHint.Foreground = Brush '#AEB4DC'
+    }
+    $ui.SetHint.Text = $(if ($ci.Error) { 'Özel alan adları geçersiz. Kutudaki hatayı düzelt.' }
+                         elseif (-not $inst) { 'Seçimlerin, Durum sayfasından kurulum yapınca geçerli olur.' }
+                         elseif ($customChanged -and $ci.Text) { "Uygula ile $n site birlikte taranacak." }
                          elseif ($dirty) { 'Kaydedilmemiş değişiklik var.' } else { 'Tüm ayarlar uygulandı.' })
+    $ui.SetHint.Foreground = Brush $(if ($ci.Error) { '#FF8086' } else { '#AEB4DC' })
     $ui.FixDiscordBtn.IsEnabled = $inst -and $s.proxy -and (@($s.services) -contains 'Discord')
 }
 
@@ -863,7 +980,13 @@ function Show-Status($s) {
     if ($script:firstStatus) {
         $script:firstStatus = $false
         $svc = @($s.services)
-        if ($svc.Count) { $ui.CbDiscord.IsChecked = $svc -contains 'Discord'; $ui.CbRoblox.IsChecked = $svc -contains 'Roblox'; $ui.CbWattpad.IsChecked = $svc -contains 'Wattpad' }
+        if ($svc.Count) {
+            $ui.CbDiscord.IsChecked = $svc -contains 'Discord'; $ui.CbRoblox.IsChecked = $svc -contains 'Roblox'
+            $ui.CbSteam.IsChecked = $svc -contains 'Steam'; $ui.CbEpic.IsChecked = $svc -contains 'Epic'
+            $ui.CbWattpad.IsChecked = $svc -contains 'Wattpad'
+        }
+        $custom = @($s.custom | Where-Object { $_ })
+        $ui.TxtCustomDomains.Text = ($custom -join "`r`n")
         if ($m) { Set-Choice $ui.ModePanel $m }
         Set-Choice $ui.DnsPanel ([string]$s.dnspref)
         $ui.SwBridge.IsChecked = $s.bridgeset -ne 'off'
@@ -1055,8 +1178,19 @@ $AfterAction = {
     param($code, $all, $err)
     $retry = @{ T = 'Tekrar dene'; S = 'Primary'; A = { Start-Install } }
     $close = @{ T = 'Kapat'; S = 'Btn' }
+    $fromSettings = $script:returnToSettings
+    $script:returnToSettings = $false
     switch ($code) {
-        0 { }
+        0 {
+            if ($fromSettings) {
+                $ui.TxtCustomDomains.Text = (Get-CustomInput).Text.Replace(',', "`r`n")
+                Go 'NavSet'
+                $failed = @($all -split "`r?`n" | Where-Object { $_ -match 'CDN taraması tamamlanamadı' } | ForEach-Object { $_ -replace '^\[i\] ', '' })
+                if ($failed.Count) {
+                    Show-Dialog 'Bazı siteler yanıt vermedi' ("Diğer siteler işlendi. Önceki kayıtlar korundu. Tümünü yenile ile tekrar deneyebilirsin.`r`n`r`n" + ($failed -join "`r`n"))
+                }
+            }
+        }
         2 { Show-Dialog 'hosts dosyasına yazılamadı' "Windows Güvenliği koruma geçmişini ve dosya izinlerini kontrol et.`n`nPaketi resmî sürümün SHA-256 değeriyle doğrula. Yönetilen bir bilgisayarsa yöneticine danış." @($close, $retry) }
         3 { Show-Dialog 'Bu bilgisayarda çalışmaz' (($all -split "`n" | Where-Object { $_ -match '^\[!\]' }) -replace '^\[!\]\s*', '' -join "`n") }
         4 { $who = [regex]::Match($all, 'kullanıyor: (.+)').Groups[1].Value.Trim()
@@ -1073,18 +1207,25 @@ $AfterAction = {
 
 $script:installFlag = '-NoPrompt'
 function Start-Install {
+    $script:returnToSettings = $ui.NavSet.IsChecked
     Go 'NavHome'
+    $ci = Get-CustomInput
+    if ($ci.Error) { Show-Dialog 'Özel alan adları geçersiz' $ci.Error; return }
     Show-Work $true
     $set = Get-Settings
-    $opts = "-Mode $($set.mode) -Dns $($set.dnspref) -Bridge $($set.bridgeset) -Tray $($set.tray) -LogLevel $($set.loglevel)"
-    # Yalnızca simge veya günlük ayarı değiştiyse Discord'u kapatıp açma.
-    $changed = @(Get-ChangedSettings)
-    if ((Is-Installed) -and $changed.Count -and -not @($changed | Where-Object { $_ -notin 'tray', 'loglevel' }).Count -and
-        ((@($script:status.services) -join ',') -eq (@(Get-Selected) -join ','))) { $opts += ' -NoAppRestart' }
+    $opts = "-Mode $($set.mode) -Dns $($set.dnspref) -Bridge $($set.bridgeset) -Tray $($set.tray) -LogLevel $($set.loglevel) -CustomDomains `"$($ci.Text)`""
+    # Uygula, Onar ve tekrar deneme açık uygulamaları değiştirmesin.
+    $opts += ' -NoAppRestart'
+    if ($ci.Text -and ($script:refreshAllCdn -or $ci.Text -ne (Get-StatusCustom $script:status))) { $opts += ' -RefreshAllCdn' }
+    elseif ($script:refreshCdnSite -and $script:refreshCdnSite -in ($ci.Text -split ',')) { $opts += " -RefreshCdn $script:refreshCdnSite" }
     Start-Emy "-Action install -Services `"$((Get-Selected) -join ',')`" $opts $script:installFlag" $AfterAction $ui.WorkList $ui.WorkScroll
 }
-function Ask-Install {
+function Ask-Install([switch]$RefreshAll, [string]$RefreshSite = '') {
+    $script:refreshCdnSite = $RefreshSite
+    $script:refreshAllCdn = [bool]$RefreshAll
     if (@(Get-Selected).Count -eq 0) { Show-Dialog 'Servis seçmedin' 'En az bir servis seç.'; return }
+    $ci = Get-CustomInput
+    if ($ci.Error) { Show-Dialog 'Özel alan adları geçersiz' $ci.Error; return }
     $script:installFlag = '-NoPrompt'
     $c = @(); if ($script:status) { $c = @($script:status.conflicts) }
     if ($c.Count) {
@@ -1163,10 +1304,70 @@ $ui.ClearLogBtn.Add_Click({
 })
 $ui.CbDiscord.Add_Click({ Update-Buttons })
 $ui.CbRoblox.Add_Click({ Update-Buttons })
+$ui.CbSteam.Add_Click({ Update-Buttons })
+$ui.CbEpic.Add_Click({ Update-Buttons })
 $ui.CbWattpad.Add_Click({ Update-Buttons })
+$ui.TxtCustomDomains.Add_TextChanged({ Update-Buttons })
+# Geçerli bir yapıştırmayı tek işlemde satırlara ayır. Hatalı girdiyi düzenlenebilir bırak.
+[Windows.DataObject]::AddPastingHandler($ui.TxtCustomDomains, [Windows.DataObjectPastingEventHandler]{
+    param($box, $eventArgs)
+    if (-not $eventArgs.DataObject.GetDataPresent([Windows.DataFormats]::UnicodeText)) { return }
+    $raw = [string]$eventArgs.DataObject.GetData([Windows.DataFormats]::UnicodeText)
+    try { $rows = @(ConvertTo-CustomInput $raw) } catch { return }
+    if (-not $rows.Count) { return }
+    $start = $box.SelectionStart
+    $end = $start + $box.SelectionLength
+    $text = $rows -join "`r`n"
+    if ($start -gt 0 -and $box.Text[$start - 1] -notmatch '\s') { $text = "`r`n" + $text }
+    if ($end -lt $box.Text.Length -and $box.Text[$end] -notmatch '\s') { $text += "`r`n" }
+    $eventArgs.CancelCommand()
+    $box.SelectedText = $text
+    $box.Select($start + $text.Length, 0)
+    if ($box.CaretIndex -eq $box.Text.Length) { $box.ScrollToEnd() }
+})
+
+function Get-CdnReport([string[]]$Sites, $Status) {
+    $groups = @{}
+    foreach ($pair in @($Status.cdn)) {
+        if (-not $pair) { continue }
+        $owner, $name = $pair -split '\|', 2
+        if (-not $groups.ContainsKey($owner)) { $groups[$owner] = [Collections.Generic.List[string]]::new() }
+        $groups[$owner].Add($name)
+    }
+    $sections = for ($i = 0; $i -lt $Sites.Count; $i++) {
+        $site = $Sites[$i]
+        $names = @($groups[$site] | Where-Object { $_ } | Sort-Object -Unique)
+        $description = $(if (@($Status.custom) -notcontains $site) { 'Uygula ile taranacak.' }
+            elseif (-not $names.Count) { 'Kayıtlı kaynak yok.' }
+            else { $names -join "`r`n" })
+        "$($i + 1). $site  ·  $($names.Count) adres`r`n$description"
+    }
+    return ($sections -join "`r`n`r`n")
+}
+
+$ui.FindCdnBtn.Add_Click({
+    $ci = Get-CustomInput
+    if ($ci.Error -or -not $ci.Text) { return }
+    $sites = @($ci.Text -split ',')
+    $buttons = @(@{ T = 'Kapat'; S = 'Btn' })
+    if ($ui.RefreshAllBtn.IsEnabled) {
+        $box = $ui.TxtCustomDomains
+        $line = ($box.Text.Substring(0, $box.CaretIndex) -split "\n").Count - 1
+        $selected = @(ConvertTo-CustomInput (($box.Text -split "\n")[$line]))
+        if ($sites.Count -gt 1 -and $selected.Count -eq 1) {
+            $script:cdnSite = $selected[0]
+            $number = [Array]::IndexOf($sites, $script:cdnSite) + 1
+            $buttons += @{ T = "$number. siteyi yenile"; S = 'Btn'; A = { Ask-Install -RefreshSite $script:cdnSite } }
+        }
+        $buttons += @{ T = 'Tümünü yenile'; S = 'Primary'; A = { Ask-Install -RefreshAll } }
+    }
+    Show-Dialog "CDN listesi · $($sites.Count) site" (Get-CdnReport $sites $script:status) $buttons
+})
+$ui.RefreshAllBtn.Add_Click({ Ask-Install -RefreshAll })
+
 $ui.PowerBtn.Add_Click({
     Show-Work $true
-    Start-Emy $(if ($script:status.proxy) { '-Action stop' } else { '-Action start' }) $AfterAction $ui.WorkList $ui.WorkScroll
+    Start-Emy $(if ($script:status.proxy) { '-Action stop' } else { '-Action start -NoAppRestart' }) $AfterAction $ui.WorkList $ui.WorkScroll
 })
 $ui.UninstallBtn.Add_Click({
     Show-Dialog 'EMYDPI kaldırılsın mı?' 'Proxy, otomatik başlatma, DNS kuralı ve hosts kayıtları silinir. Seçili servisler normal bağlantını kullanır.' @(

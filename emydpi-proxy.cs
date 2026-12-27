@@ -14,6 +14,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -24,12 +25,13 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
 public static class EmyProxy
 {
-    public const string Version = "2.6.2";
+    public const string Version = "2.7.3";
     public static int UpdateBridgePort = 44380;
 
     static readonly object LogLock = new object();
@@ -72,11 +74,34 @@ public static class EmyProxy
     static readonly int[] FailStreak = new int[Strategies.Length];
 
     // Sadece bu servislerin alan adlarına aracılık edilir (proxy başka bir amaçla kullanılamaz)
-    static readonly string[] AllowedSuffixes = {
+    const string DiscordUploadsHost = "discord-attachments-uploads-prd.storage.googleapis.com";
+    static readonly string[] DiscordSuffixes = {
         "discord.com", "discord.gg", "discord.media", "discord.co", "discord.new", "discord.gift",
-        "discord.dev", "discordapp.com", "discordapp.net", "discordcdn.com", "roblox.com", "blox.com", "wattpad.com",
-        "discord-attachments-uploads-prd.storage.googleapis.com"   // eski sürüm kurulumlarının hosts kaydı
+        "discord.dev", "discordapp.com", "discordapp.net", "discordcdn.com"
     };
+    static readonly string[] RobloxSuffixes = { "roblox.com", "ro.blox.com", "rbxcdn.com" };
+    static readonly string[] SteamSuffixes = {
+        "steampowered.com", "steamcommunity.com", "steamstatic.com", "steamcontent.com", "steamgames.com",
+        "steam-chat.com", "steamdeck.com", "steamcdn-a.akamaihd.net", "steamcommunity-a.akamaihd.net",
+        "steamuserimages-a.akamaihd.net", "steamstore-a.akamaihd.net"
+    };
+    static readonly string[] EpicSuffixes = {
+        "epicgames.com", "epicgames.dev", "epicgamescdn.com", "epicgames-download1.akamaized.net",
+        "download.epicgames.com", "cdn1.epicgames.com", "cdn2.unrealengine.com"
+    };
+    static readonly string[] AllowedSuffixes = BuildAllowedSuffixes();
+
+    static string[] BuildAllowedSuffixes()
+    {
+        List<string> all = new List<string>();
+        all.AddRange(DiscordSuffixes);
+        all.AddRange(RobloxSuffixes);
+        all.AddRange(SteamSuffixes);
+        all.AddRange(EpicSuffixes);
+        all.Add("wattpad.com");
+        all.Add(DiscordUploadsHost);   // Discord ek dosya yükleme kovası (tek googleapis.com istisnası)
+        return all.ToArray();
+    }
 
     // ================= log =================
     // [+] başarılı   [i] bilgi   [!] sorun
@@ -119,24 +144,184 @@ public static class EmyProxy
         Log(msg);
     }
 
+    static bool MatchesSuffix(string host, string suffix)
+    {
+        return host == suffix || host.EndsWith("." + suffix, StringComparison.Ordinal);
+    }
+
+    // Bilinen servis alan adlarının sahibi; alt alan adları dahil. Bilinmeyen host -> null.
     static string ServiceOf(string host)
     {
-        if (host == "wattpad.com" || host.EndsWith(".wattpad.com")) return "Wattpad";
-        return host.EndsWith("blox.com") ? "Roblox" : "Discord";
+        if (string.IsNullOrEmpty(host)) return null;
+        host = host.ToLowerInvariant();
+        foreach (string s in DiscordSuffixes) if (MatchesSuffix(host, s)) return "Discord";
+        foreach (string s in RobloxSuffixes) if (MatchesSuffix(host, s)) return "Roblox";
+        foreach (string s in SteamSuffixes) if (MatchesSuffix(host, s)) return "Steam";
+        foreach (string s in EpicSuffixes) if (MatchesSuffix(host, s)) return "Epic";
+        if (MatchesSuffix(host, "wattpad.com")) return "Wattpad";
+        return null;
     }
 
     static string[] SelectedServices;
+    static string[] CustomDomains = new string[0];
+
+    // Alt alan adları dahil eşleşme için küçük harf + sondaki nokta atılmış ad
+    static string NormalizeHost(string host)
+    {
+        if (host == null) return "";
+        return host.Trim().TrimEnd('.').ToLowerInvariant();
+    }
+
+    // Kaynakları yalnızca bağlı oldukları site listede kaldığı sürece kullan.
+    // Paylaşılan CDN'lerde üst alanı değil tam sunucu adını eşleştir.
+    static HashSet<string> CdnHosts = new HashSet<string>(StringComparer.Ordinal);
+
+    public static string[] ParseCdnLinks(string custom, string links)
+    {
+        var roots = new HashSet<string>(ParseCustomDomains(custom), StringComparer.Ordinal);
+        var hosts = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string pair in (links ?? "").Split(new char[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] parts = pair.Split('|');
+            if (parts.Length != 2 || !roots.Contains(parts[0]) || !IsResourceName(parts[1]))
+                throw new FormatException("Geçersiz CDN kaydı.");
+            hosts.Add(parts[1]);
+        }
+        return new List<string>(hosts).ToArray();
+    }
+
+    static bool IsResourceName(string name)
+    {
+        if (string.IsNullOrEmpty(name) || !IsValidCustomDomain(name) || ServiceOf(name) != null ||
+            name == DiscordUploadsHost || name == "home.arpa") return false;
+        foreach (string zone in new string[] { "local", "localhost", "internal", "lan", "home.arpa",
+            "trafficjunky.com", "trafficjunky.net", "doubleclick.net", "googlesyndication.com",
+            "google-analytics.com", "googletagmanager.com" })
+            if (MatchesSuffix(name, zone)) return false;
+        return true;
+    }
+
+    static bool IsCustomDomain(string host)
+    {
+        host = NormalizeHost(host);
+        if (host.Length == 0 || CustomDomains == null) return false;
+        if (CdnHosts.Contains(host)) return true;
+        for (int i = 0; i < CustomDomains.Length; i++)
+            if (MatchesSuffix(host, CustomDomains[i])) return true;
+        return false;
+    }
+
+    // Günlük ve test başlıklarında servis adı; özel alan adı -> "Özel"
+    static string LabelOf(string host)
+    {
+        host = NormalizeHost(host);
+        string s = ServiceOf(host);
+        if (s != null) return s;
+        if (host == DiscordUploadsHost) return "Discord";
+        if (IsCustomDomain(host)) return "Özel";
+        return "Bilinmeyen";
+    }
+
+    static bool IsValidCustomDomain(string d)
+    {
+        if (d.Length == 0 || d.Length > 253) return false;
+        string[] labels = d.Split('.');
+        if (labels.Length < 2) return false;
+        foreach (string label in labels)
+        {
+            if (label.Length == 0 || label.Length > 63) return false;
+            if (label[0] == '-' || label[label.Length - 1] == '-') return false;
+            foreach (char c in label)
+                if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-')) return false;
+        }
+        bool tldHasLetter = false;
+        foreach (char c in labels[labels.Length - 1]) if (c >= 'a' && c <= 'z') { tldHasLetter = true; break; }
+        if (!tldHasLetter) return false;
+        IPAddress ip;
+        if (IPAddress.TryParse(d, out ip)) return false;
+        return true;
+    }
+
+    // Tek parçayı normalize eder (trim, küçük harf, sondaki nokta, punycode); geçersizse null.
+    static string NormalizeCustomToken(string token)
+    {
+        if (token == null) return null;
+        string d = token.Trim();
+        if (d.Length == 0) return null;
+        if (d.IndexOf(':') >= 0 || d.IndexOf('/') >= 0 || d.IndexOf('\\') >= 0 || d.IndexOf('?') >= 0 ||
+            d.IndexOf('#') >= 0 || d.IndexOf('@') >= 0 || d.IndexOf('*') >= 0) return null;
+        d = d.TrimEnd('.').ToLowerInvariant();
+        if (d.Length == 0) return null;
+        try
+        {
+            d = new IdnMapping().GetAscii(d).ToLowerInvariant();
+        }
+        catch { return null; }
+        return IsValidCustomDomain(d) ? d : null;
+    }
+
+    static string[] SplitCustomTokens(string raw)
+    {
+        if (string.IsNullOrEmpty(raw)) return new string[0];
+        string[] parts = raw.Split(new char[] { ',', ';', ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        List<string> tokens = new List<string>();
+        foreach (string p in parts)
+        {
+            string t = p.Trim();
+            if (t.Length > 0) tokens.Add(t);
+        }
+        return tokens.ToArray();
+    }
+
+    // Geçersiz girdi FormatException ile reddedilir (service.conf doğrulamasıyla aynı kurallar).
+    public static string[] ParseCustomDomains(string raw)
+    {
+        List<string> result = new List<string>();
+        foreach (string token in SplitCustomTokens(raw))
+        {
+            string d = NormalizeCustomToken(token);
+            if (d == null) throw new FormatException("Geçersiz özel alan adı: '" + token + "'");
+            if (!result.Contains(d)) result.Add(d);
+        }
+        return result.ToArray();
+    }
+
+    // Çalışma yolunda geçersiz parçalar atlanır (asıl doğrulama kurulum/konfigürasyonda yapılır).
+    static string[] SafeCustomDomains(string raw)
+    {
+        List<string> result = new List<string>();
+        foreach (string token in SplitCustomTokens(raw))
+        {
+            string d = NormalizeCustomToken(token);
+            if (d != null && !result.Contains(d)) result.Add(d);
+        }
+        return result.ToArray();
+    }
 
     public static bool IsSupportedMode(string mode)
     {
         return mode == "auto" || Array.IndexOf(Strategies, mode) >= 0;
     }
 
-    public static void SelectServices(string services)
+    public static void SelectServices(string services, string customDomains = "", string cdnLinks = "")
     {
-        SelectedServices = services.Split(',');
+        List<string> picked = new List<string>();
+        if (services != null)
+            foreach (string part in services.Split(','))
+            {
+                string name = part.Trim();
+                if (name.Length > 0 && !picked.Contains(name)) picked.Add(name);
+            }
+        SelectedServices = picked.ToArray();
+        CustomDomains = SafeCustomDomains(customDomains);
+        string roots = string.Join(",", CustomDomains);
+        CdnHosts = new HashSet<string>(ParseCdnLinks(roots, cdnLinks), StringComparer.Ordinal);
         TestHost = Array.IndexOf(SelectedServices, "Discord") >= 0 ? "discord.com" :
-                   Array.IndexOf(SelectedServices, "Roblox") >= 0 ? "www.roblox.com" : "www.wattpad.com";
+                   Array.IndexOf(SelectedServices, "Roblox") >= 0 ? "www.roblox.com" :
+                   Array.IndexOf(SelectedServices, "Steam") >= 0 ? "store.steampowered.com" :
+                   Array.IndexOf(SelectedServices, "Epic") >= 0 ? "www.epicgames.com" :
+                   Array.IndexOf(SelectedServices, "Wattpad") >= 0 ? "www.wattpad.com" :
+                   CustomDomains.Length > 0 ? CustomDomains[0] : "discord.com";
     }
 
     static void Init(string mode, string logPath)
@@ -244,7 +429,7 @@ public static class EmyProxy
                 HostLearned.Clear();
                 HostDead.Clear();
                 HostDeadUntil.Clear();
-                UpdateAddress.Clear();
+                HostAddress.Clear();
                 for (int i = 0; i < FailStreak.Length; i++) FailStreak[i] = 0;
             }
             GoodResolver = PreferredResolver;
@@ -297,9 +482,15 @@ public static class EmyProxy
 
     static bool IsAllowed(string host)
     {
+        host = NormalizeHost(host);
+        if (host.Length == 0) return false;
+        if (IsCustomDomain(host)) return true;
         foreach (string s in AllowedSuffixes)
-            if (host == s || host.EndsWith("." + s))
-                return SelectedServices == null || Array.IndexOf(SelectedServices, ServiceOf(host)) >= 0;
+            if (MatchesSuffix(host, s))
+            {
+                string svc = host == DiscordUploadsHost ? "Discord" : ServiceOf(host);
+                return svc != null && (SelectedServices == null || Array.IndexOf(SelectedServices, svc) >= 0);
+            }
         return false;
     }
 
@@ -569,6 +760,7 @@ public static class EmyProxy
     static DateTime lastDnsSave = DateTime.MinValue;
     static void SaveDns()
     {
+        if (string.IsNullOrEmpty(DnsPath)) return;
         try
         {
             StringBuilder sb = new StringBuilder();
@@ -608,7 +800,7 @@ public static class EmyProxy
         catch { }
     }
 
-    // ================= yerel DNS (sadece Discord / Roblox / Wattpad adları) =================
+    // ================= yerel DNS (sadece Discord / Roblox / Steam / Epic / Wattpad / özel alan adları) =================
     // Windows'un NRPT kuralı yalnızca bu alan adlarının sorgularını buraya yollar. Cevaplar şifreli DNS'ten
     // (önce Cloudflare) gelir. hosts dosyasında olmayan alt alan adları da böylece çalışır.
     static bool StartDns(string ip)
@@ -754,11 +946,11 @@ public static class EmyProxy
         s.Ttl = ttl;
     }
 
-    // Güncelleme için yerel seçenekler. Genel yöntem dizinine veya diske yazılmaz.
-    const int NativeUpdate = -2, PackedUpdate = -3;
+    // Sunucuya özel seçenekler. Genel yöntem dizinine veya diske yazılmaz.
+    const int NativeHello = -2, PackedUpdate = -3;
     static string MethodName(int id)
     {
-        return id == NativeUpdate ? "plain" : id == PackedUpdate ? "packed" : Strategies[id];
+        return id == NativeHello ? "plain" : id == PackedUpdate ? "packed" : Strategies[id];
     }
 
     // RFC 5246 §6.2.1 ve RFC 8446 §5.1. ClientHello içeriğine dokunma.
@@ -1343,8 +1535,8 @@ public static class EmyProxy
         List<int> order = BuildOrder(host);
         for (int i = 0; i < Strategies.Length; i++)
             if (!order.Contains(i) && !IsDeadForHost(host, i)) order.Add(i);
-        if (!order.Contains(NativeUpdate)) order.Add(NativeUpdate);
-        int startIdx = UpdateStartIndex(host, ips);
+        if (!order.Contains(NativeHello)) order.Add(NativeHello);
+        int startIdx = HostStartIndex(host, ips);
         List<int[]> plan = UpdateAttempts(order, ips.Length, startIdx);
         Stopwatch sw = Stopwatch.StartNew();
         for (int p = 0; p < plan.Count && sw.ElapsedMilliseconds < 15000; p++)
@@ -1369,7 +1561,7 @@ public static class EmyProxy
                     lock (HostLearned)
                     {
                         HostLearned[host] = method;
-                        UpdateAddress[host] = ip;
+                        HostAddress[host] = ip;
                     }
                 }
                 return ssl;
@@ -1430,6 +1622,144 @@ public static class EmyProxy
             }
             return ms.ToArray();
         }
+    }
+
+    // Toplu taramada her site için yalnızca ana sayfa, oturum bilgisi olmadan okunur.
+    public static Task<string[]> FindResourcesAsync(string domain)
+    {
+        string root = NormalizeCustomToken(domain);
+        if (root == null) throw new ArgumentException("Geçersiz alan adı.");
+        return Task.Run(delegate {
+            Uri page = new Uri("https://" + root + "/");
+            Stopwatch elapsed = Stopwatch.StartNew();
+            for (int hop = 0; hop < 4; hop++)
+            {
+                Uri next;
+                string html = ReadSitePage(page, elapsed, out next);
+                if (next == null) return ResourceHosts(html, page.Host);
+                if (!next.IsDefaultPort || next.Scheme != "https" || next.UserInfo.Length != 0 ||
+                    (next.Host != root && next.Host != "www." + root && "www." + next.Host != root))
+                    throw new IOException("Site başka bir adrese yönlendirdi. Son adresi ayrı bir satırda dene.");
+                page = next;
+            }
+            throw new IOException("Çok fazla yönlendirme var.");
+        });
+    }
+
+    static string ReadSitePage(Uri page, Stopwatch elapsed, out Uri next)
+    {
+        next = null;
+        string[] ips = Resolve(page.Host);
+        if (ips == null || ips.Length == 0) throw new IOException("Site adresi çözülemedi.");
+        // Yalnızca doğrulanmış HTTPS ile HTML al. Çerez, kimlik bilgisi ve Referer gönderme.
+        int i = 0;
+        foreach (string method in new string[] { "multi", "plain", "tlsrecmid", "splitsni" })
+        {
+            if (elapsed.ElapsedMilliseconds >= 15000) break;
+            using (Socket socket = ConnectWithTimeout(ips[i++ % ips.Length], 1800))
+            {
+                if (socket == null) continue;
+                socket.ReceiveTimeout = socket.SendTimeout = 3500;
+                using (Timer deadline = new Timer(delegate { socket.Close(); }, null,
+                    Math.Max(1, 15000 - (int)elapsed.ElapsedMilliseconds), Timeout.Infinite))
+                using (SslStream tls = new SslStream(new HelloStream(socket, method)))
+                {
+                    try { tls.AuthenticateAsClient(page.Host, null, ProbeProtocols, false); }
+                    catch (AuthenticationException) { continue; }
+                    catch (IOException) { continue; }
+                    byte[] request = Encoding.ASCII.GetBytes("GET " + page.PathAndQuery + " HTTP/1.1\r\nHost: " +
+                        page.Host + "\r\nUser-Agent: EMYDPI/" + Version +
+                        "\r\nAccept: text/html\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n");
+                    tls.Write(request, 0, request.Length);
+                    string[] status = (ReadHttpLine(tls, 4096) ?? "").Split(' ');
+                    int code;
+                    if (status.Length < 2 || !int.TryParse(status[1], out code)) throw new IOException("Geçersiz site yanıtı.");
+                    var headers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    for (int h = 0; ; h++)
+                    {
+                        if (h >= 128) throw new IOException("Çok fazla HTTP başlığı.");
+                        string line = ReadHttpLine(tls, 8192);
+                        if (string.IsNullOrEmpty(line)) break;
+                        int colon = line.IndexOf(':');
+                        if (colon > 0) headers[line.Substring(0, colon).Trim()] = line.Substring(colon + 1).Trim();
+                    }
+                    string value;
+                    if (code >= 300 && code < 400 && headers.TryGetValue("Location", out value) &&
+                        Uri.TryCreate(page, value, out next)) return null;
+                    if (code != 200 || !headers.TryGetValue("Content-Type", out value) ||
+                        !value.StartsWith("text/html", StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("Site HTML döndürmedi (HTTP " + code + ").");
+                    const int max = 2 * 1024 * 1024;
+                    long size = -1;
+                    if (headers.TryGetValue("Content-Length", out value) &&
+                        (!long.TryParse(value, out size) || size < 0 || size > max))
+                        throw new IOException("Sayfa boyutu geçersiz veya 2 MB üzerinde.");
+                    bool chunks = headers.TryGetValue("Transfer-Encoding", out value) &&
+                        value.Equals("chunked", StringComparison.OrdinalIgnoreCase);
+                    return Encoding.UTF8.GetString(chunks ? ReadChunkedBody(tls, max) : ReadBoundedBody(tls, size, max));
+                }
+            }
+        }
+        throw new IOException("Siteyle güvenli bağlantı kurulamadı.");
+    }
+
+    static void AddResource(List<string> hosts, string origin, string url)
+    {
+        if (url.StartsWith("//", StringComparison.Ordinal)) url = "https:" + url;
+        Uri uri;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out uri) || uri.Scheme != "https" ||
+            !uri.IsDefaultPort || uri.UserInfo.Length > 0 || uri.HostNameType != UriHostNameType.Dns) return;
+        string name = NormalizeCustomToken(uri.Host);
+        if (name != origin && IsResourceName(name) && !hosts.Contains(name)) hosts.Add(name);
+    }
+
+    static string[] ResourceHosts(string html, string origin)
+    {
+        var hosts = new List<string>();
+        const RegexOptions options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        TimeSpan limit = TimeSpan.FromMilliseconds(500);
+        // Oynatıcı ayarları JSON veya data-* içinde olabilir. Kod çalıştırma,
+        // imzalı yolları saklama ve medya listelerini indirme.
+        string decoded = WebUtility.HtmlDecode(html).Replace(@"\/", "/").Replace(@"\u002F", "/")
+            .Replace(@"\u002f", "/").Replace(@"\u003a", ":").Replace(@"\u003A", ":");
+        var streams = new Regex(@"(?:[""'\s=(]|^)((?:https:)?//[a-z0-9.-]+(?::443)?/[^\s""'<>?]{0,2048}\.(?:m3u8|mpd|mp4|webm|m4s|m4v|ts))(?=[?#\s""'<>)]|$)", options, limit);
+        var fields = new Regex(@"(?:\bdata-(?:mediabook|video(?:-url|-src)?|hls|stream|mp4)\s*=|[""'](?:videoUrl|mediaUrl|playlistUrl|manifestUrl|hls|dash|file|streamUrl)[""']\s*:)\s*[""']((?:https:)?//[a-z0-9.-]+(?::443)?)(?=[/""'?#])", options, limit);
+        foreach (Regex pattern in new Regex[] { streams, fields })
+            foreach (Match match in pattern.Matches(decoded))
+            {
+                AddResource(hosts, origin, match.Groups[1].Value);
+                if (hosts.Count == 40) return hosts.ToArray();
+            }
+        var tags = new Regex(@"<(?:link|script|img|source|video|audio)\b[^>]{1,8192}>", options, limit);
+        var attrs = new Regex(@"\s(src|href|poster|srcset|data-src|data-srcset|rel)\s*=\s*(?:[""']([^""']*)[""']|([^\s>]+))", options, limit);
+        foreach (Match tag in tags.Matches(html))
+        {
+            bool link = tag.Value.StartsWith("<link", StringComparison.OrdinalIgnoreCase);
+            bool resource = !link;
+            var urls = new List<string>();
+            foreach (Match attr in attrs.Matches(tag.Value))
+            {
+                string key = attr.Groups[1].Value.ToLowerInvariant();
+                string val = WebUtility.HtmlDecode(attr.Groups[2].Success ? attr.Groups[2].Value : attr.Groups[3].Value);
+                if (key == "rel")
+                {
+                    if (Regex.IsMatch(val, @"\b(stylesheet|preload|modulepreload|preconnect|dns-prefetch|icon)\b", options)) resource = true;
+                }
+                else if ((key == "href") == link)
+                {
+                    if (key.EndsWith("srcset")) urls.AddRange(val.Split(','));
+                    else urls.Add(val);
+                }
+            }
+            if (!resource) continue;
+            foreach (string item in urls)
+            {
+                string url = item.Trim().Split(' ', '\t', '\n', '\r')[0];
+                AddResource(hosts, origin, url);
+                if (hosts.Count == 40) return hosts.ToArray();
+            }
+        }
+        return hosts.ToArray();
     }
 
     static void HandleUpdateBridgeClient(TcpClient client, int listenPort)
@@ -1679,19 +2009,19 @@ public static class EmyProxy
     static DateTime lastTune = DateTime.MinValue;
 
     // Son çalışan adresi yalnızca güncel DNS yanıtında hâlâ varsa kullan.
-    static readonly Dictionary<string, string> UpdateAddress = new Dictionary<string, string>();
+    static readonly Dictionary<string, string> HostAddress = new Dictionary<string, string>();
 
     static bool IsUpdateHost(string host)
     {
         return host == "updates.discord.com" || host.EndsWith(".dl2.discordapp.net");
     }
 
-    static int UpdateStartIndex(string host, string[] ips)
+    static int HostStartIndex(string host, string[] ips)
     {
         lock (HostLearned)
         {
             string preferred;
-            if (!UpdateAddress.TryGetValue(host, out preferred)) return 0;
+            if (!HostAddress.TryGetValue(host, out preferred)) return 0;
             return Math.Max(0, Array.IndexOf(ips, preferred));
         }
     }
@@ -1706,7 +2036,7 @@ public static class EmyProxy
             if (force && (DateTime.Now - lastTune).TotalSeconds < 20) return;       // çok sık deneme
             string host = TestHost;
             string[] ips = Resolve(host);
-            if (ips == null) { LogOnce("tunedns", 60, "[!] " + host + " adresi bulunamadı. İnternet bağlantısı var mı?"); return; }
+            if (ips == null || ips.Length == 0) { LogOnce("tunedns", 60, "[!] " + host + " adresi bulunamadı. İnternet bağlantısı var mı?"); return; }
             string ip = ips[0];
             int previousMs = -1;
             int previousMethod = Learned;
@@ -1761,6 +2091,14 @@ public static class EmyProxy
         }
     }
 
+    // Oyun servisleri ve özel siteler için standart TLS de geçerli bir seçenektir.
+    // Bu sunucuların sonucu Discord'da öğrenilen genel yöntemi değiştirmemeli.
+    static bool UseHostPreference(string host)
+    {
+        string service = ServiceOf(host);
+        return service == "Epic" || service == "Roblox" || (service == null && IsCustomDomain(host));
+    }
+
     static List<int> BuildOrder(string host)
     {
         List<int> order = new List<int>();
@@ -1778,6 +2116,13 @@ public static class EmyProxy
             HostDead.TryGetValue(host, out dead);
             int h;
             if (HostLearned.TryGetValue(host, out h) && (dead == null || !dead.Contains(h))) order.Add(h);
+            if (UseHostPreference(host))
+            {
+                // Bazı sunucularda ilk yöntemlerin zaman aşımı, multi sırasına
+                // gelmeden uygulamanın bağlantıyı kapatmasına neden oluyor.
+                foreach (int id in new int[] { Array.IndexOf(Strategies, "multi"), Learned, NativeHello, Array.IndexOf(Strategies, "recfrag") })
+                    if ((dead == null || !dead.Contains(id)) && !order.Contains(id)) order.Add(id);
+            }
             // Google Cloud (*.dl2.discordapp.net) TCP URG/OOB baytını reddettiği için önce OOB'siz yöntemler denenir
             if (host.EndsWith(".dl2.discordapp.net") && Strategies[Learned].Contains("oob"))
             {
@@ -1812,7 +2157,7 @@ public static class EmyProxy
             if (IsUpdateHost(host))
             {
                 int insertAt = Math.Min(2, order.Count);
-                foreach (int id in new int[] { NativeUpdate, PackedUpdate })
+                foreach (int id in new int[] { NativeHello, PackedUpdate })
                     if (!order.Contains(id) && (dead == null || !dead.Contains(id)))
                         order.Insert(insertAt++, id);
             }
@@ -1884,8 +2229,8 @@ public static class EmyProxy
             int nameOff, nameLen;
             host = ParseSni(body, out nameOff, out nameLen);
             if (host == null) { client.Close(); return; }
-            if (!IsAllowed(host)) { LogOnce("deny" + host, 600, "[i] " + host + " seçili servislere ait değil, geri çevrildi."); client.Close(); return; }
-            string svc = ServiceOf(host);
+            if (!IsAllowed(host)) { LogOnce("deny" + host, 600, "[i] " + host + " izinli değil, geri çevrildi."); client.Close(); return; }
+            string svc = LabelOf(host);
             Stopwatch sw = Stopwatch.StartNew();
 
             string[] ips = Resolve(host);
@@ -1899,8 +2244,9 @@ public static class EmyProxy
                 LogOnce("hello" + host + recLen, 15, "[i] " + host + " · TLS ClientHello " + recLen + " bayt · DNS adres sayısı " + ips.Length);
             List<int> order = BuildOrder(host);
             bool updateHost = Mode == "auto" && IsUpdateHost(host);
+            bool hostPreference = Mode == "auto" && UseHostPreference(host);
             byte[] first = null; int firstLen = 0;
-            int used = -1, ipIdx = updateHost ? UpdateStartIndex(host, ips) : 0, noConnect = 0;
+            int used = -1, ipIdx = (updateHost || hostPreference) ? HostStartIndex(host, ips) : 0, noConnect = 0;
             int attempts = 0;
             bool relooked = false, tuned = false;
             List<int> blocked = new List<int>();
@@ -1945,10 +2291,12 @@ public static class EmyProxy
             }
             else for (int k = 0; server == null; )
             {
+                if (hostPreference && attempts > 0 && (sw.ElapsedMilliseconds > 12000 ||
+                    (client.Client.Poll(0, SelectMode.SelectRead) && client.Client.Available == 0))) break;
                 if (k >= order.Count)
                 {
                     if (Mode != "auto") break;
-                    if (!tuned)
+                    if (!hostPreference && !tuned)
                     {
                         tuned = true; Tune(true);
                         if (!order.Contains(Learned) && !IsDeadForHost(host, Learned)) { order.Add(Learned); continue; }
@@ -1978,7 +2326,7 @@ public static class EmyProxy
             if (server == null)
             {
                 // Sonraki istekte güncel DNS yanıtı al ve engellenen yöntemleri geçici olarak atla.
-                if (updateHost)
+                if (updateHost || hostPreference)
                 {
                     lock (Cache)
                     {
@@ -1986,7 +2334,7 @@ public static class EmyProxy
                         if (Cache.TryGetValue(host, out entry) && Object.ReferenceEquals(entry.Ips, ips))
                             Cache.Remove(host);
                     }
-                    if (blocked.Count > 0)
+                    if (updateHost && blocked.Count > 0)
                     {
                         lock (HostLearned)
                         {
@@ -2011,7 +2359,7 @@ public static class EmyProxy
                 {
                     HostLearned[host] = used;
                     switchGlobal = false;
-                    if (updateHost) UpdateAddress[host] = ips[ipIdx % ips.Length];
+                    if (updateHost || hostPreference) HostAddress[host] = ips[ipIdx % ips.Length];
                     else
                     {
                         FailStreak[used] = 0;
@@ -2047,11 +2395,11 @@ public static class EmyProxy
                     if (!HostDead.TryGetValue(host, out dead)) { dead = new HashSet<int>(); HostDead[host] = dead; }
                     dead.Add(used);
                     if (!HostDeadUntil.ContainsKey(host)) HostDeadUntil[host] = DateTime.UtcNow.AddSeconds(60);
-                    if (updateHost)
+                    if (updateHost || hostPreference)
                     {
                         string current;
-                        if (UpdateAddress.TryGetValue(host, out current) && current == ips[ipIdx % ips.Length])
-                            UpdateAddress[host] = ips[(ipIdx + 1) % ips.Length];
+                        if (HostAddress.TryGetValue(host, out current) && current == ips[ipIdx % ips.Length])
+                            HostAddress[host] = ips[(ipIdx + 1) % ips.Length];
                     }
                     else FailStreak[used]++;
                 }
@@ -2163,7 +2511,7 @@ public static class EmyProxy
 
     static int DiagnoseService(string host, List<string> hosts, ref int preferred)
     {
-        Out("# " + ServiceOf(host) + " bağlantı kontrolü");
+        Out("# " + LabelOf(host) + " bağlantı kontrolü");
         string[] ips = Resolve(host);
         if (ips == null || ips.Length == 0) { Out("[!] " + host + " adresi bulunamadı. İnternet bağlantını kontrol et."); return 5; }
 
@@ -2196,27 +2544,36 @@ public static class EmyProxy
             }
         }
         for (int i = 0; i < Strategies.Length; i++) Out((ms[i] >= 0 ? "[+] " : "[i] ") + Strategies[i] + ": " + ResultText(ms[i]));
-        if (best < 0)
+        bool plainOnly = best < 0 && plain >= 0 && UseHostPreference(host);
+        if (best < 0 && !plainOnly)
         {
             Out("# Sonuç");
             Out("[!] Hiçbir yöntem bu hatta geçemedi. Raporu kopyalayıp GitHub'da bize gönder, hattın için yöntem ekleyelim.");
             return 6;
         }
 
-        Out(useTls13
-            ? "# TLS 1.3 erişim testleri (" + Strategies[best] + " ile)"
-            : "# HTTPS erişim testleri (" + Strategies[best] + " ile)");
+        string testMethod = plainOnly ? "plain" : Strategies[best];
+        Out((useTls13 ? "# TLS 1.3" : "# HTTPS") + " erişim testleri (" + testMethod + " ile)");
         int bad = 0;
         foreach (string h in hosts)
         {
             string[] hi = Resolve(h);
             if (hi != null && hi.Length == 0) hi = null;
-            string used = Strategies[best];
+            string used = testMethod;
             int r = hi == null ? -2 : (useTls13 ? ProbeTls13(h, hi[0], used) : Probe(h, hi[0], used));
             if (r < 0 && hi != null && hi.Length > 1)
                 r = useTls13 ? ProbeTls13(h, hi[hi.Length - 1], used) : Probe(h, hi[hi.Length - 1], used);
             string note = "";
-            if (r < 0 && hi != null && used.Contains("oob"))
+            if (r < 0 && hi != null && UseHostPreference(h))
+            {
+                foreach (string fallback in new string[] { "multi", "plain", "recfrag" })
+                {
+                    if (fallback == used) continue;
+                    r = useTls13 ? ProbeTls13(h, hi[0], fallback) : Probe(h, hi[0], fallback);
+                    if (r >= 0) { note = " (" + fallback + ")"; break; }
+                }
+            }
+            if (r < 0 && hi != null && !UseHostPreference(h) && used.Contains("oob"))
             {
                 foreach (string fb in new string[] { "splitsni", "split2", "tlsrec", "tlsrecmid", "tlsrec2", "splitdis", "disordertls", "disordersni", "disorder", "recfrag", "multi", "frag", "plain" })
                 {
@@ -2225,25 +2582,34 @@ public static class EmyProxy
                 }
             }
             if (r < 0) bad++;
-            Out((r >= 0 ? "[+] " : "[!] ") + ServiceOf(h) + " · " + h + ": " + ResultText(r) + note);
+            Out((r >= 0 ? "[+] " : "[!] ") + LabelOf(h) + " · " + h + ": " + ResultText(r) + note);
         }
         if (bad == 0)
         {
-            if (preferred < 0) preferred = best;
-            Out("[+] " + ServiceOf(host) + (useTls13 ? " TLS 1.3" : " HTTPS") + " testleri geçti. Yöntem: " + Strategies[best]);
+            if (preferred < 0 && best >= 0) preferred = best;
+            Out("[+] " + LabelOf(host) + (useTls13 ? " TLS 1.3" : " HTTPS") + " testleri geçti. Yöntem: " + testMethod);
         }
-        else Out("[!] " + ServiceOf(host) + " · " + bad + " adrese bağlanılamadı.");
+        else Out("[!] " + LabelOf(host) + " · " + bad + " adrese bağlanılamadı.");
         return bad == 0 ? 0 : 6;
     }
 
-    public static int Diagnose(string logPath, string services)
+    public static int Diagnose(string logPath, string services, string customDomains = "")
     {
         Init("auto", logPath);
+        SelectServices(services, customDomains);
         LogPath = null;      // test satırları bağlantı geçmişine karışmasın
-        bool discord = services.Contains("Discord"), roblox = services.Contains("Roblox");
-        bool wattpad = services.Contains("Wattpad");
-        if (!discord && !roblox && !wattpad) discord = roblox = true;
-        string host = discord ? "discord.com" : roblox ? "www.roblox.com" : "www.wattpad.com";
+        bool discord = SelectedServices != null && Array.IndexOf(SelectedServices, "Discord") >= 0;
+        bool roblox = SelectedServices != null && Array.IndexOf(SelectedServices, "Roblox") >= 0;
+        bool steam = SelectedServices != null && Array.IndexOf(SelectedServices, "Steam") >= 0;
+        bool epic = SelectedServices != null && Array.IndexOf(SelectedServices, "Epic") >= 0;
+        bool wattpad = SelectedServices != null && Array.IndexOf(SelectedServices, "Wattpad") >= 0;
+        if (!discord && !roblox && !steam && !epic && !wattpad && CustomDomains.Length == 0) discord = roblox = true;
+        string host = discord ? "discord.com" :
+                      roblox ? "www.roblox.com" :
+                      steam ? "store.steampowered.com" :
+                      epic ? "www.epicgames.com" :
+                      wattpad ? "www.wattpad.com" :
+                      CustomDomains.Length > 0 ? CustomDomains[0] : "discord.com";
 
         Out("# İnternet ve DNS");
         int n = Resolvers.Length;
@@ -2277,15 +2643,25 @@ public static class EmyProxy
             "discord.com", "updates.discord.com", "stable.dl2.discordapp.net",
             "gateway.discord.gg", "cdn.discordapp.com", "media.discordapp.net" }, ref preferred) != 0) failed++;
         if (roblox && DiagnoseService("www.roblox.com", new List<string> {
-            "www.roblox.com", "auth.roblox.com", "gamejoin.roblox.com" }, ref preferred) != 0) failed++;
+            "www.roblox.com", "auth.roblox.com", "gamejoin.roblox.com", "clientsettingscdn.roblox.com",
+            "cdn.foundation.roblox.com", "setup.rbxcdn.com" }, ref preferred) != 0) failed++;
+        if (steam && DiagnoseService("store.steampowered.com", new List<string> {
+            "store.steampowered.com", "steamcommunity.com", "api.steampowered.com", "cdn.akamai.steamstatic.com" }, ref preferred) != 0) failed++;
+        if (epic && DiagnoseService("www.epicgames.com", new List<string> {
+            "www.epicgames.com", "store.epicgames.com", "account-public-service-prod03.ol.epicgames.com",
+            "distro-gateway-prod.ol.epicgames.com", "content-download-egs.distro.on.epicgames.com" }, ref preferred) != 0) failed++;
         if (wattpad && DiagnoseService("www.wattpad.com", new List<string> {
             "www.wattpad.com", "api.wattpad.com", "img.wattpad.com" }, ref preferred) != 0) failed++;
+        for (int i = 0; i < Math.Min(3, CustomDomains.Length); i++)
+        {
+            string d = CustomDomains[i];
+            if (DiagnoseService(d, new List<string> { d }, ref preferred) != 0) failed++;
+        }
         Out("# Sonuç");
         Out("[i] Yöntemlerdeki ms, TCP/TLS ve HTTPS yanıt süresidir. Oyun veya sesli sohbet pingi ayrıca ölçülür.");
         if (preferred >= 0) SaveLearned(preferred);
         if (failed == 0) Out("[+] Seçili servislerin HTTPS testleri geçti.");
         else Out("[!] " + failed + " serviste kontrol başarısız. Raporu paylaşarak tanıya yardımcı olabilirsin.");
-        if (wattpad) Out("[i] Wattpad testi HTTP yanıtını gösterir. Oturum açma ve içerik ayrıca kontrol edilmelidir.");
         if (discord) Out("[i] Test, Discord masaüstü istemcisinin açılışını ve güncellemesini doğrulamaz. Canlı bağlantı hataları günlükte yer alır.");
         return failed == 0 ? 0 : 6;
     }
