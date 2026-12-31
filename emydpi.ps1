@@ -1,4 +1,4 @@
-﻿# EMYDPI v2.8.0 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
+﻿# EMYDPI v2.9.0 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
 # 1) hosts     : seçilen servislerin alan adları -> 127.53.53.55
 # 2) DNS kuralı: sadece bu servislerin DNS sorguları EMYDPI'ye gelir, cevap şifreli DNS'ten (önce Cloudflare) verilir
@@ -7,7 +7,7 @@
 
 param(
     [ValidateSet('install', 'uninstall', 'start', 'stop', 'status', 'statusjson', 'test', 'log', 'clearlog', 'fixdiscord', 'cfdns', 'resetdns',
-                 'sites', 'checksite', 'restore', 'bootclean')]
+                 'sites', 'checksite', 'restore', 'bootclean', 'update')]
     [string]$Action = 'status',
     # auto: hattına uyan yöntemi kendisi bulur. Diğerleri tek yöntemi zorlar.
     [ValidateSet('auto', 'splitsni', 'split2', 'tlsrec', 'tlsrecmid', 'tlsrec2', 'oob2', 'oob', 'oobmid', 'oobdis', 'disoob', 'disoobsni', 'splitdis', 'oobtls', 'disordersni', 'disordertls', 'disorder', 'recfrag', 'multi', 'frag')]
@@ -47,7 +47,8 @@ param(
 )
 
 # Çıkış kodları: 0 tamam, 1 beklenmeyen hata, 2 hosts engellendi, 3 desteklenmeyen Windows, 4 port dolu,
-#                5 internet yok, 6 engel aşılamadı, 7 proxy başlamadı
+#                5 internet yok, 6 engel aşılamadı, 7 proxy başlamadı,
+#                8 güncelleme indirilemedi, 9 güncelleme doğrulanamadı
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false } catch { }
 $Dir        = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -69,6 +70,7 @@ $DnsCache   = Join-Path $DataDir 'emydpi-dns.txt'
 $DnsBackup  = Join-Path $Dir 'emydpi-sysdns.json'
 $ReportFile = Join-Path $Dir 'emydpi-rapor.txt'
 $TaskName   = 'EMYDPI'
+$UpdateBase = 'https://github.com/yigitislamoglu/EMYDPI/releases'
 . (Join-Path $Dir 'emydpi-service-install.ps1')
 $DnsIp      = '127.53.53.53'      # yerel DNS adresi (127.0.0.1:53 kullanan programlarla çakışmasın diye)
 $UpdateBridgePort = 44380
@@ -1159,9 +1161,140 @@ function Test-Through([string[]]$svc) {
     }
 }
 
-# ---------------- işlemler ----------------
+# ---------------- uygulama içinden güncelleme ----------------
+$UpdateNames = @('EMYDPI.bat', 'emydpi.ps1', 'emydpi-gui.ps1', 'emydpi-proxy.ps1', 'emydpi-proxy.cs',
+                 'emydpi-service.cs', 'emydpi-service-install.ps1', 'emydpi.ico')
+function Get-PanelVersion([string]$Folder) {
+    $text = [IO.File]::ReadAllText((Join-Path $Folder 'emydpi-gui.ps1'))
+    $m = [regex]::Match($text, '(?m)^\$Version = \x27(\d+\.\d+\.\d+)\x27')
+    if (-not $m.Success) { throw 'Paketin sürümü okunamadı.' }
+    return [version]$m.Groups[1].Value
+}
+function New-UpdateClient {
+    Add-Type -AssemblyName System.Net.Http
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]0   # Windows'un kendi TLS ayarı
+    $c = [Net.Http.HttpClient]::new()
+    $c.Timeout = [TimeSpan]::FromSeconds(90)
+    $c.MaxResponseContentBufferSize = 30MB
+    $c.DefaultRequestHeaders.UserAgent.ParseAdd('EMYDPI-Updater')
+    return $c
+}
+# GitHub API yerine sayfa yönlendirmesi: API aynı IP'yi paylaşan hatlarda saatlik sınıra takılabilir.
+function Get-LatestVersion($Client) {
+    $r = $Client.GetAsync("$UpdateBase/latest", [Net.Http.HttpCompletionOption]::ResponseHeadersRead).GetAwaiter().GetResult()
+    try {
+        $null = $r.EnsureSuccessStatusCode()
+        $m = [regex]::Match($r.RequestMessage.RequestUri.AbsolutePath, '/releases/tag/v(\d+\.\d+\.\d+)$')
+        if (-not $m.Success) { throw 'Son sürümün numarası okunamadı.' }
+        return [version]$m.Groups[1].Value
+    } finally { $r.Dispose() }
+}
+# Paketi indirir, SHA-256 değerini yayımlanan listeyle karşılaştırır. Uymazsa hata verir.
+function Get-UpdatePackage($Client, [version]$New) {
+    $sums = $Client.GetStringAsync("$UpdateBase/download/v$New/SHA256SUMS.txt").GetAwaiter().GetResult()
+    $m = [regex]::Match($sums, '(?m)^([0-9a-fA-F]{64})\s+\*?EMYDPI\.zip\s*$')
+    if (-not $m.Success) { throw 'VERIFY:Yayımlanan SHA-256 değeri bulunamadı.' }
+    $bytes = $Client.GetByteArrayAsync("$UpdateBase/download/v$New/EMYDPI.zip").GetAwaiter().GetResult()
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { $hash = [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '') } finally { $sha.Dispose() }
+    if ($hash -ine $m.Groups[1].Value) { throw 'VERIFY:İndirilen dosyanın SHA-256 değeri yayımlanan değere uymuyor.' }
+    return , $bytes
+}
+# Yalnızca klasörün içine açılan, beklenen dosyaları taşıyan paketi kabul eder. Dosya adlarını döndürür.
+function Expand-UpdatePackage([byte[]]$Bytes, [string]$Folder, [version]$New) {
+    Add-Type -AssemblyName System.IO.Compression
+    $names = @()
+    $zip = [IO.Compression.ZipArchive]::new([IO.MemoryStream]::new($Bytes), [IO.Compression.ZipArchiveMode]::Read)
+    try {
+        $total = 0L
+        foreach ($e in $zip.Entries) {
+            if ($e.FullName.EndsWith('/')) { continue }
+            $total += $e.Length
+            # Büyük-küçük harfe duyarlı: Türkçe Windows'ta duyarsız karşılaştırma I harfini tanımıyor.
+            if ($e.FullName -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*\z' -or $total -gt 100MB) {
+                throw "VERIFY:Pakette beklenmeyen dosya var: $($e.FullName)"
+            }
+            $path = Join-Path $Folder ($e.FullName -replace '/', '\')
+            $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $path))
+            $in = $e.Open(); $out = [IO.File]::Create($path)
+            try { $in.CopyTo($out) } finally { $out.Dispose(); $in.Dispose() }
+            $names += $e.FullName
+        }
+    } finally { $zip.Dispose() }
+    foreach ($n in $UpdateNames) { if ($names -cnotcontains $n) { throw "VERIFY:Pakette eksik dosya var: $n" } }
+    if ((Get-PanelVersion $Folder) -ne $New) { throw 'VERIFY:Paketin sürümü beklenen sürüm değil.' }
+    return $names
+}
+function Get-InstalledVersion {
+    try { $v = [version](Get-Item -LiteralPath $ServiceExe -ErrorAction Stop).VersionInfo.FileVersion; return [version]"$($v.Major).$($v.Minor).$($v.Build)" }
+    catch { return $null }
+}
+# Panelin açıldığı klasörü de yeniler. Yoksa oradaki EMYDPI.bat hep "yeni sürüm var" der.
+function Copy-UpdateToPanel([string]$From, [string[]]$Names) {
+    if ([IO.Path]::GetFullPath($Dir).TrimEnd('\') -ieq [IO.Path]::GetFullPath($ServiceDir).TrimEnd('\')) { return }
+    if ((Test-Path -LiteralPath (Join-Path $Dir '.git')) -or (Test-Path -LiteralPath (Join-Path $Dir 'tests'))) {
+        Info 'Geliştirme klasöründeki dosyalar değiştirilmedi.'; return
+    }
+    foreach ($n in $Names) {
+        $to = Join-Path $Dir ($n -replace '/', '\')
+        $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $to))
+        Copy-Item -LiteralPath (Join-Path $From ($n -replace '/', '\')) -Destination $to -Force
+    }
+}
+function Invoke-NewInstaller([string]$Folder, [string[]]$Arguments) {
+    & $ProxyExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Folder 'emydpi.ps1') @Arguments | Out-Host
+    return $LASTEXITCODE
+}
+function Update-Emydpi([string]$StageRoot = $env:ProgramFiles) {
+    Step 'Yeni sürüm'
+    $client = $null; $stage = $null
+    try {
+        try {
+            $client = New-UpdateClient
+            $new = Get-LatestVersion $client
+            $installed = Get-InstalledVersion
+            if ($new -le (Get-PanelVersion $Dir) -and (-not $installed -or $new -le $installed)) { Ok "En yeni sürümü kullanıyorsun: $new"; return 0 }
+            Info "EMYDPI $new indiriliyor."
+            $bytes = Get-UpdatePackage $client $new
+            Ok 'Dosya indirildi ve doğrulandı.'
+            # Program Files altına yalnızca yönetici yazabilir: doğrulanan dosyalar kurulana kadar değiştirilemez.
+            $stage = Join-Path $StageRoot ('EMYDPI-Update-' + [guid]::NewGuid().ToString('N'))
+            $null = New-Item -ItemType Directory -Path $stage -ErrorAction Stop
+            $names = @(Expand-UpdatePackage $bytes $stage $new)
+        } catch {
+            $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
+            if ($e.Message.StartsWith('VERIFY:')) { Bad $e.Message.Substring(7); Info 'Hiçbir şey değiştirilmedi.'; return 9 }
+            Bad "Yeni sürüm indirilemedi: $($e.Message)"; Info 'Hiçbir şey değiştirilmedi.'; return 8
+        }
+        $code = 0
+        if ($installed -and $installed -lt $new) {
+            $mode = 'auto'
+            $line = Get-Content -LiteralPath $ServiceConf -ErrorAction SilentlyContinue | Where-Object { $_ -like 'mode=*' } | Select-Object -First 1
+            if ($line) { $mode = $line.Substring(5) }
+            # Elle başlatmada kapalıysa güncellemeden sonra da kapalı kalsın.
+            $wasOff = (Get-ServiceOption 'startup') -eq 'manual' -and -not (Proxy-Ready)
+            $code = Invoke-NewInstaller $stage @('-Action', 'install', '-Mode', $mode, '-NoPrompt', '-NoAppRestart')
+            if ((Get-InstalledVersion) -ne $new) {
+                if ($code -eq 0) { $code = 1 }
+                Bad 'Yeni sürüm kurulamadı.'
+                return $code
+            }
+            if ($wasOff) { $null = Invoke-NewInstaller $stage @('-Action', 'stop') }
+        }
+        try { Copy-UpdateToPanel $stage $names }
+        catch { Info "Panel klasörü yenilenemedi: $($_.Exception.Message)" }
+        if ($code -eq 0) { Ok "EMYDPI $new hazır." }
+        return $code
+    } finally {
+        if ($client) { $client.Dispose() }
+        if ($stage) { Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+}
+
 # ---------------- işlemler ----------------
 switch ($Action) {
+    'update' { exit ([int](Update-Emydpi | Select-Object -Last 1)) }
+
     'install' {
         Test-Windows
         $svc = @(Resolve-Services)

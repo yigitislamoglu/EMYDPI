@@ -1,6 +1,6 @@
 @echo off
 setlocal
-set "VER=2.8.0"
+set "VER=2.9.0"
 title EMYDPI v%VER% - Discord + Roblox + Wattpad
 cd /d "%~dp0"
 
@@ -51,6 +51,7 @@ echo   [9] Cloudflare DNS  (1.1.1.1 ac / sifirla)
 echo   [S] Sitelerim       (baska bir site ekle / cikar)
 echo   [A] Acilis          (Windows ile baslasin / ben baslatirim)
 echo   [G] Geri al         (tum degisiklikleri eski haline getir)
+echo   [U] Guncelle        (yeni surumu indirir ve kurar)
 echo   [0] Cikis
 echo.
 set "secim="
@@ -68,6 +69,8 @@ if "%secim%"=="9" goto cfdns
 if /i "%secim%"=="S" goto siteler
 if /i "%secim%"=="A" goto acilis
 if /i "%secim%"=="G" ( %PS% -Action restore & pause & goto menu )
+rem Guncelleme bu dosyayi da yeniler: islem bitince menuye donmeden cik.
+if /i "%secim%"=="U" ( %PS% -Action update & pause & exit /b )
 if "%secim%"=="0" exit /b
 goto menu
 

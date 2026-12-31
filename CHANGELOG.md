@@ -1,5 +1,14 @@
 # Değişiklik Günlüğü
 
+## [2.9.0] - 2026-12-31
+
+Windows:
+
+- **Panelden tek tıkla güncelleme.** Yeni sürüm çıkınca panelin üstünde bir düğme belirir. **Şimdi güncelle** dersen panel paketi GitHub'dan indirir, SHA-256 değerini doğrular, kurar ve kendini yeniden açar. Ayarların ve sitelerin korunur, Discord kapatılmaz. İstemezsen aynı sürümde kalırsın.
+- İndirilen dosya doğrulanamazsa kurulmaz. Yeni sürüm kurulamazsa önceki sürüm geri yüklenir.
+- Eski bir klasördeki **EMYDPI.bat** açılırsa artık kurulu olan yeni panel açılır.
+- Yazı menüsüne **[U] Güncelle** eklendi.
+
 ## [2.8.0] - 2026-12-30
 
 Büyük güncelleme. Kısa ve sade anlatımı: [2.8.0 sürüm notları](https://github.com/yigitislamoglu/EMYDPI/releases/tag/v2.8.0)

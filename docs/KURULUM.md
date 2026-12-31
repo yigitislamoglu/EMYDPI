@@ -34,7 +34,7 @@ Windows, internetten indirilen ve tanımadığı dosyalarda bunu gösterir. Dosy
 - **Panel kapalıyken de çalışır.** Bilgisayar açılınca kendiliğinden başlar.
 - **Yalnızca istediğinde çalışsın:** **Durum** sayfasında **Bilgisayar açılınca → Ben başlatırım**'ı seç, **Değişikliği uygula**'ya bas. Bilgisayar açıldığında EMYDPI kapalı gelir, **Başlat** ile açarsın. **Durdur**'a bastığında yönlendirmeler de kalkar, internetin eski hâline döner.
 - **Başka bir site eklemek:** **Siteler** sayfasına adresi yaz. **Denetle**, sitenin neden açılmadığını ve EMYDPI'nin açıp açamayacağını söyler. Açabiliyorsa **Ekle**'ye bas. Yalnızca adına göre engellenen siteler açılır.
-- **Güncellemek:** Yeni zip'i ayrı bir klasöre çıkar ve oradaki **EMYDPI.bat**'ı aç. Panel eski kurulumu görür, **Güncelle**'ye bas. Ayarların ve eklediğin siteler korunur.
+- **Güncellemek:** Yeni sürüm çıkınca panelin üstünde bir düğme belirir. Bas ve **Şimdi güncelle** de. Ayarların ve eklediğin siteler korunur. 2.8.0 veya daha eskisini kullanıyorsan bir kereliğine yeni zip'i ayrı bir klasöre çıkar, oradaki **EMYDPI.bat**'ı aç ve **Güncelle**'ye bas.
 - **Bir şey çalışmıyorsa:** **Ayarlar → Bakım → Kurulumu onar**. Panelde kırmızı bir uyarı varsa yanındaki düğme aynı işi yapar.
 - **Neyi değiştirdiğini görmek ve geri almak:** **Ayarlar → Değişiklikler**. **Geri al**, programı silmeden tüm değişiklikleri eski hâline getirir.
 - **Kaldırmak:** Panelde **Ayarlar → Bakım → EMYDPI'yi kaldır**'a bas, sonra klasörü sil. Yönlendirmeler ve Discord ayarı da geri alınır.

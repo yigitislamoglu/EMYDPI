@@ -43,7 +43,7 @@ Kurulumdan sonra panelde yapabileceklerin:
 | Başka bir siteyi açmak | **Siteler** sayfası: adresi yaz, **Denetle** ile bak, **Ekle**'ye bas |
 | EMYDPI yalnızca istediğimde çalışsın | **Durum → Bilgisayar açılınca → Ben başlatırım**, sonra **Değişikliği uygula** |
 | Wattpad'i açmak ya da bir servisi kapatmak | **Durum** sayfasındaki anahtar, sonra **Değişikliği uygula** |
-| Güncellemek | Yeni zip'i ayrı klasöre çıkar, **EMYDPI.bat**'ı aç, **Güncelle**'ye bas |
+| Güncellemek | Yeni sürüm çıkınca panelin üstündeki düğmeye bas, **Şimdi güncelle** de |
 | EMYDPI'nin neyi değiştirdiğini görmek | **Ayarlar → Değişiklikler** |
 | Her şeyi eski hâline getirmek | **Ayarlar → Değişiklikler → Geri al** |
 | Tamamen kaldırmak | **Ayarlar → Bakım → EMYDPI'yi kaldır**, sonra klasörü sil |
@@ -126,7 +126,9 @@ Uzak bir sunucudan geçmezsin. Android'de sistemin VPN özelliği kullanılır a
 <details>
 <summary><b>Nasıl güncellerim?</b></summary>
 
-Panel yeni sürüm çıkınca haber verir. Yeni **EMYDPI.zip** dosyasını ayrı bir klasöre çıkar ve oradaki **EMYDPI.bat**'ı aç. Panel eski kurulumu görür, **Güncelle**'ye basman yeterli. Ayarların ve eklediğin siteler korunur. (2.7.2 ve öncesinden geliyorsan da aynı.)
+Yeni sürüm çıkınca panelin üstünde bir düğme belirir. Bas ve **Şimdi güncelle** de: panel yeni sürümü indirir, SHA-256 değerini doğrular, kurar ve kendini yeniden açar. Ayarların ve eklediğin siteler korunur. Güncellemek istemezsen aynı sürümde kalabilirsin.
+
+**2.8.0 veya daha eski bir sürümden geliyorsan** bu düğme sende henüz yok. Bir kereliğine yeni **EMYDPI.zip** dosyasını ayrı bir klasöre çıkar, oradaki **EMYDPI.bat**'ı aç ve **Güncelle**'ye bas.
 
 </details>
 

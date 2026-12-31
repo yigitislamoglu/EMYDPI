@@ -169,6 +169,52 @@ jobs:
           Emy -Action install -NoPrompt
           Check ($LASTEXITCODE -eq 0 -and (Via https://www.roblox.com/) -match '127\.53\.53\.55') 'repair after restore works'
 
+      - name: One-click update to a newer package
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
+          # Yerel sahte yayın sayfası: aynı dosyalar, sürüm 99.0.0. Yalnızca buradaki kopyanın adresi değiştirilir.
+          $names = 'EMYDPI.bat', 'emydpi.ps1', 'emydpi-gui.ps1', 'emydpi-proxy.ps1', 'emydpi-proxy.cs', 'emydpi-service.cs', 'emydpi-service-install.ps1', 'emydpi.ico'
+          $panel = "$env:RUNNER_TEMP\panel"; $next = "$env:RUNNER_TEMP\next"; $web = "$env:RUNNER_TEMP\web\releases\download\v99.0.0"
+          $null = New-Item -ItemType Directory -Force $panel, $next, $web
+          foreach ($n in $names) { Copy-Item $n $panel; Copy-Item $n $next }
+          function Swap($file, $pattern, $to) {
+            $old = [IO.File]::ReadAllText($file); $new = [regex]::Replace($old, $pattern, $to)
+            if ($old -ceq $new) { throw "FAIL nothing replaced in $file" }
+            [IO.File]::WriteAllText($file, $new, [Text.UTF8Encoding]::new($true))
+          }
+          Swap "$panel\emydpi.ps1" "(?m)^\`$UpdateBase = '[^']+'" "`$`$UpdateBase = 'http://localhost:8765/releases'"
+          Swap "$next\emydpi-gui.ps1" "(?m)^\`$Version = '[^']+'" "`$`$Version = '99.0.0'"
+          Swap "$next\emydpi-proxy.cs" 'Version = "[^"]+"' 'Version = "99.0.0"'
+          Compress-Archive -Path "$next\*" -DestinationPath "$web\EMYDPI.zip"
+          "$((Get-FileHash "$web\EMYDPI.zip" -Algorithm SHA256).Hash.ToLower())  EMYDPI.zip" | Set-Content "$web\SHA256SUMS.txt" -Encoding ascii
+          @(
+            'import http.server, os, sys'
+            'os.chdir(sys.argv[1])'
+            'class H(http.server.SimpleHTTPRequestHandler):'
+            '    def do_GET(self):'
+            '        if self.path == "/releases/latest":'
+            '            self.send_response(302); self.send_header("Location", "/releases/tag/v99.0.0"); self.send_header("Content-Length", "0"); self.end_headers()'
+            '        elif self.path.startswith("/releases/tag/"):'
+            '            self.send_response(200); self.send_header("Content-Length", "0"); self.end_headers()'
+            '        else: super().do_GET()'
+            'http.server.ThreadingHTTPServer(("", 8765), H).serve_forever()'
+          ) | Set-Content "$env:RUNNER_TEMP\serve.py" -Encoding ascii
+          $server = Start-Process python -PassThru -WindowStyle Hidden -ArgumentList "`"$env:RUNNER_TEMP\serve.py`" `"$env:RUNNER_TEMP\web`""
+          Start-Sleep 3
+          try {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File "$panel\emydpi.ps1" -Action update
+            Check ($LASTEXITCODE -eq 0) 'update finished'
+          } finally { Stop-Process -Id $server.Id -Force }
+          $v = (Get-Item "$env:ProgramFiles\EMYDPI\emy-service.exe").VersionInfo.FileVersion
+          Check ($v -like '99.0.0*') "installed service is the new version ($v)"
+          Check ((Get-Service EMYDPIProxy).Status -eq 'Running') 'service is running after the update'
+          Check ([IO.File]::ReadAllText("$panel\emydpi-gui.ps1") -match "Version = '99\.0\.0'") 'panel folder is the new version'
+          Check (-not @(Get-ChildItem $env:ProgramFiles -Filter 'EMYDPI-Update-*').Count) 'temporary folder removed'
+          $r = & curl.exe -s -o NUL -w '%{http_code} %{remote_ip}' --max-time 25 https://discord.com/api/v10/gateway
+          Check ($r -eq '200 127.53.53.55') "Discord goes through EMYDPI after the update ($r)"
+
       - name: Connection test
         shell: powershell
         run: |

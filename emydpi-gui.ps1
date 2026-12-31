@@ -1,9 +1,9 @@
 ﻿# EMYDPI arayüzü (WPF). Tüm işlemleri emydpi.ps1'e yaptırır; burada sadece görünüm var.
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
-param([switch]$NoElevate)
+param([switch]$NoElevate, [switch]$Updated)
 
 $ErrorActionPreference = 'Stop'
-$Version = '2.8.0'
+$Version = '2.9.0'
 $Dir     = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Main    = Join-Path $Dir 'emydpi.ps1'
 $ServiceDir = Join-Path $env:ProgramFiles 'EMYDPI'
@@ -19,6 +19,17 @@ if (-not $isAdmin -and -not $NoElevate) {
     Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden `
         -ArgumentList "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$($MyInvocation.MyCommand.Path)`""
     exit
+}
+
+# Eski bir klasördeki EMYDPI.bat açıldıysa kurulu olan daha yeni paneli aç. DNS yedeği bu klasördeyse burada kal.
+if (-not $env:EMYDPI_SNAPSHOT -and $Dir.TrimEnd('\') -ine $ServiceDir -and -not (Test-Path -LiteralPath (Join-Path $Dir 'emydpi-sysdns.json'))) {
+    $newer = $false
+    try { $newer = [version](Get-Item -LiteralPath (Join-Path $ServiceDir 'emy-service.exe') -ErrorAction Stop).VersionInfo.FileVersion -gt [version]"$Version.0" } catch { }
+    $panel = Join-Path $ServiceDir 'emydpi-gui.ps1'
+    if ($newer -and (Test-Path -LiteralPath $panel)) {
+        Start-Process conhost.exe -ArgumentList "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$panel`""
+        exit
+    }
 }
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
@@ -1063,7 +1074,7 @@ function Set-Busy([bool]$busy) {
     $script:busy = $busy
     foreach ($b in 'InstallBtn', 'PowerBtn', 'CbDiscord', 'CbRoblox', 'CbWattpad', 'UninstallBtn', 'TestBtn', 'ModePanel', 'CfDnsBtn', 'DnsPanel',
                    'SwBridge', 'SwTray', 'SwLog', 'FixDiscordBtn', 'ClearLogBtn', 'ResetSetBtn', 'BackBtn', 'StartupPanel', 'ProblemBtn',
-                   'SiteBox', 'SiteCheckBtn', 'SiteAddBtn', 'SiteList', 'RepairBtn', 'RestoreBtn') { $ui[$b].IsEnabled = -not $busy }
+                   'SiteBox', 'SiteCheckBtn', 'SiteAddBtn', 'SiteList', 'RepairBtn', 'RestoreBtn', 'UpdateBtn') { $ui[$b].IsEnabled = -not $busy }
     $win.Cursor = $(if ($busy) { [Windows.Input.Cursors]::AppStarting } else { $null })
     if ($busy) { $ui.ApplyBtn.IsEnabled = $false; $ui.PowerLabel.Text = 'İşlem sürüyor'; Set-Orb } else { Update-Buttons }
 }
@@ -1676,7 +1687,7 @@ $Help = @(
     @('Roblox açılmıyor', 'Roblox''u görev yöneticisinden tamamen kapatıp yeniden aç. Durum sayfasında Roblox''un açık olduğundan emin ol.'),
     @('Tarayıcıdan giremiyorum', 'Tarayıcının ayarlarından "Güvenli DNS"i kapat ve tarayıcıyı yeniden başlat.'),
     @('EMYDPI klasörünü taşıdım', 'Yeni yerinden EMYDPI.bat''ı açıp Ayarlar > Bakım > Kurulumu onar''a bas.'),
-    @('Nasıl güncellerim?', 'Yeni EMYDPI.zip dosyasını ayrı bir klasöre çıkar ve oradaki EMYDPI.bat''ı aç. Panel eski sürümü görür ve Güncelle düğmesini gösterir. Ayarların ve eklediğin siteler korunur.')
+    @('Nasıl güncellerim?', 'Yeni sürüm çıkınca panelin üstünde bir düğme belirir. Ona basıp Şimdi güncelle de: panel indirir, doğrular ve kurar. Ayarların ve eklediğin siteler korunur. İstemezsen aynı sürümde kalabilirsin.')
 )
 foreach ($h in $Help) {
     $q = New-Object Windows.Controls.Primitives.ToggleButton; $q.Content = $h[0]; $q.Style = $win.FindResource('Faq')
@@ -1838,7 +1849,34 @@ $ui.AskBtn.Add_Click({
             $ui.TestBtn.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))
         } })
 })
-$ui.UpdateBtn.Add_Click({ Open-Url "$Repo/releases/latest" })
+# Tek tıkla güncelleme: indirme, doğrulama ve kurulum emydpi.ps1 -Action update içinde.
+$AfterUpdate = {
+    param($code, $all, $err)
+    if ($code -eq 0) {
+        # Panelin dosyaları yenilendi: yeni panel açılır, bu pencere kapanır.
+        Start-Process conhost.exe -ArgumentList "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$Dir\emydpi-gui.ps1`" -Updated"
+        $win.Close()
+        return
+    }
+    $why = (@($all -split "`r?`n" | Where-Object { $_ -match '^\[!\]' }) -replace '^\[!\]\s*', '' | Select-Object -First 2) -join "`n"
+    if (-not $why) { $why = "İşlem tamamlanamadı (kod $code)." }
+    $title = $(switch ($code) { 8 { 'Yeni sürüm indirilemedi' } 9 { 'Dosya doğrulanamadı, kurulmadı' } default { 'Güncelleme tamamlanamadı' } })
+    Show-Dialog $title "$why`n`nİstersen yeni sürümü GitHub sayfasından kendin indirebilirsin." @(
+        @{ T = 'Kapat'; S = 'Btn' }, @{ T = 'GitHub''ı aç'; S = 'Btn'; A = { Open-Url "$Repo/releases/latest" } },
+        @{ T = 'Tekrar dene'; S = 'Primary'; A = { Start-Update } })
+    Refresh-Status
+}
+function Start-Update {
+    Go 'NavHome'
+    Show-Work $true
+    Start-Emy '-Action update' $AfterUpdate $ui.WorkList $ui.WorkScroll
+}
+$ui.UpdateBtn.Add_Click({
+    Show-Dialog "$($ui.UpdateBtn.Tag) sürümüne güncellensin mi?" "Yeni sürüm GitHub'dan indirilir, doğrulanır ve kurulur. Panel kendini yeniden açar.`n`nAyarların ve sitelerin korunur. Bağlantın birkaç saniye kesilebilir." @(
+        @{ T = 'Sonra'; S = 'Btn' },
+        @{ T = 'Neler değişti?'; S = 'Btn'; A = { Open-Url "$Repo/releases/latest" } },
+        @{ T = 'Şimdi güncelle'; S = 'Primary'; A = { Start-Update } })
+})
 $ui.CloseBtn.Add_Click({ $win.Close() })
 $ui.MinBtn.Add_Click({ $win.WindowState = 'Minimized' })
 foreach ($d in 'TitleBar', 'DragSide') { $ui[$d].Add_MouseLeftButtonDown({ try { $win.DragMove() } catch { } }) }
@@ -1855,7 +1893,9 @@ $live.Add_Tick({
     if ($script:upd -and $script:upd.H.IsCompleted) {
         try {
             $tag = [string](($script:upd.H.GetAwaiter().GetResult() | ConvertFrom-Json).tag_name)
-            if ($tag -and [version]($tag.TrimStart('v')) -gt [version]$Version) { $ui.UpdateBtn.Content = "Yeni sürüm: $tag"; $ui.UpdateBtn.Visibility = 'Visible' }
+            if ($tag -and [version]($tag.TrimStart('v')) -gt [version]$Version) {
+                $ui.UpdateBtn.Tag = $tag.TrimStart('v'); $ui.UpdateBtn.Content = "$($ui.UpdateBtn.Tag) sürümüne güncelle"; $ui.UpdateBtn.Visibility = 'Visible'
+            }
         } catch { }
         $script:upd.P.Dispose(); $script:upd = $null
     }
@@ -1870,6 +1910,10 @@ $win.Add_Closed({
 })
 $win.Add_ContentRendered({
     Refresh-Status
+    if ($Updated) {
+        Show-Dialog 'Güncelleme tamam' "EMYDPI $Version kullanıyorsun. Ayarların ve sitelerin aynen duruyor." @(
+            @{ T = 'Neler değişti?'; S = 'Btn'; A = { Open-Url "$Repo/releases/tag/v$Version" } }, @{ T = 'Tamam'; S = 'Primary' })
+    }
     $live.Start()
     if (-not $env:EMYDPI_SNAPSHOT) {
         # Güncelleme kontrolü için ikinci bir PowerShell ortamı açma.
