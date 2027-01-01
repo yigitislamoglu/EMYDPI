@@ -1,0 +1,97 @@
+name: Paket
+
+# Paketi bu depodaki koddan üretir, nereden üretildiğini kanıtlar ve TASLAK sürüme ekler. Hiçbir şey yayımlamaz.
+# main dışındaki bir dalda elle çalıştırılırsa yalnızca üretir ve denetler.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paket
+  cancel-in-progress: false
+
+jobs:
+  paket:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write       # taslak sürüm
+      id-token: write       # kanıtın imzası
+      attestations: write   # kanıtın kaydı
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Etiket, paneldeki sürümle aynı mı?
+        id: surum
+        run: |
+          set -euo pipefail
+          surum=$(python3 .github/scripts/paketle.py --source . --print-version)
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            python3 .github/scripts/paketle.py --source . --tag "$GITHUB_REF_NAME" --print-version
+          fi
+          echo "etiket=v$surum" >> "$GITHUB_OUTPUT"
+
+      - name: İki kez üret, aynı çıktığını gör
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/paketle.py --source . --output "$RUNNER_TEMP/paket"
+          python3 .github/scripts/paketle.py --source . --output "$RUNNER_TEMP/ikinci"
+          diff -r "$RUNNER_TEMP/paket" "$RUNNER_TEMP/ikinci"
+          cd "$RUNNER_TEMP/paket"
+          sha256sum --check --strict SHA256SUMS.txt
+          cat SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sürümün durumuna bak
+        id: hedef
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIKET: ${{ steps.surum.outputs.etiket }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" != tag ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo 'Deneme dalı: paket yalnızca üretildi ve denetlendi.' | tee -a "$GITHUB_STEP_SUMMARY"
+            echo 'durum=deneme' >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          taslak=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.tag_name == env.ETIKET) | .draft')
+          case "$taslak" in
+            '') durum=yok ;;
+            true) durum=taslak ;;
+            *) durum=yayinda; echo "$ETIKET zaten yayında. Yayımlanmış dosyalara dokunulmadı." | tee -a "$GITHUB_STEP_SUMMARY" ;;
+          esac
+          echo "durum=$durum" >> "$GITHUB_OUTPUT"
+
+      - name: Nereden üretildiğini kanıtla
+        if: steps.hedef.outputs.durum == 'yok' || steps.hedef.outputs.durum == 'taslak'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/paket/EMYDPI.zip
+            ${{ runner.temp }}/paket/EMYDPI-Linux.tar.gz
+            ${{ runner.temp }}/paket/EMYDPI-Kur.bat
+            ${{ runner.temp }}/paket/SHA256SUMS.txt
+
+      - name: Taslak sürüme ekle
+        if: steps.hedef.outputs.durum == 'yok' || steps.hedef.outputs.durum == 'taslak'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ETIKET: ${{ steps.surum.outputs.etiket }}
+          DURUM: ${{ steps.hedef.outputs.durum }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/paket"
+          if [ "$DURUM" = yok ]; then
+            gh release create "$ETIKET" --draft --target "$GITHUB_SHA" --title "EMYDPI ${ETIKET#v}" \
+              --notes 'Taslak. Sürüm notlarını yaz, dosyaları indirip dene, sonra yayımla.' \
+              EMYDPI.zip EMYDPI-Linux.tar.gz EMYDPI-Kur.bat SHA256SUMS.txt
+          else
+            gh release upload "$ETIKET" --clobber EMYDPI.zip EMYDPI-Linux.tar.gz EMYDPI-Kur.bat SHA256SUMS.txt
+          fi
+          echo "$ETIKET taslağı hazır. Yayımlamak sana kalıyor." >> "$GITHUB_STEP_SUMMARY"

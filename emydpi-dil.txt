@@ -1,0 +1,1106 @@
+# EMYDPI panelinin İngilizcesi. Biçim: Türkçe<sekme>English
+# {0}..{5} değişken parçalardır, \n satır sonudur. Kodda bir metin değişirse buradaki Türkçesi de aynı değişmelidir.
+
+# Panel (emydpi-gui.ps1)
+Durum	Status
+Siteler	Sites
+Ev Modu	Home Mode
+Test	Test
+Günlük	Log
+Ayarlar	Settings
+Yardım	Help
+Kapat	Close
+Küçült	Minimize
+Küçük pencere	Small window
+Yeni sürüm var	New version available
+Başlat	Start
+Durum okunuyor	Checking status
+Birkaç saniye sürer.	Takes a few seconds.
+Kur	Install
+Yöntem	Method
+Discord köprüsü	Discord bridge
+Onar	Repair
+Neler açılsın?	What to unblock?
+Mesaj ve ses	Messages and voice
+Giriş ve oyun	Login and games
+Hikâye ve kapak	Stories and covers
+Sitelerim	My sites
+Site ekle	Add a site
+Son olaylar	Recent events
+Bilgisayar açılınca	When the computer starts
+Kendisi başlasın	Start automatically
+Ben başlatırım	I'll start it
+Geri dön	Back
+Ev Modunu aç	Turn on Home Mode
+Evdeki konsol, telefon ve TV bu bilgisayar üzerinden bağlanır. Cihazını seç, adımları sırayla yap.	Consoles, phones and TVs at home connect through this computer. Pick your device and follow the steps in order.
+Yazacağın adres	Address to enter
+Kopyala	Copy
+Kurulum	Setup
+Geri alma	Undo
+Çalışmıyorsa	Not working?
+Bu cihazda kurdum	I set it up
+Listemi paylaş	Share my list
+Kodla ekle	Add by code
+Açılmayan sitenin adresini yazıp Denetle'ye bas: EMYDPI'nin açıp açamayacağını söyler.	Enter a site that won't open and press Check: EMYDPI tells you if it can open it.
+Site adresi	Site address
+Örnek: ornek.com	Example: example.com
+Denetle	Check
+Ekle	Add
+Hazır paketler	Ready-made packs
+Henüz site eklemedin.	You haven't added any sites yet.
+Yalnızca adına göre engellenen siteler açılır. Adresi (IP) engellenen sitelerde ve oyunların kendi bağlantılarında işe yaramaz. Site açılıp resimleri gelmiyorsa satırındaki büyüteçle yardımcı adreslerini bul.	Only sites blocked by name can be opened. It doesn't help when the address (IP) is blocked or with games' own connections. If a site opens without images, use the magnifier on its row to find its helper addresses.
+Hattında ne çalışıyor?	What works on your connection?
+Tüm yöntemleri dener, çalışanların en hızlısını seçip kaydeder. 10-20 saniye sürer.	Tries every method, then picks and saves the fastest one that works. Takes 10-20 seconds.
+Testi başlat	Start test
+Seçtiğin servis açılmıyorsa, yavaşsa ya da operatör değiştirdiysen testi başlat. Sonuçlar burada görünür.	Start the test if a service you chose won't open, is slow, or you changed provider. Results appear here.
+Raporu kopyala	Copy report
+Sorunu bize bildir	Report a problem
+Discord tanısı	Discord diagnosis
+Ses testi	Voice test
+Ses testi, Discord'un ses sunucularına ulaşılıyor mu bakar.	The voice test checks whether Discord's voice servers can be reached.
+Bu sayılar yalnızca bu bilgisayarda durur.	These numbers stay on this computer.
+Bu hafta açılan bağlantı	Connections this week
+Kendini onarma	Self-repairs
+En çok kullanılan	Most used
+Sadece sorunları göster	Show problems only
+Genel	General
+Bakım	Maintenance
+Değişiklikler	Changes
+Discord'u yeniden aç	Restart Discord
+Kurduktan ve Başlat'a bastıktan sonra Discord kapanıp açılır, yeni bağlantıyı hemen kullanır.	After you install or press Start, Discord closes and reopens so it uses the new connection right away.
+Discord güncelleme köprüsü	Discord update bridge
+Güncelleyiciyi bu bilgisayar üzerinden TLS 1.3 ile bağlar. Discord güncellemede takılıyorsa açık kalsın.	Connects the updater through this computer with TLS 1.3. Keep it on if Discord gets stuck while updating.
+Bildirim alanı simgesi	Tray icon
+Oturum açılınca simge başlar. Kapatsan da bağlantı arka planda çalışır.	The icon starts when you sign in. The connection keeps working in the background even if you turn it off.
+Operatör tarifleri	Provider recipes
+Operatörüne göre önce hangi yöntemin deneneceğini günde bir kez GitHub'dan okur. Senden veri gönderilmez.	Reads from GitHub once a day which method to try first for your provider. No data is sent from you.
+Günlüğe yalnızca sorunları yaz	Log problems only
+Başarılı bağlantılar kaydedilmez. Sorun bildireceksen kapalı tut.	Successful connections are not recorded. Keep this off if you plan to report a problem.
+EMYDPI'nin DNS tercihi	EMYDPI's DNS preference
+Yalnızca seçtiğin servisler için kullanılır. Tercih ettiğin sunucu cevap vermezse diğerleri denenir.	Used only for the services you chose. If your preferred server doesn't answer, the others are tried.
+Sistem DNS (Cloudflare 1.1.1.1)	System DNS (Cloudflare 1.1.1.1)
+Durum kontrol ediliyor...	Checking status...
+Cloudflare'e geçir	Use Cloudflare
+Bağlantı yöntemi	Connection method
+Otomatik'te bırak. Elle seçim sadece sorun giderirken gerekir.	Leave it on Automatic. Picking one yourself is only needed for troubleshooting.
+Kurulumu onar	Repair installation
+Hizmeti ve yönlendirmeleri yeniden kurar. Bir şey çalışmıyorsa ilk bunu dene.	Reinstalls the service and the redirects. Try this first if something isn't working.
+Discord'u onar	Repair Discord
+Güncelleme ayarını yeniden yazar ve Discord'u yeniden başlatır.	Rewrites the update setting and restarts Discord.
+Discord'u kur	Install Discord
+Discord'u hiç indiremediysen resmî kurulum dosyasını indirir ve açar.	If you could never download Discord, this downloads and opens the official installer.
+İndir ve kur	Download and install
+Günlüğü temizle	Clear the log
+Kayıtlı bağlantı geçmişini siler. Ayarların değişmez.	Deletes the saved connection history. Your settings don't change.
+Temizle	Clear
+Varsayılan ayarlar	Default settings
+Seçimleri önerilen hâline getirir. Uygula'ya basınca geçerli olur.	Sets everything back to the recommended choices. Takes effect when you press Apply.
+Geri yükle	Reset
+Program klasörü	Program folder
+Günlük ve rapor dosyaları için.	For log and report files.
+Klasörü aç	Open folder
+EMYDPI'yi kaldır	Uninstall EMYDPI
+Hizmeti, yönlendirmeleri ve Discord ayarını geri alır.	Reverts the service, the redirects and the Discord setting.
+Kaldır	Uninstall
+Dil	Language
+Panelin dili. Bağlantı raporu Türkçe kalır.	The language of this panel. The connection report stays in Turkish.
+Türkçe	Türkçe
+English	English
+Vurgu rengi	Accent color
+Düğmelerin ve açık anahtarların rengi. Seçince panel yeniden açılır.	The color of buttons and switches that are on. The panel reopens when you pick one.
+Yalnızca durum ve güç düğmesi. Ekranın köşesinde, diğer pencerelerin üstünde durur.	Only the status and the power button. Stays in the corner of the screen, above other windows.
+EMYDPI bilgisayarında neye dokunuyor?	What does EMYDPI touch on your computer?
+Bağlantın hiçbir aracı sunucudan geçmez: doğrudan sitenin kendi sunucusuna gider. EMYDPI yalnızca bağlantının ilk paketini bu bilgisayarda böler. Şifreli içeriği açmaz, sertifika yüklemez.	Your connection never passes through a middle server: it goes straight to the site's own server. EMYDPI only splits the first packet of the connection on this computer. It doesn't open encrypted content or install certificates.
+Her şeyi eski haline getir	Put everything back
+Yukarıdaki değişiklikleri geri alır ve EMYDPI'yi kapatır. Program silinmez, ayarların durur.	Reverts the changes above and turns EMYDPI off. The program isn't deleted and your settings stay.
+Geri al	Undo
+Uygula	Apply
+Ne sorun yaşıyorsun?	What's the problem?
+Soru sor veya sorun bildir	Ask or report a problem
+GitHub sayfası	GitHub page
+Engellenen siteler bu bilgisayarda yeniden açılır. VPN değildir, bağlantın başka bir sunucudan geçmez.	Blocked sites open again on this computer. It's not a VPN, your connection doesn't pass through another server.
+Sonra istediğin zaman değiştirebilir, başka siteler ekleyebilirsin.	You can change this any time and add other sites later.
+Ne zaman çalışsın?	When should it run?
+Çoğu kişi için ilki uygun. Bunu da sonra değiştirebilirsin.	The first one suits most people. You can change this later too.
+Bilgisayar açılınca kendisi başlasın	Start automatically with the computer
+Kurduktan sonra bir şey yapman gerekmez.	Nothing else to do after installing.
+İstediğim zaman ben başlatırım	I'll start it when I want
+Bilgisayar açıldığında kapalı gelir, panelden ya da simgeden açarsın.	It stays off when the computer starts. You turn it on from the panel or the icon.
+Kuruluma hazır	Ready to install
+Devam	Next
+Geri	Back
+Paneli aç	Open the panel
+Paneli büyüt	Enlarge the panel
+Buz mavisi	Ice blue
+Şeftali	Peach
+Gül	Rose
+Sürüm {0}	Version {0}
+Tamam	OK
+İşlem sürüyor	Working
+Otomatik (önerilen)	Automatic (recommended)
+Hattına uyan yöntemi kendisi bulur	Finds the method that suits your connection by itself
+En uyumlusu: Cloudflare ve Google Cloud ile çalışır (3 TCP parçası)	Most compatible: Cloudflare and Google Cloud (3 TCP segments)
+İlk 2 baytı ayrı TCP parçasıyla gönderir (Zapret multisplit)	Sends the first 2 bytes in a separate TCP segment (Zapret multisplit)
+Site adını iki TLS kaydına böler (Vodafone Net AS15924 ile uyumlu)	Site name in two TLS records (suits Vodafone Net AS15924)
+Site adının ortasından iki TLS kaydına böler	Splits into two TLS records in the middle of the site name
+ClientHello başından (5. bayt) iki TLS kaydına böler	Splits into two TLS records near the start of ClientHello (byte 5)
+Hızlı (ByeDPI -o1). Kaspersky ile uyumlu	Fast (ByeDPI -o1). Works with Kaspersky
+Alan adının başında tek parça OOB (ByeDPI -o1+s)	One OOB segment at the start of the domain name (ByeDPI -o1+s)
+Alan adının ortasında tek parça OOB	One OOB segment in the middle of the domain name
+Vodafone profili: OOB + 2 bayt ters sıralı parça (-o1+s -d3+s)	Vodafone profile: OOB + 2-byte out-of-order segment (-o1+s -d3+s)
+Ters sırayla OOB (ByeDPI -q1, Vodafone için)	Out-of-order OOB (ByeDPI -q1, for Vodafone)
+Alan adında ters sırayla OOB (ByeDPI -q1+s, Vodafone için)	Out-of-order OOB in the domain name (ByeDPI -q1+s, for Vodafone)
+1 bayt bölme + alan adında ters sıralama (-s1 -d2+s)	1-byte split + out-of-order domain name (-s1 -d2+s)
+İki TLS kaydı + OOB (--tlsrec 1+s --oob 1+s)	Two TLS records + OOB (--tlsrec 1+s --oob 1+s)
+Alan adının başını ters sırayla gönderir	Sends the start of the domain name out of order
+İki TLS kaydına bölüp ters sırayla gönderir	Splits into two TLS records and sends them out of order
+Paketin ilk 2 baytını ters sırayla gönderir	Sends the first 2 bytes of the packet out of order
+Site adını çok küçük parçalara böler	Splits the site name into very small pieces
+Site adını çok sayıda TLS kaydına böler	Splits the site name into many TLS records
+En yavaşı, son çare	The slowest, a last resort
+Otomatik	Automatic
+Önce Cloudflare, sonra hattında cevap verenler (önerilen)	Cloudflare first, then whichever answers (recommended)
+1.1.1.1 · şifreli	1.1.1.1 · encrypted
+8.8.8.8 · şifreli	8.8.8.8 · encrypted
+94.140.14.140 · şifreli	94.140.14.140 · encrypted
+9.9.9.10 · port 9953, şifresiz yedek	9.9.9.10 · port 9953, unencrypted fallback
+Çalışıyor	Running
+Henüz uygulanmadı	Not applied yet
+Kapalı	Off
+Güncelle	Update
+Değişikliği uygula	Apply change
+Durdur	Stop
+Durdurmak için düğmeye bas	Press the button to stop
+{0}: düğmeye bas	{0}: press the button
+Seçimlerin, Durum sayfasından kurulum yapınca geçerli olur.	Your choices take effect once you install from the Status page.
+Kaydedilmemiş değişiklik var.	You have unsaved changes.
+Tüm ayarlar uygulandı.	All settings are applied.
+Güncelleme hazır	Update ready
+Kurulu sürüm {0}. {1} sürümüne geçmek için Güncelle'ye bas. Ayarların korunur.	Installed version: {0}. Press Update to move to version {1}. Your settings are kept.
+{0} açık. Bu pencereyi kapatabilirsin.	Working for {0}. You can close this window.
+Başlat'a basınca {0} açılır. Kapalıyken internetin her zamanki gibi çalışır.	Press Start to unblock {0}. While it's off, your internet works as usual.
+Durduruldu	Stopped
+{0} şu an bağlanamaz. Tekrar açmak için Başlat'a bas.	{0} can't connect right now. Press Start to turn it back on.
+Onarım gerekli	Needs repair
+Windows hizmeti veya yönlendirme eksik. Onar'a bas.	The Windows service or the redirect is missing. Press Repair.
+Kurulu değil	Not installed
+Aşağıdan açmak istediklerini seç ve Kur'a bas. Bir kez kurman yeterli.	Choose what you want to unblock below and press Install. You only need to install once.
+{0} (elle seçildi)	{0} (picked by hand)
+Cloudflare 1.1.1.1 (sistem)	Cloudflare 1.1.1.1 (system)
+Yerel DNS kuralı	Local DNS rule
+Proxy içinde	Inside the proxy
+Açık: Cloudflare DNS (1.1.1.1)	On: Cloudflare DNS (1.1.1.1)
+Kapalı: mevcut ağ ayarları kullanılıyor	Off: using your current network settings
+Otomatik DNS'e dön	Back to automatic DNS
+Açık	On
+Ayarlardan kapalı	Off in Settings
+Çalışmıyor	Not running
+{0} çalışıyor. EMYDPI ile aynı işi yaptığı için ikisi birlikte çalışamaz.	Running now: {0}. This does the same job as EMYDPI, so they can't run together.
+Durdur ve onar	Stop and repair
+443 portunu {0} kullanıyor, EMYDPI bu yüzden çalışamıyor.	Port 443 is used by {0}, so EMYDPI can't run.
+Windows hosts dosyasında eski kayıtlar kaldı, şu adresler açılmayabilir: {0}. Önce Onar'a bas. Uyarı kalırsa antivirüsün dosyayı koruyordur: Nasıl çözülür'e bak.	Old entries remain in the Windows hosts file and these addresses may not open: {0}. Press Repair first. If the warning stays, your antivirus is protecting the file: see How to fix.
+Nasıl çözülür?	How to fix
+Durum okunamadı	Status unknown
+Windows Güvenliği koruma geçmişini ve PowerShell hata kaydını kontrol et.	Check the Windows Security protection history and the PowerShell error log.
+Discord günlüğü bulunamadı veya okunamadı.	The Discord log wasn't found or couldn't be read.
+Bu aralıkta Discord güncelleyici kaydı bulunamadı.	No Discord updater entries were found in this period.
+Bu aralıkta Discord güncellemesiyle ilgili EMYDPI kaydı bulunamadı.	No EMYDPI entries about Discord updates were found in this period.
+Bağlı	Connected
+Sorun var · Günlük'e bak	Problem · see Log
+Bilgisayarında yok, Ayarlar > Bakım'dan kur	Not on this computer, see Settings > Maintenance
+EMYDPI çalışınca açılır	Opens when EMYDPI is running
+Açık · henüz bağlantı görülmedi	On · no connection seen yet
+Listeden çıkar	Remove from list
+{0} sitesini listeden çıkar	Remove {0} from the list
+Site listeden çıkarılsın mı?	Remove this site from the list?
+{0} artık EMYDPI üzerinden açılmaz. İstediğin zaman yeniden ekleyebilirsin.	{0} will no longer open through EMYDPI. You can add it again any time.
+Vazgeç	Cancel
+Çıkar	Remove
+Resimler gelmiyorsa: yardımcı adresleri bul	Images missing? Find helper addresses
+{0} sitesinin yardımcı adreslerini bul	Find the helper addresses of {0}
+{0} site açık	{0} sites on
+{0} / {1} açık	{0} of {1} on
+Windows hosts dosyası	Windows hosts file
+{0} satır: seçtiğin sitelerin adları bu bilgisayara yönlendirilir.	{0} lines: the names of the sites you chose are redirected to this computer.
+Dokunulmadı.	Not touched.
+DNS kuralı	DNS rule
+{0} alan adının sorgusu EMYDPI'ye gelir. Diğer sitelerin DNS'i değişmez.	Lookups for {0} domain names go to EMYDPI. DNS for other sites doesn't change.
+Yok.	None.
+Sistem DNS ayarı	System DNS setting
+Cloudflare'e çevrildi. Ayarlar > DNS'ten geri alabilirsin.	Set to Cloudflare. You can undo it in Settings > DNS.
+Değiştirilmedi.	Not changed.
+Windows hizmeti	Windows service
+Kurulu değil.	Not installed.
+Zamanlanmış görevler	Scheduled tasks
+açılış temizliği	Startup cleanup
+Discord ayarı	Discord setting
+Discord'un güncelleme adresi bu bilgisayardaki köprüye yönlendirildi.	Discord's update address points to the bridge on this computer.
+Güvenlik duvarı	Firewall
+Ev Modu için yalnızca kendi ev ağına açık izin eklendi.	A rule for Home Mode was added, open only to your own home network.
+Tarayıcı bağlantısı	Browser link
+emydpi:// bağlantıları bu paneli açar. Tarayıcı eklentisi bunu kullanır, sen onaylamadan site eklenmez.	emydpi:// links open this panel. The browser extension uses this. No site is added without your approval.
+İnternetten okunan	Read from the internet
+Günde bir kez GitHub'daki operatör tarifi listesi. Senden veri gönderilmez.	The list of provider recipes on GitHub, once a day. No data is sent from you.
+Silinemeyen kayıtlar	Entries left behind
+hosts dosyasında eski satırlar kaldı: {0}	Old lines remain in the hosts file: {0}
+Henüz kayıt yok	No entries yet
+Proxy çalıştıkça bağlantılar burada görünür.	Connections appear here while the proxy runs.
+Son kayıtlarda {0} bağlantı, {1} sorun var. Sorunlar sürüyorsa Test sayfasındaki bağlantı testini çalıştır.	Recent entries show {0} connections and {1} problems. If problems continue, run the connection test on the Test page.
+Son {0} bağlantının hepsi başarılı.	The last {0} connections were all successful.
+Kayıtlarda sorun yok.	No problems in the log.
+Henüz kayıt yok.	No entries yet.
+Tekrar dene	Try again
+hosts dosyasına yazılamadı	Couldn't write to the hosts file
+Windows Güvenliği koruma geçmişini ve dosya izinlerini kontrol et.\n\nPaketi resmî sürümün SHA-256 değeriyle doğrula. Yönetilen bir bilgisayarsa yöneticine danış.	Check the Windows Security protection history and the file permissions.\n\nVerify the package against the SHA-256 value of the official release. If this is a managed computer, ask your administrator.
+Bu bilgisayarda çalışmaz	Doesn't work on this computer
+İstersen EMYDPI bu hizmeti durdurur ve Windows açılışında kendiliğinden başlamasını kapatır. Hizmet silinmez. Kurulum bitince Hizmetler ekranından yeniden başlatabilirsin, çoğu program EMYDPI ile birlikte çalışır.	EMYDPI can stop this service and turn off its automatic start with Windows. The service isn't deleted. After setup you can start it again from the Services screen. Most programs work alongside EMYDPI.
+İstersen EMYDPI bu programı kapatır. Kurulum bitince programı yeniden açabilirsin, çoğu program EMYDPI ile birlikte çalışır.	EMYDPI can close this program. After setup you can open it again. Most programs work alongside EMYDPI.
+443 portu dolu	Port 443 is in use
+Durdur ve kur	Stop and install
+Bu, Windows'un ortak bir işlemi olduğu için EMYDPI kapatmaz. Portu kullanan özelliği kendin kapat, sonra tekrar dene.	EMYDPI won't close this because it's a shared Windows process. Turn off the feature using the port yourself, then try again.
+Proxy başlamadı	The proxy didn't start
+Günlükte 443 portunu kullanan işlemi ve Windows Güvenliği koruma geçmişini kontrol et.\n\nPaketi resmî sürümün SHA-256 değeriyle doğrula.	Check the log for the process using port 443, and the Windows Security protection history.\n\nVerify the package against the SHA-256 value of the official release.
+İşlem tamamlanamadı (kod {0}).	The operation couldn't be completed (code {0}).
+Servis seçmedin	No service chosen
+En az bir servis seç.	Choose at least one service.
+Çakışan program çalışıyor	A conflicting program is running
+{0} EMYDPI ile aynı işi yapıyor, ikisi birlikte çalışınca bağlantı bozulur.\n\nŞimdi durdurup otomatik başlamasını kapatayım mı? Kalıcı çözüm o programı kaldırmak.	This does the same job as EMYDPI: {0}. Running both breaks the connection.\n\nStop it now and turn off its automatic start? The lasting fix is to uninstall that program.
+Durdurmadan kur	Install without stopping
+PS5'te Roblox'un girişi ve menüleri, Discord'un hesap bağlantısı EMYDPI üzerinden gider. Oyunun kendisi ve ses doğrudan bağlanır.	On PS5, Roblox login and menus and Discord account linking go through EMYDPI. The game itself and voice connect directly.
+PS5'i bu bilgisayarla **aynı modeme** bağla. Misafir ağını kullanma.	Connect the PS5 to the **same router** as this computer. Don't use a guest network.
+Sağ üstten **Ayarlar > Ağ > Ayarlar > İnternet Bağlantısını Ayarla** yoluna gir.\n(Settings > Network > Settings > Set Up Internet Connection)	From the top right, go to **Settings > Network > Settings > Set Up Internet Connection**.
+Bağlı olduğun ağın üzerine gel, koldaki **Seçenekler** (Options) düğmesine bas ve **Gelişmiş Ayarlar**'ı (Advanced Settings) aç.	Highlight the network you're connected to, press the **Options** button on the controller and open **Advanced Settings**.
+**DNS Ayarları**'nı (DNS Settings) **Manuel** yap.	Set **DNS Settings** to **Manual**.
+**Birincil DNS** kutusuna **{IP}** yaz. **İkincil DNS** boş kalsın.	Enter **{IP}** in **Primary DNS**. Leave **Secondary DNS** empty.
+Kaydet. Aynı ağ menüsündeki **İnternet Bağlantısını Test Et** ile internetin geldiğini gör.	Save. Use **Test Internet Connection** in the same network menu to check that the internet works.
+Oyunu tamamen kapatıp yeniden aç.	Close the game completely and open it again.
+**Ayarlar > Ağ > Ayarlar > İnternet Bağlantısını Ayarla** yoluna gir.	Go to **Settings > Network > Settings > Set Up Internet Connection**.
+Ağının üzerinde **Seçenekler** (Options) düğmesine bas, **Gelişmiş Ayarlar**'ı aç.	Press the **Options** button on your network and open **Advanced Settings**.
+**DNS Ayarları**'nı **Manuel**'den **Otomatik**'e (Automatic) çevir ve kaydet.	Change **DNS Settings** from **Manual** to **Automatic** and save.
+**İnternet Bağlantısını Test Et**. PS5 artık bu bilgisayara bağlı değil.	Run **Test Internet Connection**. The PS5 no longer depends on this computer.
+**İkincil DNS boş kalamıyorsa** oraya da {IP} yaz. Başka bir adres yazarsan PS5 bazen onu kullanır ve engel geri gelir.	**If Secondary DNS can't be left empty**, enter {IP} there too. If you enter another address, the PS5 sometimes uses it and the block comes back.
+PS4'te Roblox'un girişi ve menüleri EMYDPI üzerinden gider. Oyunun kendisi doğrudan bağlanır.	On PS4, Roblox login and menus go through EMYDPI. The game itself connects directly.
+PS4'ü bu bilgisayarla **aynı modeme** bağla.	Connect the PS4 to the **same router** as this computer.
+**Ayarlar > Ağ > İnternet Bağlantısını Ayarla** yoluna gir.\n(Settings > Network > Set Up Internet Connection)	Go to **Settings > Network > Set Up Internet Connection**.
+**Wi-Fi Kullan** ya da **LAN Kablosu Kullan**'ı seç, sonra **Özel**'i (Custom) seç.	Choose **Use Wi-Fi** or **Use a LAN Cable**, then choose **Custom**.
+IP Adresi Ayarları: **Otomatik**. DHCP Ana Bilgisayar Adı: **Belirtme**.	IP Address Settings: **Automatic**. DHCP Host Name: **Do Not Specify**.
+**DNS Ayarları: Manuel**. Birincil DNS'e **{IP}** yaz, ikincil boş kalsın.	**DNS Settings: Manual**. Enter **{IP}** as Primary DNS and leave Secondary DNS empty.
+MTU Ayarları: **Otomatik**. Proxy Sunucu: **Kullanma**.	MTU Settings: **Automatic**. Proxy Server: **Do Not Use**.
+**İnternet Bağlantısını Test Et**'i seç, sonra oyunu yeniden aç.	Choose **Test Internet Connection**, then open the game again.
+**Ayarlar > Ağ > İnternet Bağlantısını Ayarla** yoluna gir.	Go to **Settings > Network > Set Up Internet Connection**.
+**Wi-Fi Kullan** ya da **LAN Kablosu Kullan**'ı seç, bu kez **Kolay**'ı (Easy) seç.	Choose **Use Wi-Fi** or **Use a LAN Cable**, and this time choose **Easy**.
+Kurulumu bitir. DNS yeniden otomatik olur.	Finish the setup. DNS goes back to automatic.
+**İnternet Bağlantısını Test Et** ile kontrol et.	Check with **Test Internet Connection**.
+**İkincil DNS boş kalamıyorsa** oraya da {IP} yaz.	**If Secondary DNS can't be left empty**, enter {IP} there too.
+Xbox Series X|S ve Xbox One için. Roblox'un girişi ve menüleri EMYDPI üzerinden gider. Oyunun kendisi ve ses doğrudan bağlanır.	For Xbox Series X|S and Xbox One. Roblox login and menus go through EMYDPI. The game itself and voice connect directly.
+Xbox'ı bu bilgisayarla **aynı modeme** bağla.	Connect the Xbox to the **same router** as this computer.
+Koldaki Xbox düğmesine bas, **Profil ve sistem > Ayarlar > Genel > Ağ ayarları** yoluna gir.\n(Profile & system > Settings > General > Network settings)	Press the Xbox button on the controller and go to **Profile & system > Settings > General > Network settings**.
+**Gelişmiş ayarlar > DNS ayarları**'nı aç ve **Manuel**'i seç.\n(Advanced settings > DNS settings > Manual)	Open **Advanced settings > DNS settings** and choose **Manual**.
+**Birincil IPv4 DNS** için **{IP}** yaz. **İkincil** için de aynı adresi yaz.	Enter **{IP}** for **Primary IPv4 DNS**. Enter the same address for **Secondary**.
+**B** ile geri çık. Xbox bağlantıyı kendisi dener.	Press **B** to go back. The Xbox tests the connection by itself.
+**Ayarlar > Genel > Ağ ayarları > Gelişmiş ayarlar > DNS ayarları** yoluna gir.	Go to **Settings > General > Network settings > Advanced settings > DNS settings**.
+**Otomatik**'i (Automatic) seç.	Choose **Automatic**.
+**B** ile geri çık ve bağlantının geldiğini gör.	Press **B** to go back and check that the connection works.
+**DNS adresi 0.0.0.0'a dönüyorsa** adresi yeniden yaz, sonra Xbox'ı güç düğmesine 10 saniye basarak kapatıp aç.	**If the DNS address goes back to 0.0.0.0**, enter it again, then turn the Xbox off by holding the power button for 10 seconds and turn it back on.
+iPhone ve iPad	iPhone and iPad
+Yalnızca evdeki Wi-Fi'da çalışır. Mobil veride ve başka ağlarda etkisi olmaz, telefonun normal çalışır.	Works only on your home Wi-Fi. It has no effect on mobile data or other networks, where your phone works as usual.
+iPhone'u bu bilgisayarla **aynı modemin Wi-Fi ağına** bağla.	Connect the iPhone to the **Wi-Fi of the same router** as this computer.
+**Ayarlar > Wi-Fi** yoluna gir, bağlı ağın yanındaki **(i)** simgesine dokun.	Go to **Settings > Wi-Fi** and tap **(i)** next to the connected network.
+Aynı ekranda **IP Adresi Takibini Sınırla** açıksa kapat.	On the same screen, turn off **Limit IP Address Tracking** if it's on.
+Aşağı in, **DNS'i Ayarla**'ya dokun ve **Elle**'yi seç.	Scroll down, tap **Configure DNS** and choose **Manual**.
+Listedeki eski sunucuları kırmızı eksiyle sil. **Sunucu Ekle**'ye dokunup **{IP}** yaz.	Remove the old servers in the list with the red minus. Tap **Add Server** and enter **{IP}**.
+**Kaydet**'e dokun.	Tap **Save**.
+Discord'u uygulama geçişinden yukarı atıp kapat, yeniden aç.	Close Discord by swiping it up in the app switcher, then open it again.
+**Ayarlar > Wi-Fi** yoluna gir, ağın yanındaki **(i)** simgesine dokun.	Go to **Settings > Wi-Fi** and tap **(i)** next to the network.
+**DNS'i Ayarla > Otomatik**'i seç ve **Kaydet**'e dokun.	Choose **Configure DNS > Automatic** and tap **Save**.
+**IP Adresi Takibini Sınırla**'yı kapattıysan yeniden aç.	Turn **Limit IP Address Tracking** back on if you turned it off.
+**iCloud Özel Geçişi veya VPN açıksa** telefon yazdığın DNS'i kullanmaz. Evdeyken kapat.	**If iCloud Private Relay or a VPN is on**, the phone doesn't use the DNS you entered. Turn it off while at home.
+**Birden çok modem ağın varsa** (2.4 ve 5 GHz gibi) adresi kullandığın ağın her birine ayrı yazman gerekir.	**If your router has more than one network** (such as 2.4 and 5 GHz), you need to enter the address separately for each one you use.
+TV'nin tarayıcısı ve DNS ayarına uyan uygulamalar için.	For the TV's browser and apps that follow the DNS setting.
+TV'yi bu bilgisayarla **aynı modeme** bağla.	Connect the TV to the **same router** as this computer.
+Kumandadan **Ayarlar > Tüm Ayarlar > Bağlantı > Ağ > Ağ Durumu** yoluna gir. Bazı modellerde Bağlantı yerine **Genel** yazar.\n(Settings > All Settings > Connection > Network > Network Status)	With the remote, go to **Settings > All Settings > Connection > Network > Network Status**. Some models show **General** instead of Connection.
+**IP Ayarları**'nı (IP Settings) aç.	Open **IP Settings**.
+**DNS Ayarı**'nı (DNS Setting) elle girişe (**Enter manually**) çevir.	Change **DNS Setting** to **Enter manually**.
+**{IP}** yaz ve **Tamam**'a bas.	Enter **{IP}** and press **OK**.
+TV'yi kapatıp aç.	Turn the TV off and on.
+**Ayarlar > Tüm Ayarlar > Bağlantı** (veya Genel) **> Ağ > Ağ Durumu > IP Ayarları** yoluna gir.	Go to **Settings > All Settings > Connection** (or General) **> Network > Network Status > IP Settings**.
+**DNS Ayarı**'nı otomatiğe (**Get automatically**) çevir ve **Tamam**'a bas.	Change **DNS Setting** to **Get automatically** and press **OK**.
+Ağ Durumu ekranında internetin geldiğini gör.	Check on the Network Status screen that the internet works.
+Kumandadan **Ayarlar > Tüm Ayarlar > Genel > Ağ** yoluna gir. Eski modellerde Genel yerine **Bağlantı** yazar.\n(Settings > All Settings > General > Network)	With the remote, go to **Settings > All Settings > General > Network**. Older models show **Connection** instead of General.
+Kabloluysa **Kablolu Bağlantı > Düzenle**. Wi-Fi ise **Wi-Fi Bağlantısı > Gelişmiş Wi-Fi Ayarları > Düzenle**.\n(Wired Connection / Wi-Fi Connection > Advanced Wi-Fi Settings > Edit)	For cable: **Wired Connection > Edit**. For Wi-Fi: **Wi-Fi Connection > Advanced Wi-Fi Settings > Edit**.
+**Otomatik Ayarla** (Set Automatically) işaretini kaldır.	Clear the **Set Automatically** checkbox.
+**DNS Sunucusu** satırına **{IP}** yaz. Diğer satırlara dokunma.	Enter **{IP}** in the **DNS Server** field. Don't touch the other fields.
+**Bağlan**'a (Connect) bas, sonra TV'yi kapatıp aç.	Press **Connect**, then turn the TV off and on.
+Aynı düzenleme ekranına gir: **Ayarlar > Tüm Ayarlar > Genel > Ağ**.	Open the same edit screen: **Settings > All Settings > General > Network**.
+**Otomatik Ayarla** (Set Automatically) işaretini yeniden koy.	Tick **Set Automatically** again.
+**Bağlan**'a bas.	Press **Connect**.
+Bu TV'lerde DNS yazmak için IP ayarının da elle girilmesi gerekir. Önce şu anki değerlerin fotoğrafını çek.	To enter DNS on these TVs, you also have to enter the IP settings by hand. Take a photo of the current values first.
+**Ayarlar > Ağ ve İnternet** yoluna gir, bağlı ağı seç. Yazan **IP adresini** ve **ağ geçidini** not et.\n(Settings > Network & Internet)	Go to **Settings > Network & Internet** and choose the connected network. Note down the **IP address** and the **gateway** shown there.
+**IP ayarları**'nı (IP settings) aç ve **Statik**'i (Static) seç.	Open **IP settings** and choose **Static**.
+**IP adresi:** not ettiğin adresi aynen yaz.	**IP address:** enter the address you noted, exactly as it was.
+**Ağ geçidi:** not ettiğin adres. Senin modeminde büyük olasılıkla **{GW}**.	**Gateway:** the address you noted. On your router it's most likely **{GW}**.
+**Ağ ön eki uzunluğu:** 24.	**Network prefix length:** 24.
+**DNS 1:** **{IP}**. **DNS 2:** aynı adresi yaz ya da boş geç.	**DNS 1:** **{IP}**. **DNS 2:** enter the same address or leave it empty.
+Bağlanınca TV'yi kapatıp aç.	Once it connects, turn the TV off and on.
+**Ayarlar > Ağ ve İnternet** yoluna gir, bağlı ağı seç.	Go to **Settings > Network & Internet** and choose the connected network.
+**IP ayarları**'nı **Statik**'ten **DHCP**'ye çevir.	Change **IP settings** from **Static** to **DHCP**.
+Bağlantının geldiğini gör. Yazdığın adreslerin hepsi silinir.	Check that the connection works. All the addresses you entered are cleared.
+**IP adresi kullanımda hatası çıkarsa** TV'nin eski adresini yanlış yazmışsındır. DHCP'ye dönüp adresi yeniden not et.	**If you see an error that the IP address is in use**, the TV's old address was entered wrong. Go back to DHCP and note the address again.
+Başka bir cihaz	Another device
+DNS adresi yazılabilen her cihazda mantık aynı: DNS'i elle yap, bu bilgisayarın adresini yaz. Android telefonlarda bunun yerine EMYDPI'nin Android uygulamasını kullan, evin dışında da çalışır.	The idea is the same on any device where you can enter a DNS address: set DNS to manual and enter this computer's address. On Android phones, use EMYDPI's Android app instead. It also works away from home.
+Cihazı bu bilgisayarla **aynı modeme** bağla.	Connect the device to the **same router** as this computer.
+Cihazın **ağ** veya **Wi-Fi ayarlarını** aç, bağlı ağın ayrıntısına gir.	Open the device's **network** or **Wi-Fi settings** and go into the details of the connected network.
+**DNS** ayarını **elle** / **manuel** / **manual** seçeneğine çevir.	Change the **DNS** setting to **manual**.
+Şu anki değeri not et. Birinci DNS'e **{IP}** yaz.	Note down the current value. Enter **{IP}** as the first DNS.
+İkinci DNS'i boş bırak. Boş kalamıyorsa aynı adresi yaz.	Leave the second DNS empty. If it can't be empty, enter the same address.
+Kaydet ve cihazı yeniden başlat.	Save and restart the device.
+Aynı ağ ayarını aç.	Open the same network setting.
+**DNS** ayarını **otomatik** / **automatic** / **DHCP** seçeneğine çevir.	Change the **DNS** setting to **automatic** or **DHCP**.
+Kaydet ve internetin geldiğini gör.	Save and check that the internet works.
+**Cihazda VPN, Özel DNS veya Güvenli DNS açıksa** kapat. Açıkken yazdığın DNS kullanılmaz.	**If the device has a VPN, Private DNS or Secure DNS turned on**, turn it off. While it's on, the DNS you entered isn't used.
+**Cihazda internet tamamen gittiyse** bu bilgisayar kapalı, uykuda ya da EMYDPI durdurulmuştur. Bilgisayarı aç, Durum sayfasında Çalışıyor yazdığını gör. Acelen varsa Geri alma adımlarını yap, internet hemen gelir.	**If the device has no internet at all**, this computer is off or asleep, or EMYDPI is stopped. Turn the computer on and check that the Status page says Running. If you're in a hurry, follow the Undo steps and the internet comes right back.
+**İnternet var ama site açılmıyorsa** Hazırlık sayfasındaki maddelerin hepsinin tamam olduğuna bak, sonra cihazı kapatıp aç.	**If there's internet but the site won't open**, make sure every item on the Checklist page is done, then turn the device off and on.
+**Dün çalışıyordu, bugün çalışmıyorsa** modem bu bilgisayara yeni bir adres vermiş olabilir. Buradaki adresi cihazda yazanla karşılaştır.	**If it worked yesterday but not today**, the router may have given this computer a new address. Compare the address here with the one on the device.
+**Cihaz bağlanamıyorsa** aynı ağda olduğundan emin ol. Misafir Wi-Fi, bazı ağ tekrarlayıcıları ve modemdeki 'istemci yalıtımı' ayarı cihazların birbirini görmesini engeller.	**If the device can't connect**, make sure it's on the same network. Guest Wi-Fi, some range extenders and the router's 'client isolation' setting keep devices from seeing each other.
+**Oyuna girince kopuyorsa** engel oyunun kendi bağlantısındadır. Ev Modu yalnızca giriş, menü ve site bağlantılarını açar.	**If it drops when you enter a game**, the block is on the game's own connection. Home Mode only opens login, menu and site connections.
+bu bilgisayarın adresi	this computer's address
+Ağ ayarını aç	Open network settings
+Ev Modu bu bilgisayarı evdeki diğer cihazlar için geçit yapar. Cihaza uygulama kurmazsın, yalnızca bir ağ ayarı yazarsın.	Home Mode turns this computer into a gateway for the other devices at home. You don't install an app on the device, you only change one network setting.
+Yukarıdan **Ev Modunu aç**'a bas. Güvenlik duvarına yalnızca kendi ev ağın için izin eklenir.	Press **Turn on Home Mode** above. A firewall rule is added only for your own home network.
+Soldan cihazını seç ve **Kurulum** adımlarını sırayla yap. Yazacağın adres hazır olur.	Pick your device on the left and follow the **Setup** steps in order. The address to enter will be ready.
+Vazgeçersen önce cihazda **Geri alma** adımlarını yap, sonra Ev Modunu kapat.	If you change your mind, follow the **Undo** steps on the device first, then turn off Home Mode.
+**Bilmen gerekenler.** Bu bilgisayar açık olduğu sürece çalışır. Kapanırsa ayarladığın cihazların interneti de durur. Yalnızca giriş, menü ve site bağlantıları açılır. Oyunun ve sesin kendisi doğrudan bağlanır.	**Good to know.** This works as long as this computer is on. If it shuts down, the devices you set up lose internet too. Only login, menu and site connections are opened. Games and voice themselves connect directly.
+**EMYDPI çalışıyor.**	**EMYDPI is running.**
+**EMYDPI durmuş.** Durum sayfasından Başlat'a bas.	**EMYDPI is stopped.** Press Start on the Status page.
+**Ev ağı bulunamadı.** Bilgisayarın modeme bağlı olduğundan emin ol. Ayrıntı Günlük sayfasında, Ev modu satırında.	**No home network found.** Make sure the computer is connected to the router. Details are on the Log page, in the Home mode line.
+**Windows bu ağı Genel sayıyor** ve cihazları engelliyor. Kendi ev ağınsa bağlı ağı aç ve ağ profilini **Özel ağ** yap.	**Windows treats this network as Public** and blocks devices. If it's your own home network, open the connected network and set its profile to **Private network**.
+**Ağ türü Özel.** Cihazlar bu bilgisayarı görebilir.	**The network type is Private.** Devices can see this computer.
+**Güvenlik duvarı izni var.** Yalnızca kendi ağına açık.	**The firewall rule is in place.** Open only to your own network.
+**Güvenlik duvarı izni eksik.** Ayarlar > Bakım > Kurulumu onar'a bas.	**The firewall rule is missing.** Press Settings > Maintenance > Repair installation.
+Güç ayarını aç	Open power settings
+**Bilgisayar kendiliğinden uyumuyor.**	**The computer doesn't go to sleep by itself.**
+**Bilgisayar {0} dakika sonra uyuyor.** Uyuyunca cihazların interneti durur. Prize takılıyken uyku süresini **Hiçbir zaman** yap.	**The computer goes to sleep after {0} minutes.** Devices lose internet while it sleeps. Set the plugged-in sleep time to **Never**.
+**EMYDPI Windows ile başlamıyor.** Durum sayfasında **Kendisi başlasın**'ı seç, yoksa sen başlatana kadar cihazlar bağlanamaz.	**EMYDPI doesn't start with Windows.** Choose **Start automatically** on the Status page, or devices can't connect until you start it.
+**Adresi sabitle, yoksa bir gün değişebilir.** Modem arayüzünü aç (**{GW}**), DHCP bölümünde bu bilgisayarın MAC adresini (**{MAC}**) **{IP}** adresine bağla. Menünün adı modeme göre değişir: Statik DHCP, Adres rezervasyonu, IP rezervasyonu.	**Reserve the address, or it may change one day.** Open the router's page (**{GW}**) and in the DHCP section link this computer's MAC address (**{MAC}**) to **{IP}**. The menu name depends on the router: Static DHCP, Address reservation, IP reservation.
+**Son görülen cihaz:** {0}, saat {1}.	**Last device seen:** {0}, at {1}.
+**Henüz bağlanan cihaz yok.** Bir cihazı ayarlayınca burada görünür.	**No device has connected yet.** It appears here once you set one up.
+Hazırlık	Checklist
+Nasıl çalışır?	How it works
+Ev Modunu kapatmadan, EMYDPI'yi kaldırmadan ya da bu bilgisayarı uzun süre kapatmadan **önce** bunları yap. Yapmazsan cihazda internet olmaz.	Do this **before** you turn off Home Mode, uninstall EMYDPI or shut this computer down for a long time. Otherwise the device has no internet.
+**Adres değişti.** Cihazda {0} yazıyor, artık **{IP}** yazmalı. Aynı adımlarla yeni adresi gir.	**The address changed.** The device has {0}, but it should now be **{IP}**. Enter the new address with the same steps.
+**Önce yukarıdan Ev Modunu aç.** Yazacağın adres açınca belli olur.	**Turn on Home Mode above first.** You'll see the address to enter once it's on.
+Geri aldım	Undone
+Yeni adresi yazdım	I entered the new address
+Kuruldu	Set up
+{0} tarihinde kuruldu.	Set up on {0}.
+İşaretlersen Ev Modunu kapatırken bu cihazı sana hatırlatırım.	If you mark it, I'll remind you about this device when you turn off Home Mode.
+Ev Modunu kapat	Turn off Home Mode
+Açık. Bu bilgisayar açık olduğu sürece ayarladığın cihazlar buradan bağlanır.	On. The devices you set up connect through here as long as this computer is on.
+Açık ama henüz hazır değil. Hazırlık sayfasına bak.	On, but not ready yet. See the Checklist page.
+Önce EMYDPI'yi kur	Install EMYDPI first
+Durum sayfasından Kur'a bas, sonra Ev Modunu aç.	Press Install on the Status page, then turn on Home Mode.
+Ev Modu açılsın mı?	Turn on Home Mode?
+Evindeki diğer cihazlar bu bilgisayar üzerinden bağlanabilecek. Bunun için Windows güvenlik duvarına yalnızca kendi ev ağına açık bir izin eklenir. İnternetten kimse erişemez.\n\nKapatınca izin silinir.	Other devices at home will be able to connect through this computer. For this, a Windows firewall rule open only to your own home network is added. Nobody can reach it from the internet.\n\nThe rule is removed when you turn it off.
+Aç	Turn on
+Önce cihazları geri al	Undo the devices first
+{0} hâlâ bu bilgisayarı kullanıyor. Ev Modu kapanınca bu cihazlarda internet durur.\n\nHer birinin Geri alma adımlarını yap ve Geri aldım'a bas, sonra Ev Modunu kapat.	Still using this computer: {0}. These devices lose internet when Home Mode turns off.\n\nFollow the Undo steps for each one and press Undone, then turn off Home Mode.
+Yine de kapat	Turn off anyway
+Adımları göster	Show steps
+Ev Modu kapatılsın mı?	Turn off Home Mode?
+DNS'ini değiştirdiğin bir cihaz varsa önce onda Geri alma adımlarını yap. Yapmazsan o cihazda internet durur.	If you changed the DNS of a device, follow the Undo steps on it first. Otherwise that device loses internet.
+Kopyalandı	Copied
+Evdeki cihazların etkilenir	Your devices at home will be affected
+{0} internete bu bilgisayar üzerinden çıkıyor. EMYDPI {1} bu cihazlarda internet durur. Önce Ev Modu sayfasındaki Geri alma adımlarını yap.	Connecting to the internet through this computer: {0}. These devices lose internet when EMYDPI {1}. Follow the Undo steps on the Home Mode page first.
+Yine de devam et	Continue anyway
+Discord "Checking for updates" ekranında kalıyor	Discord is stuck on "Checking for updates"
+Durum sayfasında Çalışıyor yazmıyorsa Başlat'a bas. Yazıyorsa Test sayfasındaki bağlantı testini çalıştır: hattına uyan yöntemi bulur ve kaydeder. Hâlâ takılıyorsa Ayarlar > Bakım > Discord'u onar'a bas.	If the Status page doesn't say Running, press Start. If it does, run the connection test on the Test page: it finds and saves the method that suits your connection. If it's still stuck, press Settings > Maintenance > Repair Discord.
+Vodafone kullanıyorum, bağlanmıyor	I use Vodafone and it won't connect
+Yöntem Otomatik, Ayarlar > Genel'deki Discord güncelleme köprüsü açık olsun. Test sayfasındaki bağlantı testini çalıştır, ardından Ayarlar > Bakım > Discord'u onar'a bas. Yine olmazsa "Sorunu bize bildir" ile raporu gönder; hattında hangi yöntemin geçtiğini rapordan görüyoruz.	Keep Method on Automatic and the Discord update bridge on in Settings > General. Run the connection test on the Test page, then press Settings > Maintenance > Repair Discord. If it still fails, send the report with "Report a problem". The report shows us which method works on your connection.
+Antivirüs uyarı veriyor veya kurulum yarım kalıyor	My antivirus shows a warning or setup stops halfway
+Antivirüsünü kapatma. Uyarının adını ve gösterdiği dosyayı not et, EMYDPI'yi yalnızca GitHub sayfamızdan yeniden indir. Adım adım anlatım GitHub'daki Sorun çözme sayfasında.	Don't turn off your antivirus. Note the name of the warning and the file it shows, and download EMYDPI again only from our GitHub page. Step-by-step help is on the troubleshooting page on GitHub.
+GoodbyeDPI, zapret veya SplitWire kullanıyordum	I was using GoodbyeDPI, zapret or SplitWire
+İkisi aynı anda çalışamaz. Önce onu kaldır, sonra Ayarlar > Bakım > Kurulumu onar'a bas.	The two can't run at the same time. Uninstall it first, then press Settings > Maintenance > Repair installation.
+Başka bir siteyi nasıl eklerim?	How do I add another site?
+Siteler sayfasına sitenin adresini yaz ve Denetle'ye bas. EMYDPI açabiliyorsa Ekle'ye bas. Yalnızca adına göre engellenen siteler açılır; adresi (IP) engellenen sitelerde işe yaramaz.	Enter the site's address on the Sites page and press Check. If EMYDPI can open it, press Add. Only sites blocked by name can be opened. It doesn't help when the address (IP) is blocked.
+PS5, Xbox, iPhone veya TV'de nasıl kullanırım?	How do I use it on PS5, Xbox, iPhone or TV?
+Soldaki Ev Modu sayfasını aç. Ev Modunu açıp cihazını seç: kurulum ve geri alma adımları, yazacağın adresle birlikte orada. Bu bilgisayarın açık kalması gerekir.	Open the Home Mode page on the left. Turn on Home Mode and pick your device: the setup and undo steps are there, along with the address to enter. This computer has to stay on.
+EMYDPI her zaman açık kalmasın istiyorum	I don't want EMYDPI to be on all the time
+Durum sayfasında "Bilgisayar açılınca" bölümünden "Ben başlatırım"ı seç ve Değişikliği uygula'ya bas. Bilgisayar açıldığında EMYDPI kapalı gelir, Başlat'a basınca çalışır. Durdur'a bastığında internetin eski hâline döner.	On the Status page, choose "I'll start it" under "When the computer starts" and press Apply change. EMYDPI then stays off when the computer starts and runs when you press Start. When you press Stop, your internet goes back to how it was.
+EMYDPI bilgisayarımda neyi değiştiriyor?	What does EMYDPI change on my computer?
+Ayarlar > Değişiklikler sayfasında tek tek yazar. Aynı sayfadaki "Geri al" düğmesi hepsini eski hâline getirir.	It's all listed on the Settings > Changes page. The "Undo" button on the same page puts everything back.
+Roblox açılmıyor	Roblox won't open
+Roblox'u görev yöneticisinden tamamen kapatıp yeniden aç. Durum sayfasında Roblox'un açık olduğundan emin ol.	Close Roblox completely from Task Manager and open it again. Make sure Roblox is on in the Status page.
+Tarayıcıdan giremiyorum	It doesn't open in my browser
+Tarayıcının ayarlarından "Güvenli DNS"i kapat ve tarayıcıyı yeniden başlat.	Turn off "Secure DNS" in your browser's settings and restart the browser.
+EMYDPI klasörünü taşıdım	I moved the EMYDPI folder
+Yeni yerinden EMYDPI.bat'ı açıp Ayarlar > Bakım > Kurulumu onar'a bas.	Open EMYDPI.bat from its new place and press Settings > Maintenance > Repair installation.
+Discord'da sese giremiyorum	I can't join voice on Discord
+Test sayfasında "Ses testi"ne bas. Discord'un ses sunucularına ulaşılıyor mu, ağın ses için gereken bağlantıya izin veriyor mu ayrı ayrı söyler. EMYDPI ses paketlerini değiştirmez.	Press "Voice test" on the Test page. It tells you separately whether Discord's voice servers can be reached and whether your network allows the connection voice needs. EMYDPI doesn't change voice packets.
+Site açıldı ama resimleri gelmiyor	The site opened but images don't load
+Siteler sayfasında o sitenin satırındaki büyütece bas. Sitenin resim ve dosya sunucularını bulur, engelli olanları eklemeni sorar.	Press the magnifier on that site's row on the Sites page. It finds the site's image and file servers and asks to add the blocked ones.
+Discord bilgisayarımda kurulu değil, indiremiyorum	Discord isn't installed and I can't download it
+EMYDPI çalışırken Ayarlar > Bakım > Discord'u kur'a bas. Dosya Discord'un kendi sitesinden iner ve imzası doğrulanır.	While EMYDPI is running, press Settings > Maintenance > Install Discord. The file comes from Discord's own site and its signature is verified.
+Bağlantı kendiliğinden düzeliyor mu?	Does the connection fix itself?
+Evet. Çalışan yöntem bozulursa EMYDPI diğerlerini dener, çalışanı kaydeder ve simgesinden haber verir. Her ağ için çalışan yöntemi ayrı hatırlar.	Yes. If the working method breaks, EMYDPI tries the others, saves the one that works and tells you from its icon. It remembers the working method for each network separately.
+Nasıl güncellerim?	How do I update?
+Yeni sürüm çıkınca panelin üstünde bir düğme belirir. Ona basıp Şimdi güncelle de: panel indirir, doğrular ve kurar. Ayarların ve eklediğin siteler korunur. İstemezsen aynı sürümde kalabilirsin.	When a new version is out, a button appears at the top of the panel. Press it and choose Update now: the panel downloads, verifies and installs it. Your settings and added sites are kept. You can stay on the same version if you prefer.
+kapanınca	is turned off
+Her şey eski haline getirilsin mi?	Put everything back?
+Yönlendirmeler, DNS kuralı ve Discord ayarı geri alınır, EMYDPI kapanır. Seçili siteler normal bağlantını kullanır.\n\nProgram silinmez. Yeniden kullanmak için Onar'a basman yeterli.	The redirects, the DNS rule and the Discord setting are reverted and EMYDPI turns off. The chosen sites use your normal connection.\n\nThe program isn't deleted. Press Repair to use it again.
+Site adresi anlaşılmadı	Site address not understood
+Yalnızca sitenin adını yaz. Örnek: ornek.com	Enter only the name of the site. Example: example.com
+Durum sayfasından Kur'a bas, sonra siteni ekle.	Press Install on the Status page, then add your site.
+Discord onarılsın mı?	Repair Discord?
+Discord kapanıp yeniden açılır. Sesli sohbetteysen bağlantın kesilir. Hesabın ve mesajların etkilenmez.	Discord closes and reopens. If you're in a voice chat, you'll be disconnected. Your account and messages aren't affected.
+Günlük temizlensin mi?	Clear the log?
+Kayıtlı bağlantı geçmişi silinir ve geri alınamaz.	The saved connection history is deleted and can't be restored.
+kaldırılınca	is uninstalled
+EMYDPI kaldırılsın mı?	Uninstall EMYDPI?
+Proxy, otomatik başlatma, DNS kuralı ve hosts kayıtları silinir. Seçili servisler normal bağlantını kullanır.	The proxy, automatic start, the DNS rule and the hosts entries are removed. The chosen services use your normal connection.
+Deneniyor...	Testing...
+Yeniden dene	Test again
+Rapor kopyalandı.	Report copied.
+Özeti kopyala	Copy summary
+Discord tanısı kopyalandı.	Discord diagnosis copied.
+Kopyalanamadı	Couldn't copy
+Discord tanısını tekrar açıp kopyalamayı dene.	Open Discord diagnosis again and try copying.
+Rapor kopyalandı	Report copied
+GitHub'da sorun bildirme sayfası açılacak. Rapor kutusuna Ctrl+V ile yapıştır ve gönder.\n\nGitHub hesabın yoksa ücretsiz açabilirsin.	The page for reporting a problem on GitHub will open. Paste into the report box with Ctrl+V and submit.\n\nIf you don't have a GitHub account, you can create one for free.
+Sayfayı aç	Open page
+Tümünü göster	Show all
+Son kayıtlar kopyalandı.	Recent entries copied.
+Sorun bildir	Report a problem
+Önce bağlantı testi çalışır (10-15 saniye) ve rapor hazırlanır. Sonra GitHub'da bildirme sayfası açılır, raporu yapıştırıp gönderirsin.\n\nRaporda ne var: operatörünün adı, Windows sürümü, antivirüsünün adı ve test sonuçları.\nRaporda ne yok: IP adresin, adın ve kendi eklediğin sitelerin adları.	First the connection test runs (10-15 seconds) and a report is prepared. Then the reporting page opens on GitHub, where you paste the report and submit it.\n\nIn the report: your provider's name, Windows version, your antivirus name and the test results.\nNot in the report: your IP address, your name or the names of sites you added.
+Sadece soru soracağım	I just have a question
+Durum sayfasından en az bir servis seç.	Choose at least one service on the Status page.
+Yeni sürüm indirilemedi	Couldn't download the new version
+Dosya doğrulanamadı, kurulmadı	The file couldn't be verified, so it wasn't installed
+Güncelleme tamamlanamadı	The update couldn't be completed
+GitHub'ı aç	Open GitHub
+{0} sürümüne güncellensin mi?	Update to version {0}?
+Yeni sürüm GitHub'dan indirilir, doğrulanır ve kurulur. Panel kendini yeniden açar.\n\nAyarların ve sitelerin korunur. Bağlantın birkaç saniye kesilebilir.	The new version is downloaded from GitHub, verified and installed. The panel reopens by itself.\n\nYour settings and sites are kept. Your connection may drop for a few seconds.
+Sonra	Later
+Neler değişti?	What's new?
+Şimdi güncelle	Update now
+Yarım kalmaması için bitmesini bekle. Birkaç saniye sürer.	Wait for it to finish so it isn't left half done. It takes a few seconds.
+Zaten listende	Already on your list
+Bu adreslerin hepsi ekli ve açık.	All of these addresses are already added and on.
+{0} paketi eklensin mi?	Add the {0} pack?
+Yalnızca sende açılmıyorsa ekle. Şu adresler EMYDPI üzerinden açılır:	Add it only if it doesn't open for you. These addresses will open through EMYDPI:
+Yardımcı adresler eklensin mi?	Add helper addresses?
+{0} resimlerini ve dosyalarını şu engelli adreslerden alıyor:	{0} loads its images and files from these blocked addresses:
+Paylaşılacak site yok	No sites to share
+Önce bir site ekle.	Add a site first.
+Kod hazırlanamadı	Couldn't prepare the code
+Birazdan yeniden dene.	Try again in a moment.
+Kod kopyalandı	Code copied
+Paylaşım kodu	Share code
+Bu kod okunamadı	This code couldn't be read
+Eksik kopyalanmış olabilir. Kodun tamamını yeniden kopyala.	It may not have been copied fully. Copy the whole code again.
+Bu siteler eklensin mi?	Add these sites?
+Kodda şu siteler var. Tanımadığın bir site görürsen ekleme.	The code contains these sites. Don't add it if you see one you don't know.
+Önce kodu kopyala	Copy the code first
+Sana gönderilen EMY1- ile başlayan kodu kopyala, sonra Kodla ekle'ye yeniden bas.	Copy the code you were sent that starts with EMY1-, then press Add by code again.
+Önce EMYDPI'yi başlat	Start EMYDPI first
+Discord'un kendi sitesi engelli olabilir. EMYDPI çalışırken indirme sorunsuz ilerler.	Discord's own site may be blocked. The download works while EMYDPI is running.
+Discord indirilsin mi?	Download Discord?
+Kurulum dosyası Discord'un kendi sitesinden indirilir (yaklaşık 160 MB), dijital imzası doğrulanır ve açılır.	The installer is downloaded from Discord's own site (about 160 MB), its digital signature is verified and it opens.
+Bir cihaz bağlandı: {0}. Ayar çalışıyor.	A device connected: {0}. The setting works.
+{0} açılacak. Kurulum bir dakikadan kısa sürer, bilgisayarı yeniden başlatman gerekmez.	EMYDPI will unblock {0}. Setup takes less than a minute and you don't need to restart the computer.
+Ücretsiz ve açık kaynak, reklam yok.	Free and open source, no ads.
+Şifreli içeriğin açılmaz, sertifika yüklenmez.	Your encrypted content isn't opened, no certificate is installed.
+Tek düğmeyle geri alınır, Ayarlar'dan kaldırılır.	Undone with one button, uninstalled from Settings.
+{0} çalışıyor. Kur'a basınca durdurmayı soracağım.	Already running: {0}. I'll ask about stopping it when you press Install.
+{0} ekli ve açık.	{0} is already added and on.
+Bu site eklensin mi?	Add this site?
+{0} EMYDPI üzerinden açılacak. Emin değilsen önce denetle.	{0} will open through EMYDPI. If you're not sure, check it first.
+Önce denetle	Check first
+Kurulum onarılsın mı?	Repair the installation?
+Hizmet ve yönlendirmeler yeniden kurulur. Ayarların ve sitelerin korunur.	The service and the redirects are reinstalled. Your settings and sites are kept.
+{0} sürümüne güncelle	Update to version {0}
+Güncelleme tamam	Update complete
+EMYDPI {0} kullanıyorsun. Ayarların ve sitelerin aynen duruyor.	You're using EMYDPI {0}. Your settings and sites are unchanged.
+
+# İşlem çıktıları (emydpi.ps1, emydpi-service-install.ps1)
+Aktif ağ bağdaştırıcısı bulunamadı; sistem DNS değiştirilmedi.	No active network adapter was found. System DNS wasn't changed.
+{0} DNS ayarı güncellenemedi: {1}	Couldn't update the DNS setting of {0}: {1}
+Cloudflare sistem DNS bu hatta yanıt vermedi; internet kesilmesin diye eski DNS ayarına dönüldü.	Cloudflare system DNS didn't answer on this connection. The old DNS setting was restored so you don't lose internet.
+Sistem DNS Cloudflare (1.1.1.1 / 1.0.0.1 + şifreli DoH) olarak ayarlandı.	System DNS set to Cloudflare (1.1.1.1 / 1.0.0.1 + encrypted DoH).
+Sistem DNS Cloudflare (1.1.1.1 / 1.0.0.1) olarak ayarlandı.	System DNS set to Cloudflare (1.1.1.1 / 1.0.0.1).
+Bilinmeyen servis: {0}. Geçerli: {1}	Unknown service: {0}. Valid: {1}
+Ev Modu açık ama ev ağında dinlenemiyor. Günlükteki "Ev modu" satırına bak.	Home Mode is on but can't listen on the home network. See the "Home mode" line in the log.
+Ev Modu: Windows bu ağı "Ortak" sayıyor, cihazlar bağlanamaz. Kendi ev ağınsa Windows ağ ayarlarından "Özel" yap.	Home Mode: Windows treats this network as "Public", so devices can't connect. If it's your own home network, set it to "Private" in Windows network settings.
+Ev Modu açık. Cihazlarda DNS olarak {0} yaz.	Home Mode is on. Enter {0} as DNS on your devices.
+Farklı bir hizmet durdurulmayacak.	A different service won't be stopped.
+Windows hizmeti eksik veya hatalı. Panelde Kur ya da Onar düğmesine bas.	The Windows service is missing or broken. Use Install or Repair.
+Windows arka plan hizmeti çalışıyor.	The Windows background service is running.
+Hizmet ilk denemede başlamadı ({0}). Yeniden deneniyor.	The service didn't start on the first try ({0}). Trying again.
+Proxy başlamadı: {0}	The proxy didn't start: {0}
+Windows Güvenliği koruma geçmişini ve 443 portunu kullanan işlemi kontrol et. Paketi resmî sürümün SHA-256 değeriyle doğrula.	Check the Windows Security protection history and the process using port 443. Verify the package against the SHA-256 value of the official release.
+Otomatik başlatma görevi doğrulanamadı ({0}). Onar ile yeniden dene.	The automatic start task couldn't be verified ({0}). Try again with Repair.
+Arka plan bağlantısı oturum açıldığında kendiliğinden başlayacak.	The background connection will start by itself when you sign in.
+Discord başlatıcı ayarı güncellenemedi ({0}): {1}	Couldn't update the Discord launcher setting ({0}): {1}
+Discord yeni istemcisi ve kurulum programı yerel güncelleme köprüsüne bağlandı.	Discord's new client and installer are connected to the local update bridge.
+Discord ayarı güncellenemedi ({0}): {1}	Couldn't update the Discord setting ({0}): {1}
+Discord masaüstü güncelleyicisi yerel TLS 1.3 köprüsüne bağlandı.	The Discord desktop updater is connected to the local TLS 1.3 bridge.
+Discord masaüstü açılış zaman aşımı (TLS 1.3 fail-open) ayarlandı.	The Discord desktop startup timeout is set (TLS 1.3 fail-open).
+Discord güncelleme ayarları varsayılana döndürüldü.	Discord update settings are back to default.
+Discord yeniden açılıyor.	Discord is reopening.
+Discord uygulaması bulunamadı. Kuruluysa kendin aç, tarayıcıdan da girebilirsin.	The Discord app wasn't found. If it's installed, open it yourself. You can also use it in the browser.
+Discord yeniden açılmadı (ayarın böyle). Bağlanamıyorsa Discord'u kapatıp aç.	Discord wasn't restarted (your setting). If it can't connect, close and reopen it.
+Roblox açık: kapatıp yeniden aç.	Roblox is open: close it and open it again.
+Roblox hazır, açabilirsin.	Roblox is ready, you can open it.
+Bu Windows sürümü desteklenmiyor ({0}). Windows 10 (1809 ve sonrası) veya Windows 11 gerekli.	This version of Windows isn't supported ({0}). Windows 10 (1809 or later) or Windows 11 is required.
+PowerShell bu bilgisayarda kısıtlanmış (şirket/okul kuralı). EMYDPI burada çalışamaz.	PowerShell is restricted on this computer (company or school policy). EMYDPI can't run here.
+Çakışan program yok.	No conflicting programs.
+EMYDPI bunlarla aynı anda çalışamaz. Kalıcı çözüm onları kaldırmak.	EMYDPI can't run at the same time as these. The lasting fix is to uninstall them.
+Dokunulmadı, bağlantı sorunu yaşayabilirsin.	Left as is. You may have connection problems.
+{0} durduruldu.	{0} stopped.
+{0} durdurulamadı: {1}	Couldn't stop {0}: {1}
+{0} hizmeti durduruldu. Artık Windows açılışında kendiliğinden başlamaz, gerektiğinde Hizmetler ekranından başlatabilirsin.	The {0} service was stopped. It no longer starts with Windows. You can start it from the Services screen when needed.
+{0} kapatıldı.	{0} turned off.
+EMYDPI çalışmaya başladıktan sonra bu programı yeniden açabilirsin.	You can open this program again after EMYDPI starts running.
+443 portunu başka bir program kullanıyor: {0}	Another program is using port 443: {0}
+443 portu boşaldı.	Port 443 is free.
+443 portu boşaltılamadı.	Couldn't free port 443.
+Bu, Windows'un ortak bir işlemi olduğu için EMYDPI kapatmaz. Portu kullanan özelliği (IIS, SSTP VPN sunucusu gibi) kendin kapat, sonra tekrar dene.	EMYDPI won't close this because it's a shared Windows process. Turn off the feature using the port yourself (such as IIS or an SSTP VPN server), then try again.
+EMYDPI önce açılmalı. Çalışmaya başladıktan sonra Apache gibi programların çoğunu yeniden açabilirsin, birlikte çalışırlar.	EMYDPI has to start first. Once it's running, you can reopen most programs such as Apache. They work together.
+Kurulum durumu	Installation status
+Windows hizmeti kurulu değil.	The Windows service isn't installed.
+Windows hizmeti onarım istiyor (durum: {0}, başlangıç: {1}).	The Windows service needs repair (state: {0}, startup: {1}).
+Windows hizmeti çalışıyor.	The Windows service is running.
+Windows hizmeti kurulu ancak 443 portunu dinlemiyor (durum: {0}).	The Windows service is installed but not listening on port 443 (state: {0}).
+443 portunu kullanan program: {0}	Program using port 443: {0}
+hosts dosyasında eski kayıtlar var: {0}	The hosts file has old entries: {0}
+Discord masaüstü güncellemesi	Discord desktop update
+EMYDPI proxy çalışmıyor. Durum sayfasından Kur veya Başlat seçeneğini kullan.	The EMYDPI proxy isn't running. Use Install or Start on the Status page.
+EMYDPI işlemi açık ancak yerel 443 portunu dinlemiyor. Günlükteki başlangıç hatasını kontrol et.	EMYDPI is open but not listening on local port 443. Check the startup error in the log.
+Discord güncelleme adresi EMYDPI'ye yönlenmiyor. Durum sayfasında Discord seçimini kontrol edip Onar seçeneğini kullan.	Discord's update address isn't redirected to EMYDPI. Check that Discord is chosen on the Status page and use Repair.
+Güncelleme listesi isteği · yerel TLS 1.3 köprüsü (127.0.0.1:{0})	Update list request · local TLS 1.3 bridge (127.0.0.1:{0})
+Yerel TLS 1.3 köprüsü üzerinden Discord güncelleme listesi alındı ({0}, {1}).	Got the Discord update list through the local TLS 1.3 bridge ({0}, {1}).
+Yerel TLS 1.3 köprüsü geçerli güncelleme listesi döndürmedi ({0}, {1}).	The local TLS 1.3 bridge didn't return a valid update list ({0}, {1}).
+Yerel TLS 1.3 güncelleme köprüsü isteği başarısız ({0}, {1}) · {2}	The request to the local TLS 1.3 update bridge failed ({0}, {1}) · {2}
+Güncelleme listesi isteği · Windows HTTP · sistem TLS ayarı	Update list request · Windows HTTP · system TLS setting
+Yerel proxy üzerinden Discord güncelleme listesi alındı ({0}, {1}).	Got the Discord update list through the local proxy ({0}, {1}).
+Discord geçerli bir güncelleme listesi döndürmedi ({0}, {1}).	Discord didn't return a valid update list ({0}, {1}).
+Sistem HTTPS güncelleme isteği başarısız ({0}), ancak yerel TLS 1.3 köprüsü çalışıyor.	The system HTTPS update request failed ({0}), but the local TLS 1.3 bridge works.
+Discord güncelleme isteği başarısız ({0}, {1}) · {2}	The Discord update request failed ({0}, {1}) · {2}
+Discord güncelleme yanıtı okunamadı.	Couldn't read Discord's update response.
+Discord güncelleme adresi kontrol edilemedi.	Couldn't check Discord's update address.
+hosts kayıtları zaten doğru, dokunulmadı.	The hosts entries are already correct, nothing changed.
+Başka araçlardan kalan {0} eski hosts kaydı temizlendi.	Removed {0} old hosts entries left by other tools.
+{0} adres yönlendirildi.	{0} addresses redirected.
+Servis DNS kuralları	Service DNS rules
+Seçilen servislerin DNS sorguları EMYDPI üzerinden çözülecek.	DNS lookups for the chosen services will go through EMYDPI.
+DNS kuralı bu bilgisayarda kullanılamadı, hosts kayıtlarıyla devam ediliyor.	The DNS rule couldn't be used on this computer. Continuing with the hosts entries.
+Mevcut sistem DNS ayarı korundu. Cloudflare seçeneği Ayarlar bölümünde.	Your current system DNS setting was kept. The Cloudflare option is in Settings.
+hosts dosyasında eski kayıtlar kaldı. Şu adresler açılmayabilir: {0}	Old entries remain in the hosts file. These addresses may not open: {0}
+Antivirüsünün raporlarında hosts engeli varsa EMYDPI'ye izin ver, sonra Onar'a bas. Korumayı tamamen kapatma.	If your antivirus reports show a hosts block, allow EMYDPI and then press Repair. Don't turn protection off completely.
+Sorun değil: yönlendirme DNS kuralıyla yapıldı, hosts dosyası gerekmedi.	Not a problem: the redirect was done with the DNS rule, the hosts file wasn't needed.
+Son kontrol	Final check
+{0} açılıyor.	{0} opens.
+{0} şu an EMYDPI üzerinden açılmadı.	{0} didn't open through EMYDPI just now.
+İnternetin açıksa Test sayfasındaki bağlantı testini çalıştır: hattına uyan yöntemi bulur. Olmazsa raporu bize gönder.	If your internet works, run the connection test on the Test page: it finds the method that suits your connection. If that fails, send us the report.
+İndirme adresi güvenli değil.	The download address isn't secure.
+Dosya beklenenden büyük.	The file is larger than expected.
+Yüzde {0} indirildi.	{0}% downloaded.
+İndirme yarım kaldı.	The download was cut off.
+Dosyanın Discord imzası doğrulanamadı, silindi.	The file's Discord signature couldn't be verified, so it was deleted.
+Paketin sürümü okunamadı.	Couldn't read the package version.
+Son sürümün numarası okunamadı.	Couldn't read the latest version number.
+Geliştirme klasöründeki dosyalar değiştirilmedi.	Files in the development folder weren't changed.
+Yeni sürüm	New version
+En yeni sürümü kullanıyorsun: {0}	You have the latest version: {0}
+EMYDPI {0} indiriliyor.	Downloading EMYDPI {0}.
+Dosya indirildi ve doğrulandı.	The file was downloaded and verified.
+Hiçbir şey değiştirilmedi.	Nothing was changed.
+Yeni sürüm indirilemedi: {0}	Couldn't download the new version: {0}
+Yeni sürüm kurulamadı.	The new version couldn't be installed.
+Panel klasörü yenilenemedi: {0}	Couldn't refresh the panel folder: {0}
+EMYDPI {0} hazır.	EMYDPI {0} is ready.
+Cihaz seçilmedi.	No device chosen.
+Önce Ev Modunu aç.	Turn on Home Mode first.
+Cihaz listesi güncellendi.	Device list updated.
+Kontroller	Checks
+Windows hizmeti kurulamadı: {0}	Couldn't install the Windows service: {0}
+Bağlantı testi ekranından rapor alıp bize gönderirsen nedeni raporda görürüz.	If you send us a report from the Test page, we can see the reason in it.
+Yöntem elle seçildi: {0}. Sorun yaşarsan Otomatik'e dön.	Method picked by hand: {0}. If you have problems, go back to Automatic.
+Uygulamalar	Apps
+Windows açılınca EMYDPI kapalı gelir. Kullanmak için Başlat'a basarsın.	EMYDPI stays off when Windows starts. Press Start to use it.
+Kurulum tamam.	Installation complete.
+Kaldırma	Uninstall
+Sistem DNS ayarı korundu.	Your system DNS setting was kept.
+Yönlendirmeler kaldığı için proxy korundu. Dosya ve DNS kuralı izinlerini kontrol edip kaldırmayı yeniden dene.	The proxy was kept because redirects remain. Check the file and DNS rule permissions and try uninstalling again.
+hosts kayıtları silindi. EMYDPI tamamen kaldırıldı.	The hosts entries were deleted. EMYDPI is completely uninstalled.
+Başlatma	Start
+Durdurma	Stop
+Yönlendirmeler kaldırılamadığı için proxy açık bırakıldı.	The proxy was left on because the redirects couldn't be removed.
+EMYDPI durduruldu. Seçili siteler normal bağlantını kullanır.	EMYDPI stopped. The chosen sites use your normal connection.
+Proxy durduruldu.	Proxy stopped.
+Proxy kapalıyken Discord/Roblox/Wattpad bağlanamaz. Tekrar açmak için Başlat'a bas.	While the proxy is off, Discord/Roblox/Wattpad can't connect. Press Start to turn it back on.
+Eski haline getirme	Putting everything back
+Yönlendirmeler kaldırılamadığı için proxy açık bırakıldı. Dosya iznini verip yeniden dene.	The proxy was left on because the redirects couldn't be removed. Allow access to the file and try again.
+Yönlendirmeler, DNS kuralı ve Discord ayarı geri alındı. EMYDPI kapalı.	The redirects, the DNS rule and the Discord setting were reverted. EMYDPI is off.
+Yeniden kullanmak için Onar'a bas. Ayarların ve eklediğin siteler duruyor.	Press Repair to use it again. Your settings and added sites are still here.
+Paylaşılacak site yok.	No sites to share.
+Bu kod okunamadı. Eksik kopyalanmış olabilir.	This code couldn't be read. It may not have been copied fully.
+Discord kurulumu	Discord installation
+Önce EMYDPI'yi kur.	Install EMYDPI first.
+Discord'un kendi sitesinden kurulum dosyası indiriliyor.	Downloading the installer from Discord's own site.
+Dosya indirildi, Discord imzası doğrulandı.	File downloaded, Discord signature verified.
+Discord indirilemedi: {0}	Couldn't download Discord: {0}
+Durum sayfasında Discord'un açık olduğundan emin ol, sonra yeniden dene.	Make sure Discord is on in the Status page, then try again.
+Discord kurulumu açıldı.	The Discord installer is open.
+Discord açılmazsa Ayarlar > Bakım > Discord'u onar'a bas.	If Discord doesn't open, press Settings > Maintenance > Repair Discord.
+Eklenmiş site yok.	No sites added.
+Site eklemeden önce EMYDPI'yi kur.	Install EMYDPI before adding sites.
+Listede eklenebilecek site yok.	The list has no sites that can be added.
+En fazla {0} site eklenebilir. Kalanlar eklenmedi.	You can add up to {0} sites. The rest weren't added.
+{0} site eklendi.	{0} sites added.
+Değişiklik, EMYDPI'yi başlattığında geçerli olur.	The change takes effect when you start EMYDPI.
+Geçerli bir site adı değil: {0}	Not a valid site name: {0}
+Örnek: ornek.com. Discord, Roblox ve Wattpad için Durum sayfasındaki anahtarları kullan.	Example: example.com. For Discord, Roblox and Wattpad, use the switches on the Status page.
+En fazla {0} site eklenebilir.	You can add up to {0} sites.
+{0} listede yok.	{0} isn't on the list.
+{0} eklendi.	{0} added.
+{0} listeden çıkarıldı.	{0} removed from the list.
+{0} şu an açılmadı. Siteler sayfasındaki Denetle ile nedenini görebilirsin.	{0} didn't open just now. Use Check on the Sites page to see why.
+Discord onarımı	Discord repair
+Önce Discord seçiliyken EMYDPI'yi kur ve başlat.	Install and start EMYDPI with Discord chosen first.
+Güncelleme köprüsü kapalı. Ayarlar bölümünden açıp Uygula'ya bas.	The update bridge is off. Turn it on in Settings and press Apply.
+Discord bu bilgisayarda bulunamadı. discord.com/download adresinden kurulum dosyasını indirip bir kez çalıştır.	Discord wasn't found on this computer. Download the installer from discord.com/download and run it once.
+Kurulum hata verirse burayı yeniden çalıştır.	If the installer shows an error, run this again.
+Günlük temizlendi.	Log cleared.
+Sistem DNS ayarı eski (otomatik/DHCP) haline döndürüldü.	The system DNS setting is back to how it was (automatic/DHCP).
+Windows hizmeti onarım istiyor.	The Windows service needs repair.
+Yönlendirilmiş kurulum klasörü kullanılamaz: {0}	The redirected installation folder can't be used: {0}
+Aynı adlı farklı bir Windows hizmeti var.	There is a different Windows service with the same name.
+Hizmet hesabı beklenen LocalService hesabı değil. Kurulum durduruldu.	The service account isn't the expected LocalService account. Setup was stopped.
+Eksik ürün dosyası: {0}	Missing product file: {0}
+Eski proxy işlemi durmadı.	The old proxy process didn't stop.
+Hizmet veya tepsi işlemi hâlâ açık.	The service or tray process is still open.
+Hizmet oluşturulamadı ({0}).	Couldn't create the service ({0}).
+Hizmet kurtarma ayarı yapılamadı.	Couldn't set the service recovery option.
+Önceki bağlantı yeniden başlatılamadı. Kur ya da Onar ile yeniden dene.	The previous connection couldn't be restarted. Try again with Install or Repair.
+Windows hizmeti kuruldu. Açılışta kapalı gelir, Başlat ile açılır.	The Windows service is installed. It stays off at startup and turns on with Start.
+Windows hizmeti otomatik başlangıç için kuruldu.	The Windows service is installed and starts automatically.
+Farklı bir hizmet silinmeyecek.	A different service won't be deleted.
+Tepsi veya hizmet işlemi hâlâ açık. Kaldırmayı yeniden dene.	The tray or service process is still open. Try uninstalling again.
+Windows hizmeti silinemedi.	Couldn't delete the Windows service.
+
+# Panel: birleşik ve kısa metinler
+Beyaz	White
+Nane	Mint
+Lila	Lilac
+durunca	stops
+Site	Site
+1 site	1 site
+{0} site	{0} sites
+1 site açık	1 site on
+1 site eklendi.	1 site added.
+{0} adres daha	{0} more
+{0} ve {1} adres daha	{0} and {1} more
+Otomatik ({0})	Automatic ({0})
+Bağlı · {0} ms	Connected · {0} ms
+bildirim alanı simgesi	Tray icon
+bildirim alanı simgesi ve açılış temizliği	Tray icon and startup cleanup
+EMYDPIProxy, kısıtlı LocalService hesabıyla çalışır. Sen başlatınca açılır.	EMYDPIProxy runs under the limited LocalService account. It starts when you press Start.
+EMYDPIProxy, kısıtlı LocalService hesabıyla çalışır. Windows ile başlar.	EMYDPIProxy runs under the limited LocalService account. It starts with Windows.
+EMYDPI'nin 443 portunu bu programdan önce açması gerekiyor. Port şu an onda:	EMYDPI has to open port 443 before this program does. The port is currently held by:
+{0} · hizmet: {1}	{0} · service: {1}
+bilinmeyen işlem	unknown process
+İstersen yeni sürümü GitHub sayfasından kendin indirebilirsin.	You can also download the new version yourself from the GitHub page.
+Arkadaşın bu kodu Siteler sayfasındaki Kodla ekle ile kullanır. Kodda yalnızca eklediğin sitelerin adları var.	Your friend uses this code with Add by code on the Sites page. The code only contains the names of the sites you added.
+Denetim çalışmadı: {0}	The check didn't run: {0}
+Test çalışmadı: {0}	The test didn't run: {0}
+
+# Discord tanısı penceresi
+Özeti inceledikten sonra kopyalayıp bağlantı raporuyla paylaşabilirsin.	Review the summary, then you can copy it and share it with the connection report.
+EMYDPI {0} Discord tanısı	EMYDPI {0} Discord diagnosis
+Yerel saat · {0} – {1}	Local time · {0} – {1}
+{0} · TCP bağlantısı sıfırlandı (ConnectionReset)	{0} · TCP connection reset (ConnectionReset)
+{0} · Yerel sürüm kaydı bulunamadı (NoCurrentVersion)	{0} · No local version record (NoCurrentVersion)
+{0} · Zaman aşımı	{0} · Timed out
+{0} · Sertifika ile ilgili olay	{0} · Certificate event
+{0} · TLS ile ilgili olay	{0} · TLS event
+{0} · Güncelleme kontrolü	{0} · Update check
+{0} · Zamanlanmış güncelleme kontrolü sona erdi	{0} · Scheduled update check ended
+{0} · Güncelleyici hata veya uyarı kaydetti	{0} · The updater logged an error or warning
+{0} · TCP bağlantısı sıfırlandı	{0} · TCP connection reset
+{0} · TLS denemesi başarısız	{0} · TLS attempt failed
+{0} · TLS denemesi başarısız · {1} · gönderim	{0} · TLS attempt failed · {1} · sending
+{0} · TLS denemesi başarısız · {1} · sunucu yanıtı	{0} · TLS attempt failed · {1} · server reply
+{0} · TLS denemesi başarısız · {1}	{0} · TLS attempt failed · {1}
+{0} · Bağlantı sonrası kesildi	{0} · Dropped after connecting
+{0} · İstemci bağlantısı kurulamadı	{0} · Client connection failed
+{0} · Proxy bağlantısı kuruldu	{0} · Proxy connected
+{0} · Bağlantı hatası	{0} · Connection error
+{0} · İstemci beklemeyi bıraktı · {1} ms	{0} · Client stopped waiting · {1} ms
+
+# emydpi.ps1: değişken parçalı satırlar
+Windows hosts dosyasına yazılamadı.	Couldn't write to the Windows hosts file.
+Windows hosts dosyasına yazılamadı: {0}.	Couldn't write to the Windows hosts file: {0}.
+erişim engellendi	access denied
+dosya başka bir program tarafından kullanılıyor	the file is in use by another program
+Yüklü güvenlik yazılımları: {0}. Koruma geçmişini kontrol et.	Installed security software: {0}. Check its protection history.
+Aynı işi yapan başka program çalışıyor: {0}	Another program doing the same job is running: {0}
+{0} kapatılamadı: {1}	Couldn't close {0}: {1}
+EMYDPI bunu senin için kapatabilir.	EMYDPI can close this for you.
+Çakışan program: {0}	Conflicting program: {0}
+Çakışan program çalışıyor: {0}	A conflicting program is running: {0}
+Son kurulum hatası: {0} · {1}	Last installation error: {0} · {1}
+hizmet kurulamadı: {0}	couldn't install the service: {0}
+Windows hizmeti eksik veya hatalı	the Windows service is missing or broken
+hizmet açıldı ama 443 portunu dinlemedi	the service started but didn't listen on port 443
+Yönlendirme: {0} + 1 site	Redirect: {0} + 1 site
+Yönlendirme: {0} + {1} site	Redirect: {0} + {1} sites
+Yönlendirme: {0}	Redirect: {0}
+{0} açıldı.	{0} turned on.
+Yayımlanan SHA-256 değeri bulunamadı.	The published SHA-256 value wasn't found.
+İndirilen dosyanın SHA-256 değeri yayımlanan değere uymuyor.	The downloaded file's SHA-256 value doesn't match the published one.
+Pakette beklenmeyen dosya var: {0}	The package has an unexpected file: {0}
+Pakette eksik dosya var: {0}	The package is missing a file: {0}
+Paketin sürümü beklenen sürüm değil.	The package isn't the expected version.
+Ev Modu için güvenlik duvarı izni eklenemedi. Cihazlar bağlanamaz: {0}	Couldn't add the firewall rule for Home Mode. Devices can't connect: {0}
+Program dosyası değiştirilemedi, başka bir program onu tutuyor. Bu çoğunlukla antivirüstür: karantinasına bak, EMYDPI'ye izin ver ve Onar'a bas. Ayrıntı: {0}	Couldn't replace the program file because another program is holding it. This is usually an antivirus: check its quarantine, allow EMYDPI, then press Repair. Details: {0}
+Yeni hizmet başlatılamadı: {0}	Couldn't start the new service: {0}
+Önceki hizmet geri yüklenemedi. Yedek korunuyor: {0} · {1}	Couldn't restore the previous service. The backup is kept: {0} · {1}
+Tepsi simgesi başlatılamadı. Hizmet çalışıyor. Onar ile yeniden dene. {0}	Couldn't start the tray icon. The service is running. Try again with Repair. {0}
+Tarayıcı eklentisinin bağlantısı kurulamadı: {0}	Couldn't set up the browser extension link: {0}
+Açılış temizliği görevi kurulamadı. Bilgisayarı kapatmadan önce Durdur'a bas. {0}	Couldn't set up the startup cleanup task. Press Stop before you shut down the computer. {0}
+
+# Günlük satırları (emydpi-proxy.cs)
+{0}: {1} bağlandı · {2} · kurulum {3} ms	{0}: {1} connected · {2} · {3} ms
+Eklediğin siteler: {0}	Your sites: {0}
+Eklediğin site kalmadı.	None of your added sites are left.
+Eklediğin siteler için {0} yerel adres açılamadı. 443 portunu başka bir program tutuyor olabilir.	Couldn't open {0} local addresses for your sites. Another program may be holding port 443.
+{0} açılamadı, başka bir program kullanıyor olabilir: {1}	Couldn't open {0}, another program may be using it: {1}
+EMYDPI {0} başladı · yöntem: otomatik (son: {1})	EMYDPI {0} started · method: automatic (last: {1})
+EMYDPI {0} başladı · yöntem: {1} (elle)	EMYDPI {0} started · method: {1} (by hand)
+Bağlantı kabul hatası: {0}	Error accepting a connection: {0}
+{0} açılamadı, create.roblox.com gibi siteler açılmayabilir: {1}	Couldn't open {0}, sites such as create.roblox.com may not open: {1}
+hosts dosyasında eski kayıtlar var ama {0} kullanılamıyor: {1}	The hosts file has old entries but {0} can't be used: {1}
+Yerel DNS açıldı.	Local DNS is on.
+Yerel DNS açılamadı ({0}). Bağlantı hosts kayıtlarıyla sürüyor.	Couldn't start local DNS ({0}). Continuing with the hosts entries.
+Ağ değişti (Wi-Fi, modem veya VPN). Bağlantı yeniden kontrol ediliyor.	The network changed (Wi-Fi, router or VPN). Checking the connection again.
+Bu hatta işe yarayan yöntem kaydedildi: {0}	Saved the method that works on this connection: {0}
+DNS sunucusu: {0} (Cloudflare bu hatta cevap vermedi)	DNS server: {0} (Cloudflare didn't answer on this connection)
+DNS sunucusu: {0}	DNS server: {0}
+Hiçbir DNS sunucusu cevap vermedi. Discord'un bilinen adresleri kullanılıyor.	No DNS server answered. Using Discord's known addresses.
+Ev modu: ağ adresi okunamadı: {0}	Home mode: couldn't read the network address: {0}
+Ev modu: modeme bağlı bir ev ağı bulunamadı.	Home mode: no home network connected to a router was found.
+Ev modu: {0} adresinde {1} portu açılamadı: {2}	Home mode: couldn't open port {1} on {0}: {2}
+Ev modu açık · cihazlarda DNS olarak {0} yazılacak	Home mode is on · enter {0} as DNS on devices
+Ev modu: çok fazla bağlantı var, yenisi kabul edilmedi.	Home mode: too many connections, a new one was refused.
+Ev modu: {0} cihazı bağlandı	Home mode: device {0} connected
+{0} TLS denemesi başarısız ({1}) · gönderim · {2}	{0} TLS attempt failed ({1}) · sending · {2}
+{0} TLS denemesi başarısız ({1}) · sunucu yanıtı · {2}	{0} TLS attempt failed ({1}) · server reply · {2}
+geçerli TLS cevabı yok	no valid TLS reply
+Discord TLS 1.3 güncelleme köprüsü hazır ({0}).	Discord TLS 1.3 update bridge ready ({0}).
+Discord TLS 1.3 güncelleme köprüsü ({0}) açılamadı: {1}	Couldn't open the Discord TLS 1.3 update bridge ({0}): {1}
+Discord TLS 1.3 güncelleme köprüsü bağlanamadı: {0}	The Discord TLS 1.3 update bridge couldn't connect: {0}
+Discord TLS 1.3 güncelleme köprüsü hatası: {0}	Discord TLS 1.3 update bridge error: {0}
+Discord güncelleme köprüsü (TLS 1.3): {0} · {1} · {2} ms	Discord update bridge (TLS 1.3): {0} · {1} · {2} ms
+{0} adresi bulunamadı. İnternet bağlantısı var mı?	Couldn't find the address of {0}. Is there an internet connection?
+Bu ağ tanındı. Daha önce çalışan yöntemle başlanıyor: {0}	Known network. Starting with the method that worked before: {0}
+Bağlantı hazır · yöntem: {0} · {1} ms	Connection ready · method: {0} · {1} ms
+Bağlantı hazır (TLS 1.3) · yöntem: {0} · {1} ms	Connection ready (TLS 1.3) · method: {0} · {1} ms
+İnternete ulaşılamıyor. Bağlantı gelince kendiliğinden devam edecek.	Can't reach the internet. It continues by itself when the connection is back.
+Yavaş yöntem için daha kısa bağlantı seçenekleri kontrol ediliyor.	The method is slow, checking faster options.
+Windows 10 test istemcisi TLS 1.2 ile geçemedi; tarayıcı/Discord TLS 1.3 testi yapılıyor...	The Windows 10 test client couldn't get through with TLS 1.2. Testing browser/Discord TLS 1.3...
+Hiçbir yöntem bu hatta geçemedi. Panelde Test > Testi başlat ile rapor alıp bize gönder.	No method worked on this connection. Get a report from the Test page and send it to us.
+{0} seçili servislere ait değil, geri çevrildi.	{0} doesn't belong to the chosen services, refused.
+{0}: {1} adresi bulunamadı (DNS). İnternet bağlantını kontrol et.	{0}: couldn't find the address of {1} (DNS). Check your internet connection.
+{0} · TLS ClientHello {1} bayt · DNS adres sayısı {2}	{0} · TLS ClientHello {1} bytes · DNS addresses {2}
+{0} · istemci beklemeyi bıraktı · {1} ms	{0} · client stopped waiting · {1} ms
+{0} · adres {1}/{2} · deneme {3}	{0} · address {1}/{2} · attempt {3}
+{0}: {1} cevap vermiyor. Diğer bağlantılar çalışıyor, sorun bu sunucuda.	{0}: {1} isn't answering. Other connections work, the problem is with this server.
+{0}: {1} sunucusuna ulaşılamıyor. İnternet kesik olabilir.	{0}: can't reach {1}. The internet may be down.
+{0}: {1} istemci bağlantısı kurulamadı ({2} deneme).	{0}: {1} couldn't connect ({2} attempts).
+{0}: {1} istemci bağlantısı kurulamadı ({2} deneme). Yöntem elle seçili ({3}). Ayarlar > Yöntem'den Otomatik'i seç.	{0}: {1} couldn't connect ({2} attempts). The method was picked by hand ({3}). Choose Automatic in Settings > Method.
+{0}: {1} bağlantı sonrası kesildi ({2}), sıradaki yöntem denenecek.	{0}: {1} dropped after connecting ({2}), the next method will be tried.
+{0} · aktarım kesildi · {1}	{0} · transfer cut off · {1}
+Bağlantı kendini onardı: {0} yerine {1} kullanılıyor.	The connection repaired itself: using {1} instead of {0}.
+Bağlantı kendini onardı.	The connection repaired itself.
+
+# Site denetimi
+{0} denetimi	Check: {0}
+Sonuç	Result
+Sitenin adresi bulundu.	The site's address was found.
+Bu adın adresi bulunamadı. Adı yanlış yazmış olabilirsin ya da internet bağlantın yok.	No address was found for this name. You may have mistyped it or have no internet connection.
+Geçerli bir site adı değil. Örnek: ornek.com	Not a valid site name. Example: example.com
+{0} hazır servislerden birine ait. Durum sayfasından o servisi açman yeterli.	{0} belongs to a built-in service. Just turn that service on in the Status page.
+Operatörünün DNS'i bu site için yanlış adres veriyor ya da hiç cevap vermiyor.	Your provider's DNS gives a wrong address for this site or doesn't answer at all.
+Doğru adresle site açılıyor ({0} ms).	The site opens with the correct address ({0} ms).
+EMYDPI bu siteyi açabilir. Ekle'ye bas.	EMYDPI can open this site. Press Add.
+Site bu hatta engelli görünmüyor ({0} ms).	The site doesn't look blocked on this connection ({0} ms).
+Eklemen gerekmiyor. Açılmıyorsa sorun tarayıcıda ya da sitenin kendisinde olabilir.	You don't need to add it. If it won't open, the problem may be the browser or the site itself.
+Sitenin sunucusuna hiç ulaşılamıyor.	The site's server can't be reached at all.
+Site kapalı olabilir ya da adresi (IP) engellenmiş olabilir. EMYDPI bu tür engeli açamaz, eklemek işe yaramaz.	The site may be down or its address (IP) may be blocked. EMYDPI can't get past this kind of block, so adding it won't help.
+Doğrudan bağlantı kesiliyor. Yöntemler deneniyor.	The direct connection is cut off. Trying the methods.
+Site adından engellenmiş ve EMYDPI açabiliyor ({0} · {1} ms). Ekle'ye bas.	The site is blocked by name and EMYDPI can open it ({0} · {1} ms). Press Add.
+Bağlantı kesiliyor ama hiçbir yöntem geçemedi. Site düzgün cevap vermiyor olabilir ya da engel EMYDPI'nin aşamadığı türden.	The connection is cut off but no method worked. The site may not be answering properly, or it's a kind of block EMYDPI can't get past.
+
+# Yardımcı adresler
+{0} yardımcı adresleri	Helper addresses of {0}
+Bu adın adresi bulunamadı.	No address was found for this name.
+Site şu an açılamıyor, yardımcı adresleri okunamadı.	The site can't be opened right now, so its helper addresses couldn't be read.
+Sitenin ana sayfası okunamadı.	Couldn't read the site's home page.
+Bu sitenin ayrı adresi yok. Siteyi eklemen yeterli.	This site has no separate addresses. Adding the site is enough.
+{0} yardımcı adres bulundu, deneniyor.	Found {0} helper addresses, testing them.
+{0} engelli, EMYDPI açabiliyor.	{0} is blocked, EMYDPI can open it.
+{0} adres zaten açık, eklenmesi gerekmiyor.	{0} addresses already open, no need to add them.
+Eklenmesi gereken başka adres yok.	There are no other addresses to add.
+
+# Ses testi
+Discord ses kontrolü	Discord voice check
+Discord'un ses sunucusu listesi alınamadı.	Couldn't get Discord's voice server list.
+Ses için gereken UDP bağlantısı bu ağda çalışıyor.	The UDP connection voice needs works on this network.
+Ses için gereken UDP bağlantısı bu ağda kapalı görünüyor.	The UDP connection voice needs looks blocked on this network.
+Önce Discord'un kendisinin açıldığından emin ol, sonra yeniden dene.	Make sure Discord itself opens first, then try again.
+{0}: cevap yok	{0}: no reply
+cevap yok	no reply
+{0} ms, {1} paket kayıp	{0} ms, {1} packets lost
+Discord ses sunucularına ulaşılıyor.	Discord's voice servers can be reached.
+Paketlerin bir kısmı kayboluyor. Ses kesik gelebilir. Kablolu bağlantı ya da modeme yakın olmak yardımcı olur.	Some packets are getting lost. Voice may cut out. A wired connection or being closer to the router helps.
+En yakın bölge bile {0} ms. Ses gecikmeli gelebilir.	Even the nearest region is {0} ms away. Voice may be delayed.
+Yine de ses kanalında takılıyorsan Discord'da Ayarlar > Ses ve Görüntü bölümünden "Hizmet Kalitesi Yüksek Paket Önceliği"ni kapat, sonra sunucunun ses bölgesini değiştirmeyi dene.	If you still get stuck in a voice channel, turn off "Quality of Service High Packet Priority" in Discord under Settings > Voice & Video, then try changing the server's voice region.
+UDP çalışıyor ama Discord'un ses sunucuları cevap vermiyor. Ses adresleri bu hatta engelli olabilir.	UDP works but Discord's voice servers don't answer. The voice addresses may be blocked on this connection.
+EMYDPI ses paketlerini değiştirmez, bu engeli açamaz. Mesajlar ve aramalar dışındaki her şey çalışmaya devam eder.	EMYDPI doesn't change voice packets, so it can't get past this block. Messages and everything other than calls keep working.
+Bu ağ ses için gereken UDP bağlantısına izin vermiyor. Okul, iş yeri ağları, bazı VPN'ler ve güvenlik duvarları bunu kapatır.	This network doesn't allow the UDP connection voice needs. School and work networks, some VPNs and firewalls block it.
+VPN'in varsa kapatıp yeniden dene ya da telefonunun internetiyle karşılaştır.	If you use a VPN, turn it off and try again, or compare with your phone's internet.
+
+# Bağlantı testi ("ad: değer" satırları ekranda ikiye ayrılır, iki biçim de burada)
+İnternet ve DNS	Internet and DNS
+Operatör: {0}	Provider: {0}
+Operatör	Provider
+öğrenilemedi	unknown
+Operatör notu: Türk Telekom hattında kullanıcılar çalıştığını bildirdi.	Provider note: users reported that it works on Türk Telekom.
+Operatör notu: Superonline hattında denendi, çalışıyor.	Provider note: tested on Superonline, it works.
+Operatör notu	Provider note
+Superonline hattında denendi, çalışıyor.	tested on Superonline, it works.
+Operatör notu: Vodafone Net'te kullanıcılar çalıştığını bildirdi. Discord güncellemede takılırsa güncelleme köprüsünü açık tut.	Provider note: users reported that it works on Vodafone Net. If Discord gets stuck while updating, keep the update bridge on.
+Operatör notu: Vodafone mobil hattı için henüz yeterli sonuç yok. Raporunu paylaşırsan yardımcı olur.	Provider note: there aren't enough results for Vodafone mobile yet. Sharing your report helps.
+Operatör notu: Turkcell mobil hattında bilinen bir sorun var, henüz çözülemedi. Raporunu paylaşırsan yardımcı olur.	Provider note: there is a known problem on Turkcell mobile that isn't solved yet. Sharing your report helps.
+Cloudflare DNS bu hatta kapalı. Sorun değil, yedek DNS kullanılıyor.	Cloudflare DNS is blocked on this connection. Not a problem, a backup DNS is used.
+{0} bağlantı kontrolü	{0} connection check
+{0} adresi bulunamadı. İnternet bağlantını kontrol et.	Couldn't find the address of {0}. Check your internet connection.
+Engel kontrolü	Block check
+Windows test protokolleri: {0}	Windows test protocols: {0}
+Windows test protokolleri	Windows test protocols
+{0} sunucusuna ulaşılamıyor.	Can't reach {0}.
+Bu hatta {0} şu an engelli görünmüyor ({1} ms).	{0} doesn't look blocked on this connection right now ({1} ms).
+{0} doğrudan HTTPS denemesi başarısız. Yöntemler deneniyor.	The direct HTTPS attempt to {0} failed. Trying the methods.
+Yöntemler	Methods
+Sonraki DNS adresinde yöntemler deneniyor ({0}/{1}).	Trying the methods on the next DNS address ({0}/{1}).
+Windows 10 test istemcisi yalnızca TLS 1.2 destekliyor ve TLS 1.2 bu hatta geçemedi. Tarayıcı/Discord'un kullandığı TLS 1.3 ile yöntemler deneniyor.	The Windows 10 test client only supports TLS 1.2, and TLS 1.2 couldn't get through on this connection. Trying the methods with TLS 1.3, which browsers and Discord use.
+çalışıyor · {0} ms	works · {0} ms
+çalışıyor · {0} ms ({1})	works · {0} ms ({1})
+{0}: çalışıyor · {1} ms	{0}: works · {1} ms
+{0}: çalışıyor · {1} ms ({2})	{0}: works · {1} ms ({2})
+geçemedi	failed
+{0}: geçemedi	{0}: failed
+sunucuya ulaşılamadı	server unreachable
+{0}: sunucuya ulaşılamadı	{0}: server unreachable
+Hiçbir yöntem bu hatta geçemedi. Raporu kopyalayıp GitHub'da bize gönder, hattın için yöntem ekleyelim.	No method worked on this connection. Copy the report and send it to us on GitHub so we can add a method for it.
+TLS 1.3 erişim testleri ({0} ile)	TLS 1.3 access tests (with {0})
+HTTPS erişim testleri ({0} ile)	HTTPS access tests (with {0})
+{0} TLS 1.3 testleri geçti. Yöntem: {1}	{0} passed the TLS 1.3 tests. Method: {1}
+{0} TLS 1.3 testleri geçti. Yöntem	{0} passed the TLS 1.3 tests. Method
+{0} HTTPS testleri geçti. Yöntem: {1}	{0} passed the HTTPS tests. Method: {1}
+{0} HTTPS testleri geçti. Yöntem	{0} passed the HTTPS tests. Method
+{0} · {1} adrese bağlanılamadı.	{0} · couldn't connect to {1} addresses.
+Yöntemlerdeki ms, TCP/TLS ve HTTPS yanıt süresidir. Oyun veya sesli sohbet pingi ayrıca ölçülür.	The ms next to a method is the TCP/TLS and HTTPS response time. Game and voice chat ping are measured separately.
+Seçili servislerin HTTPS testleri geçti.	The chosen services passed the HTTPS tests.
+{0} serviste kontrol başarısız. Raporu paylaşarak tanıya yardımcı olabilirsin.	The check failed for {0} services. Sharing the report helps us find the cause.
+Wattpad testi HTTP yanıtını gösterir. Oturum açma ve içerik ayrıca kontrol edilmelidir.	The Wattpad test shows the HTTP response. Check signing in and content separately.
+Test, Discord masaüstü istemcisinin açılışını ve güncellemesini doğrulamaz. Canlı bağlantı hataları günlükte yer alır.	The test doesn't confirm that the Discord desktop app opens and updates. Live connection errors are in the log.
+DNS yanıtı alınamadı.	No DNS reply.
+{0} HEAD · doğrudan test ({1}, adres 1): {2} · yerel proxy: {3}	{0} HEAD · direct test ({1}, address 1): {2} · local proxy: {3}
+{0} ve 1 site	{0} and 1 site
+Görünüm	Appearance
+
+# Günlükteki seyrek hata nedenleri
+{0} yöntemi bu hatta geçemedi. Tüm yöntemler deneniyor...	The {0} method couldn't get through on this connection. Trying all methods...
+TLS yanıtı zaman aşımı	TLS reply timed out
+TLS yanıtı yarıda kesildi	TLS reply was cut off
+geçersiz ServerHello	invalid ServerHello
+geçersiz TLS uzantıları	invalid TLS extensions
+geçersiz TLS uzantı uzunluğu	invalid TLS extension length
+geçersiz TLS uzantısı	invalid TLS extension
+eksik TLS uzantısı	missing TLS extension
+geçersiz TLS kaydı	invalid TLS record
+TLS uyarısı	TLS alert
+beklenmeyen TLS kaydı	unexpected TLS record
+TLS mesajı çok büyük	TLS message too large
+TLS kayıt sınırı aşıldı	TLS record limit exceeded
+HTTP başlık satırı çok uzun	HTTP header line too long
+Güncelleme yanıtı çok büyük	update response too large
+Eksik güncelleme parçası	missing update chunk
+Kısayol eklenemedi: {0}	Shortcut could not be added: {0}
+Tüm siteler açık: tarayıcıların EMYDPI üzerinden bağlanır.	All sites is on: your browsers connect through EMYDPI.
+Windows'ta başka bir proxy ayarlı (VPN, şirket ya da başka bir program). Ona dokunulmadı, Tüm siteler bu yüzden devrede değil.	Windows already uses another proxy (VPN, work or another program). It was left alone, so All sites is not active.
+Tüm siteler için Windows proxy ayarı yazılamadı.	The Windows proxy setting for All sites could not be written.
+Bu bilgisayarda Wi-Fi güç ayarı yok, değiştirilmedi.	This PC has no Wi-Fi power setting, nothing was changed.
+Wi-Fi güç tasarrufu kapatıldı.	Wi-Fi power saving is off.
+Wi-Fi güç tasarrufu eski hâline getirildi.	Wi-Fi power saving was restored.
+Kontrol ediliyor	Checking
+Bu ağda giriş yapman gerekiyor.	You need to sign in to this network.
+Yurt, okul ve otel Wi-Fi'ında internet, giriş sayfasından sonra açılır. Giriş sayfasını aç, giriş yap, sonra yeniden kontrol et.	On dorm, school and hotel Wi-Fi, the internet opens after the sign-in page. Open the sign-in page, sign in, then check again.
+Giriş sayfasını aç	Open sign-in page
+Bu ağ güvenli bağlantıların arasına kendi sertifikasıyla giriyor.	This network puts its own certificate between you and secure sites.
+Okul ve iş ağlarında olur. EMYDPI burada çalışmaz.	This happens on school and work networks. EMYDPI does not work here.
+Bu ağda şifre yazarken dikkatli ol. Telefonunun internetini paylaşarak dene.	Be careful when typing passwords on this network. Try your phone's hotspot.
+Yurtta veya okulda çalışır mı?	Does it work in a dorm or at school?
+Yurdun engeline bağlı, söz veremeyiz. Önce Wi-Fi giriş sayfasından giriş yap, sonra Test sayfasındaki bağlantı testini çalıştır. Yurt siteyi adına göre engelliyorsa açılabilir; adresini ya da sesi (UDP) kapattıysa EMYDPI açamaz. Yurdunun internet kurallarına da bak, bu tür programlar yasak olabilir.	It depends on how the dorm blocks sites, so we can't promise. First sign in on the Wi-Fi sign-in page, then run the connection test on the Test page. If the dorm blocks a site by name it may open; if it blocks the address or voice (UDP), EMYDPI can't open it. Check your dorm's internet rules too, programs like this may not be allowed.
+İnternet bağlantısı yok.	No internet connection.
+Bu EMYDPI ile ilgili değil. Modemi kapatıp 30 saniye sonra aç, internet gelince yeniden dene.	This is not caused by EMYDPI. Turn your router off for 30 seconds, then try again once the internet is back.
+İnternet bağlantısı var.	Internet connection works.
+Bilgisayarın saati {0} dakika yanlış.	The PC clock is off by {0} minutes.
+Saat yanlışken siteler güvenlik hatası verir. Windows saat ayarında "Saati otomatik ayarla"yı aç.	Sites show security errors when the clock is wrong. Turn on "Set time automatically" in Windows.
+EMYDPI kurulu değil.	EMYDPI is not installed.
+Kur düğmesine bas, bir dakikadan kısa sürer.	Press Install, it takes less than a minute.
+EMYDPI'nin programı silinmiş. Büyük olasılıkla antivirüs sildi.	The EMYDPI program is missing. Your antivirus most likely removed it.
+Antivirüsünün karantina ya da koruma geçmişi sayfasını aç. emy-service.exe dosyasını geri yükle ve izin ver.	Open the quarantine or protection history page of your antivirus. Restore emy-service.exe and allow it.
+Sonra Onar'a bas. Antivirüsünü kapatma.	Then press Repair. Do not turn your antivirus off.
+{0} de çalışıyor.	{0} is running too.
+EMYDPI ile aynı işi yapıyor, ikisi birlikte bağlantıyı bozar. Onar'a basınca durdurmayı soracağım.	It does the same job as EMYDPI and together they break the connection. Press Repair and you will be asked to stop it.
+443 portunu {0} kullanıyor.	{0} is using port 443.
+EMYDPI bu yüzden başlayamıyor. Onar'a bas, ne yapılacağını sorarım.	That keeps EMYDPI from starting. Press Repair and you will be asked what to do.
+EMYDPI şu an kapalı.	EMYDPI is stopped.
+Başlat'a bas.	Press Start.
+EMYDPI çalışıyor.	EMYDPI is running.
+{0} seçili değil.	{0} is not selected.
+Durum sayfasında {0} kutusunu aç ve Değişikliği uygula'ya bas.	Turn on {0} on the Status page and press Apply change.
+hosts dosyasında eski kayıtlar kalmış: {0}	Old entries are left in the hosts file: {0}
+Önce Onar'a bas.	Press Repair first.
+Aynı uyarı yine gelirse antivirüsün dosyayı koruyordur. Nasıl çözülür sayfasında anlatılıyor.	If you see this again, your antivirus is protecting the file. The guide explains what to do.
+{0} adresi EMYDPI'ye yönlenmiyor.	{0} is not routed to EMYDPI.
+Yönlendirme silinmiş. Onar'a basınca yeniden yazılır.	The routing was removed. Repair writes it again.
+Yönlendirmeler yerinde.	Routing is in place.
+{0} açılmıyor.	{0} does not open.
+Hattına uyan yöntem değişmiş olabilir. Testi başlat'a bas, çalışanı bulup kaydeder.	The method that fits your line may have changed. Press Start test to find and save one that works.
+Discord bu bilgisayarda kurulu değil.	Discord is not installed on this PC.
+İndir ve kur'a basarsan resmî kurulum dosyası indirilir.	Download and install gets the official setup file.
+Discord güncelleme köprüsü çalışmıyor.	The Discord update bridge is not running.
+Onar'a bas.	Press Repair.
+Discord kurulu.	Discord is installed.
+Tüm siteler açık ama Windows başka bir proxy kullanıyor.	All sites is on but Windows uses another proxy.
+VPN ya da proxy programını kapat, sonra Onar'a bas.	Turn off your VPN or proxy program, then press Repair.
+Tüm siteler ayarı devrede.	All sites is active.
+EMYDPI tarafında sorun yok.	Everything is fine on the EMYDPI side.
+Ev Modu kapalı.	Home Mode is off.
+Ev Modu sayfasından aç, sonra cihazındaki adımları yap.	Turn it on from the Home Mode page, then follow the steps on your device.
+Ev ağında dinlenemiyor.	EMYDPI cannot listen on the home network.
+Bilgisayar modeme bağlı mı bak. VPN açıksa kapat.	Check that the PC is connected to the router. Turn off any VPN.
+Başka bir program 53 ya da 443 portunu kullanıyor olabilir, ayrıntısı Günlük sayfasında.	Another program may be using port 53 or 443, see the Log page.
+Cihazlara yazılacak adres: {0}	Address for your devices: {0}
+Cihazlara yazılacak adres	Address for your devices
+Windows bu ağı Genel sayıyor ve cihazları engelliyor.	Windows treats this network as Public and blocks your devices.
+Kendi ev ağınsa bağlı ağı aç, ağ profilini "Özel ağ" yap.	If this is your home network, open it and set the profile to "Private network".
+Güvenlik duvarı izni silinmiş.	The firewall rule was removed.
+Onar'a basınca yalnızca ev ağına açık izin yeniden eklenir.	Repair adds the home-network-only rule again.
+Ağ türü ve güvenlik duvarı uygun.	Network type and firewall are fine.
+Cihazların soracağı DNS cevap vermiyor.	The DNS your devices use does not answer.
+Onar'a bas. Sürerse 53 portunu başka bir program kullanıyor olabilir.	Press Repair. If it continues, another program may be using port 53.
+Cihazların diğer siteler için sorduğu DNS soruları cevapsız.	DNS questions for other sites get no answer.
+Testi başlat'a bas.	Press Start test.
+Cihazların bağlantısı siteye ulaşmıyor.	Connections from your devices do not reach the site.
+Testi başlat'a bas, hattına uyan yöntemi bulur.	Press Start test to find the method that fits your line.
+Bu bilgisayar cihazlara cevap veriyor.	This PC answers your devices.
+Bu bilgisayarın adresi değişmiş. Cihazda {0} yazıyor.	The address of this PC changed. Your device still has {0}.
+Cihazdaki DNS'i {0} yap, sonra modemde bu adresi sabitle.	Set the DNS on your device to {0}, then reserve this address in your router.
+Yalnızca adına göre engellenen siteler açılır. Adresi (IP) engellenen sitelerde ve oyunların kendi bağlantılarında işe yaramaz. Resimleri gelmiyorsa satırındaki büyüteçle yardımcı adreslerini bul. Tek tek eklemek istemiyorsan Durum sayfasında Tüm siteler'i aç.	Only sites blocked by name open. It does not help with sites blocked by address (IP) or with game traffic. If images are missing, use the magnifier on the row to find helper addresses. To skip adding sites one by one, turn on All sites on the Status page.
+Ping testi, gecikmenin modemden mi, hattan mı, yoksa indirmeden mi geldiğini bulur.	The ping test finds out whether delay comes from your router, your line or downloads.
+Ping testi	Ping test
+Tüm siteler	All sites
+Cihazlar kullanırken uyuma	Stay awake while devices use it
+Ev Modunda konsol veya telefon bağlıyken bu bilgisayar uyku moduna geçmez.	In Home Mode this PC does not sleep while a console or phone is connected.
+Wi-Fi güç tasarrufunu kapat	Turn off Wi-Fi power saving
+Kablosuz kart tam güçte çalışır, ping daha az dalgalanabilir. Dizüstünde pil biraz daha hızlı biter.	The wireless card runs at full power, which can steady your ping. Laptop battery drains a bit faster.
+Masaüstü kısayolu	Desktop shortcut
+EMYDPI simgesi masaüstünde durur. Kapatsan da Başlat menüsünde bulursun.	Keeps the EMYDPI icon on your desktop. It stays in the Start menu either way.
+Discord açılmıyor	Discord won't open
+Site açılmıyor	Site won't open
+Konsol, telefon, TV	Console, phone, TV
+Roblox veya Studio açılmıyor	Roblox or Studio won't open
+Bir site açılmıyor	A site won't open
+Konsol, telefon veya TV bağlanmıyor	Console, phone or TV won't connect
+Sorulara dön	Back to questions
+Düzeldi	It works now
+Yeniden kontrol et	Check again
+Diğer adımlar	Other steps
+Denedim, olmadı	Tried it, no luck
+Baştan başla	Start over
+Sorunu bildir	Report the problem
+Saat ayarını aç	Open clock settings
+Ev Modu sayfası	Home Mode page
+Durum sayfası	Status page
+Siteler sayfası	Sites page
+Ayarı göster	Show the setting
+Kontrol et	Check
+Windows proxy ayarı	Windows proxy setting
+Tüm siteler açık olduğu için tarayıcılar bu bilgisayardaki EMYDPI adresini kullanır.	All sites is on, so browsers use the EMYDPI address on this PC.
+Başka bir proxy ayarlı olduğu için dokunulmadı.	Left alone because another proxy is set.
+Wi-Fi güç ayarı	Wi-Fi power setting
+Güç tasarrufu kapatıldı. Eski değeri saklanıyor.	Power saving is off. The old value is kept.
+Kısayollar	Shortcuts
+Masaüstü ve Başlat menüsü.	Desktop and Start menu.
+Başlat menüsü.	Start menu.
+**Cihazlar kullanırken bilgisayar uyumaz.** Kimse kullanmıyorsa {0} dakika sonra uyur ve cihazlar yeniden bağlanamaz. Her an hazır olsun istersen uyku süresini **Hiçbir zaman** yap.	**The PC stays awake while devices use it.** When nobody does, it sleeps after {0} minutes and devices cannot reconnect. To keep it always ready, set sleep to **Never**.
+**Önce otomatik kontrolü çalıştır.** Bu bilgisayar cihazlara cevap veriyor mu, ağ ve izinler uygun mu tek tek bakar.	**Run the automatic check first.** It checks whether this PC answers your devices and whether the network and permissions are right.
+Oyunda pingim yüksek	My ping is high in games
+Test sayfasında "Ping testi"ne bas. Gecikme modemden mi, hattan mı, yoksa evde biri indirme yaptığı için mi artıyor söyler. EMYDPI oyun trafiğine dokunmaz, oyun sunucusuna olan uzaklığı da kısaltamaz.	Press "Ping test" on the Test page. It tells you whether the delay comes from your router, your line or a download at home. EMYDPI does not touch game traffic and cannot shorten the distance to the game server.
+Discord'u tamamen kapat: saatin yanındaki Discord simgesine sağ tıkla ve Discord'dan çık'ı seç. Sonra yeniden aç.	Quit Discord fully: right-click the Discord icon next to the clock and choose Quit Discord. Then open it again.
+Discord'un güncelleyicisi takılmış olabilir. Onarınca Discord kapanıp temiz bir bağlantıyla açılır.	The Discord updater may be stuck. Repair closes Discord and opens it with a clean connection.
+Yalnızca sese giremiyorsan ses testini çalıştır. Ağın sese izin veriyor mu, onu söyler.	If only voice fails, run the voice test. It tells you whether your network allows voice.
+VPN kullanıyorsan kapat. Telefonunun internetini paylaşıp bir de öyle dene: orada açılıyorsa sorun şu an bağlı olduğun ağdadır.	Turn off any VPN. Also try your phone's hotspot: if it opens there, the problem is the network you are on now.
+Roblox'u ve Roblox Studio'yu tamamen kapat: Görev Yöneticisi'nde açık kalan Roblox varsa Görevi sonlandır de. Sonra yeniden aç.	Close Roblox and Roblox Studio fully: end any Roblox task left in Task Manager. Then open it again.
+Tarayıcıda açılmıyorsa tarayıcıyı tamamen kapatıp aç. Ayarlarında "Güvenli DNS" açıksa kapat.	If it fails in the browser, close the browser fully and reopen it. Turn off "Secure DNS" in its settings.
+Hattına uyan yöntem değişmiş olabilir. Bağlantı testi çalışanı bulup kaydeder.	The method that fits your line may have changed. The connection test finds and saves one that works.
+Siteler sayfasına adresi yaz ve Denetle'ye bas. EMYDPI o siteyi açabiliyor mu söyler.	Type the address on the Sites page and press Check. It tells you whether EMYDPI can open the site.
+Tek tek eklemek istemiyorsan Tüm siteler ayarını aç. Tarayıcıda açtığın her site EMYDPI'den geçer.	To skip adding sites one by one, turn on All sites. Every site in your browser goes through EMYDPI.
+Tarayıcıyı tamamen kapatıp yeniden aç. Ayarlarında "Güvenli DNS" açıksa kapat.	Close the browser fully and reopen it. Turn off "Secure DNS" in its settings.
+Site her yerde mi kapalı? Telefonunun mobil internetiyle dene. Orada da açılmıyorsa sorun sitenin kendisindedir.	Is the site down everywhere? Try it on your phone's mobile data. If it fails there too, the site itself has a problem.
+Cihazı tamamen kapatıp aç. Konsolda dinlenme modu yetmez, TV'yi prizden 30 saniye çek.	Turn the device fully off and on. Rest mode is not enough on a console, and unplug a TV for 30 seconds.
+Cihazdaki DNS alanına yalnızca bu bilgisayarın adresini yaz. İkinci DNS'e 8.8.8.8 gibi başka bir adres yazarsan cihaz EMYDPI'yi atlar.	Enter only the address of this PC as DNS on the device. With another address like 8.8.8.8 as second DNS, the device skips EMYDPI.
+Telefonda VPN, Özel DNS ve iCloud Özel Geçişi kapalı olsun. Üçü de EMYDPI'yi devre dışı bırakır.	Turn off VPN, Private DNS and iCloud Private Relay on the phone. Each of them bypasses EMYDPI.
+Cihaz ile bilgisayar aynı modeme bağlı olmalı. Misafir ağı ve bazı Wi-Fi genişleticiler cihazları birbirinden ayırır.	The device and the PC must use the same router. Guest networks and some Wi-Fi extenders keep devices apart.
+Kontrol tamamlanamadı: {0}	The check could not finish: {0}
+Aynı sorun sürüyor. Bir kez daha deneyebilir ya da diğer adımlara geçebilirsin.	The same problem is still there. Try once more or go on to the other steps.
+Buradan sonrasına biz bakalım	Let us take it from here
+Bilinen çözümler bitti. Rapor hazırlayıp gönderirsen hattında neyin takıldığını görürüz.	That was the last known fix. Send us a report and we can see what fails on your line.
+Şunu dene ({0}/{1})	Try this ({0}/{1})
+Geçmiş olsun	Glad it works
+Sorun yeniden çıkarsa buradan aynı kontrolü bir daha çalıştırabilirsin.	If it happens again, you can run the same check from here.
+Ping ölçümü	Ping test
+Modem (kablo)	Router (cable)
+Modem (Wi-Fi)	Router (Wi-Fi)
+İnternet (Cloudflare)	Internet (Cloudflare)
+Discord sunucusu	Discord server
+Roblox sitesi	Roblox site
+En yakın Roblox oyun bölgesi: {0} · {1} ms	Nearest Roblox game region: {0} · {1} ms
+DNS (site adresi bulma): {0} ms	DNS (finding site addresses): {0} ms
+Siteler yavaş açılıyorsa nedeni DNS olabilir. Ayarlar > DNS'te Cloudflare açıksa Otomatik DNS'e dön ve yeniden ölç.	If sites open slowly, DNS may be the cause. If Cloudflare is on in Settings > DNS, go back to automatic DNS and measure again.
+Roblox sunucu ölçümü doğrudan yapılıyor, en yakın sunucu doğru seçilir.	Roblox measures its servers directly, so the nearest one is chosen correctly.
+Operatör Roblox'un sunucu ölçümünü kesiyor, ölçüm EMYDPI üzerinden yapılacak.	Your provider blocks Roblox's server measurement, so it goes through EMYDPI.
+İndirme sırasında	While downloading
+{0} ms, dalgalanma {1} ms	{0} ms, jitter {1} ms
+{0} ms, kayıp %{1}	{0} ms, loss {1}%
+{0} ms, dalgalanma {1} ms, kayıp %{2}	{0} ms, jitter {1} ms, loss {2}%
+Modem: cevap vermiyor, bazı modemler ping'e kapalıdır	Router: no answer, some routers ignore ping
+İndirme sırasında: ölçülemedi	While downloading: could not be measured
+ölçülemedi	could not be measured
+Ne yapmalısın?	What to do
+Gecikme evde, Wi-Fi'da oluşuyor. En iyisi kablo. Olmuyorsa 5 GHz ağa geç, modeme yaklaş ve Ayarlar > Genel'deki Wi-Fi ayarını dene.	The delay is in your home Wi-Fi. A cable is best. Otherwise use 5 GHz, move closer to the router and try the Wi-Fi setting in Settings > General.
+Modemle aranda gecikme var. Kabloyu ve modemin portunu değiştirip yeniden ölç.	There is delay between you and the router. Change the cable and the router port, then measure again.
+Hat dolunca ping {0} ms yükseliyor. Oyun oynarken indirmeleri ve yüklemeleri durdur. Modemde QoS ya da Akıllı Kuyruk (SQM) varsa aç.	Ping rises by {0} ms when the line is full. Pause downloads and uploads while gaming. Turn on QoS or Smart Queue (SQM) if your router has it.
+Paketler modemden sonra kayboluyor. Modemi yeniden başlat, sürerse bu sonucu operatörüne göster.	Packets are lost after the router. Restart it, and show this result to your provider if it continues.
+Gecikme operatör hattında. Modemi yeniden başlatmak bazen daha iyi bir yol verir.	The delay is on your provider's line. Restarting the router sometimes gives a better route.
+Hattın iyi görünüyor. Oyunda ping hâlâ yüksekse oyunun sunucusu uzaktadır.	Your line looks good. If ping is still high in a game, its server is far away.
+EMYDPI oyun trafiğine dokunmaz, bu yüzden oyun sunucusuna olan uzaklığını da değiştiremez.	EMYDPI does not touch game traffic, so it cannot change your distance to the game server.
+Ev modu: bu bilgisayarın adresi değişti ({0} yerine {1}). Cihazlarda yeni adresi yaz.	Home mode: the address of this PC changed ({0} became {1}). Enter the new address on your devices.
+Bu bilgisayarın adresi {0} oldu. Ev Modunu kullanan cihazlarda DNS'i buna çevir.	The address of this PC is now {0}. Change the DNS to it on your Home Mode devices.
+Tarayıcıda açtığın her site	Every site you open in your browser
+Oyunlar ve kendi bağlantısını kuran uygulamalar etkilenmez.	Games and apps with their own connection are not affected.
+tarayıcıdaki tüm siteler	all sites in your browser

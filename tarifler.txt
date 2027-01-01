@@ -1,0 +1,8 @@
+# EMYDPI tarif 1
+# Operatör numarası = önce denenecek yöntemler. EMYDPI bu dosyayı günde bir kez okur.
+# Yalnızca programda zaten bulunan yöntem adları kabul edilir. Listede olmayan operatörde her zamanki sıra kullanılır.
+# Vodafone Net
+15924=tlsrec,splitsni,split2,oobdis
+8386=tlsrec,splitsni,split2,oobdis
+# Superonline
+34984=splitsni,split2,tlsrec

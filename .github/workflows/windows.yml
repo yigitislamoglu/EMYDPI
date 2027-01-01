@@ -5,7 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'emydpi*'
-      - 'EMYDPI.bat'
+      - 'EMYDPI*.bat'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
 
@@ -74,9 +74,37 @@ jobs:
             $r = & curl.exe -s -o NUL -w '%{http_code} %{remote_ip}' --max-time 25 https://create.roblox.com/
             Check ($r -eq '200 127.53.53.54') "create.roblox.com uses its own address ($r)"
           }
+          # Roblox'un sunucu ölçümü yerel adrese yönlenmemeli.
+          $ip = ''; for ($i = 0; $i -lt 15 -and $ip -ne '128.116.5.3'; $i++) { Start-Sleep 1; $ip = [string](Resolve-DnsName fra2-128-116-5-3.roblox.com -Type A -Server 127.53.53.53 -DnsOnly -ErrorAction SilentlyContinue).IPAddress }
+          Check ($ip -eq '128.116.5.3') "Roblox measures its servers directly ($ip)"
           $j = & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 -Action statusjson | ConvertFrom-Json
           $j | Format-List
           Check ($j.proxy -and $j.bridge) 'update bridge is open'
+
+      - name: Program file held by another program
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
+          $exe = "$env:ProgramFiles\EMYDPI\emy-service.exe"
+          $running = { (Get-Service EMYDPIProxy).Status -eq 'Running' }
+          # Kilit hiç açılmaz: kurulum nedeni yazmalı, eski hizmet çalışmaya devam etmeli.
+          $lock = [IO.File]::Open($exe, 'Open', 'Read', 'Read')
+          try { $o = (& powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 -Action install -NoPrompt) -join "`n"; $code = $LASTEXITCODE } finally { $lock.Close() }
+          Write-Host $o
+          Check ($code -eq 1 -and $o -match 'Program dosyas') 'install explains the locked file'
+          Check ((Test-Path $exe) -and (& $running)) 'the previous version keeps running'
+          # Hizmet durduktan altı saniye sonra kilit açılır: kurulum beklemeli ve tamamlanmalı.
+          $job = Start-Job { param($exe)
+            $lock = [IO.File]::Open($exe, 'Open', 'Read', 'Read')
+            for ($i = 0; $i -lt 600 -and (Get-Service EMYDPIProxy).Status -ne 'Stopped'; $i++) { Start-Sleep -Milliseconds 100 }
+            Start-Sleep -Seconds 6; $lock.Close(); "held until stop + 6 s ($i)" } -ArgumentList $exe
+          Start-Sleep -Seconds 3
+          & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 -Action install -NoPrompt
+          Check ($LASTEXITCODE -eq 0) 'install waits for the lock and finishes'
+          Receive-Job $job -Wait -AutoRemoveJob
+          Check (& $running) 'service is running'
+          Check (-not @(Get-ChildItem "$env:ProgramFiles\EMYDPI" -Filter 'previous-*').Count) 'no leftover backup'
 
       - name: Works next to Apache on the same port
         shell: powershell
@@ -114,7 +142,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
           function Emy { & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 @args }
-          function Hosts { [IO.File]::ReadAllText("$env:SystemRoot\System32\drivers\etc\hosts") }
+          function Hosts { for ($i = 0; ; $i++) { try { return [IO.File]::ReadAllText("$env:SystemRoot\System32\drivers\etc\hosts") } catch { if ($i -ge 20) { throw }; Start-Sleep -Milliseconds 250 } } }
           function Rules { @(Get-DnsClientNrptRule | Where-Object { $_.Comment -eq 'EMYDPI' }).Count }
           function Via($url) { & curl.exe -s -o NUL -w '%{http_code} %{remote_ip}' --max-time 25 $url }
 
@@ -169,13 +197,110 @@ jobs:
           Emy -Action install -NoPrompt
           Check ($LASTEXITCODE -eq 0 -and (Via https://www.roblox.com/) -match '127\.53\.53\.55') 'repair after restore works'
 
+      - name: Home mode, firewall rule and browser link
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
+          function Emy { & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 @args }
+          function Rules { @(Get-NetFirewallRule -Name 'EMYDPI-EvModu-*' -ErrorAction SilentlyContinue) }
+          # nslookup: Resolve-DnsName bu bilgisayarın DNS kuralını kullanır, soruyu verilen sunucuya göndermez.
+          function Ask($name, $server) {
+            $ErrorActionPreference = 'Continue'
+            $text = (& nslookup.exe -type=A "$name." $server 2>$null) -join "`n"
+            if ($text -notmatch '(?s)Name:(.*)') { return }
+            [regex]::Matches($Matches[1], '\b\d{1,3}(\.\d{1,3}){3}\b') | ForEach-Object Value
+          }
+          $link = (Get-Item 'HKLM:\SOFTWARE\Classes\emydpi\shell\open\command').GetValue('')
+          Check ($link -eq "`"$env:ProgramFiles\EMYDPI\emy-service.exe`" --link `"%1`"") 'browser link opens the installed program'
+          Check ((Rules).Count -eq 0) 'no firewall rule while home mode is off'
+          Emy -Action install -NoPrompt -Lan on
+          Check ($LASTEXITCODE -eq 0) 'home mode turned on'
+          $rules = Rules
+          Check ($rules.Count -eq 2 -and -not @($rules | Where-Object { "$($_.Profile)" -ne 'Private' -or "$($_.Direction)" -ne 'Inbound' }).Count) 'two inbound rules, private networks only'
+          Check (-not @($rules | Get-NetFirewallAddressFilter | Where-Object { "$($_.RemoteAddress)" -ne 'LocalSubnet' }).Count) 'rules allow the same network only'
+          for ($i = 0; $i -lt 10 -and -not ($j = Emy -Action statusjson | ConvertFrom-Json).lanip; $i++) { Start-Sleep 1 }
+          Check ($j.lan -eq 'on' -and $j.lanip -and $j.lanrules) "home mode listens on $($j.lanip)"
+          $a = @(Ask 'discord.com' $j.lanip); "discord.com: $a"
+          Check ($a.Count -eq 1 -and $a[0] -eq $j.lanip) 'a device is sent to this computer for Discord'
+          $a = @(Ask 'example.com' $j.lanip); "example.com: $a"
+          Check ($a.Count -gt 0 -and $a -notcontains $j.lanip) 'other names get their real address'
+          $r = & curl.exe -s -o NUL -w '%{http_code} %{remote_ip}' --max-time 25 --resolve "discord.com:443:$($j.lanip)" https://discord.com/api/v10/gateway
+          Check ($r -eq "200 $($j.lanip)") "Discord opens over home mode ($r)"
+          $r = & curl.exe -s -o NUL -w '%{http_code}' --max-time 15 --resolve "example.com:443:$($j.lanip)" https://example.com/
+          Check ($r -eq '000') 'other sites are not relayed'
+          Emy -Action install -NoPrompt -Lan off
+          Check ($LASTEXITCODE -eq 0 -and (Rules).Count -eq 0) 'home mode off removes the firewall rules'
+          Check (-not (Emy -Action statusjson | ConvertFrom-Json).lanip) 'home mode off stops listening'
+          Emy -Action install -NoPrompt -Lan on
+          Check ((Rules).Count -eq 2) 'home mode is left on so that removal has to clean it'
+
+      - name: Shortcuts, all sites, ping and problem solver
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
+          function Emy { & powershell -NoProfile -ExecutionPolicy Bypass -File .\emydpi.ps1 @args }
+          function Solve($what) { $o = (Emy -Action solve -Problem $what) -join "`n"; Write-Host $o; [regex]::Match($o, 'COZUM:([a-z]+)').Groups[1].Value }
+          # Tarayıcıların kullandığı Windows proxy ayarı ne diyor?
+          function Route($url) {
+            & powershell -NoProfile -Command "`$u = [Uri]'$url'; `$p = [Net.WebRequest]::GetSystemWebProxy(); if (`$p.IsBypassed(`$u)) { 'direct' } else { [string]`$p.GetProxy(`$u) }"
+          }
+          $desk = "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\EMYDPI.lnk"; $menu = "$([Environment]::GetFolderPath('CommonPrograms'))\EMYDPI.lnk"
+          Check ((Test-Path $desk) -and (Test-Path $menu)) 'desktop and start menu shortcuts exist'
+          $link = (New-Object -ComObject WScript.Shell).CreateShortcut($desk)
+          Check ($link.TargetPath -eq "$env:ProgramFiles\EMYDPI\emy-service.exe" -and $link.Arguments -eq '--panel') 'shortcut opens the panel'
+          Remove-Item $desk
+
+          Check ((Route 'https://example.com/') -eq 'direct') 'browsers connect directly while all sites is off'
+          Emy -Action install -NoPrompt -AllSites on
+          Check ($LASTEXITCODE -eq 0) 'all sites turned on'
+          Check (-not (Test-Path $desk)) 'a shortcut the user deleted stays deleted'
+          $r = Route 'https://example.com/'
+          Check ($r -eq 'http://127.0.0.1:44381/') "browsers use EMYDPI ($r)"
+          foreach ($u in 'https://example.com/', 'https://www.wikipedia.org/', 'https://discord.com/api/v10/gateway') {
+            $r = & curl.exe -s -o NUL -w '%{http_code}' --max-time 25 -x http://127.0.0.1:44381 $u
+            Check ($r -match '^[23]') "$u opens through the proxy ($r)"
+          }
+          $r = & curl.exe -s -o NUL -w '%{http_connect}' --max-time 10 -x http://127.0.0.1:44381 https://127.0.0.1:135/
+          Check ($r -ne '200') 'local addresses are refused'
+          Check ((Get-NetFirewallRule -Name 'EMYDPI-EvModu-TCP' | Get-NetFirewallPortFilter).LocalPort -contains '44381') 'home devices may use it while home mode is on'
+          $j = Emy -Action statusjson | ConvertFrom-Json
+          Check ($j.allsites -eq 'on' -and $j.allsitesok -and $j.awake -eq 'on' -and $j.desktop -eq 'off') 'status shows the settings'
+          Emy -Action stop
+          Check ((Route 'https://example.com/') -eq 'direct') 'stop puts the Windows proxy setting back'
+          Check ((Solve 'discord') -eq 'start') 'solver sees that EMYDPI is stopped'
+          Emy -Action start -NoAppRestart
+          Check ((Route 'https://example.com/') -match '44381') 'start turns it on again'
+
+          Check ((Solve 'site') -eq 'tips') 'solver finds no problem for sites'
+          Check ((Solve 'roblox') -eq 'tips') 'solver finds no problem for Roblox'
+          $k = Solve 'discord'; Check ($k -in 'getdiscord', 'tips') "solver reaches the Discord app step ($k)"
+          $k = Solve 'device'; Check ($k -in 'tips', 'network') "solver checks home mode ($k)"
+          Emy -Action ping
+          Check ($LASTEXITCODE -eq 0) 'ping test finishes'
+          Emy -Action install -NoPrompt -Desktop on -WifiBoost on
+          Check ($LASTEXITCODE -eq 0 -and (Test-Path $desk)) 'desktop shortcut can be turned on again'
+
+          # Başka bir proxy varsa ona dokunulmaz.
+          Emy -Action install -NoPrompt -AllSites off
+          Check ((Route 'https://example.com/') -eq 'direct') 'all sites off removes the setting'
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+          Set-ItemProperty $key AutoConfigURL 'http://proxy.example/other.pac'
+          $out = (Emy -Action install -NoPrompt -AllSites on) -join "`n"
+          Check ($LASTEXITCODE -eq 0 -and $out -match 'ayarl') 'another proxy is reported'
+          Check ((Get-ItemProperty $key).AutoConfigURL -eq 'http://proxy.example/other.pac') 'another proxy is left alone'
+          Remove-ItemProperty $key AutoConfigURL
+          Emy -Action install -NoPrompt
+          Check ((Route 'https://example.com/') -match '44381') 'all sites is left on so that removal has to clean it'
+
       - name: One-click update to a newer package
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
           function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
           # Yerel sahte yayın sayfası: aynı dosyalar, sürüm 99.0.0. Yalnızca buradaki kopyanın adresi değiştirilir.
-          $names = 'EMYDPI.bat', 'emydpi.ps1', 'emydpi-gui.ps1', 'emydpi-proxy.ps1', 'emydpi-proxy.cs', 'emydpi-service.cs', 'emydpi-service-install.ps1', 'emydpi.ico'
+          $names = 'EMYDPI.bat', 'emydpi.ps1', 'emydpi-gui.ps1', 'emydpi-proxy.ps1', 'emydpi-proxy.cs', 'emydpi-service.cs', 'emydpi-service-install.ps1', 'emydpi.ico', 'emydpi-dil.txt', 'tarifler.txt'
           $panel = "$env:RUNNER_TEMP\panel"; $next = "$env:RUNNER_TEMP\next"; $web = "$env:RUNNER_TEMP\web\releases\download\v99.0.0"
           $null = New-Item -ItemType Directory -Force $panel, $next, $web
           foreach ($n in $names) { Copy-Item $n $panel; Copy-Item $n $next }
@@ -235,3 +360,134 @@ jobs:
           Check (-not (Test-Path "$env:ProgramFiles\EMYDPI\emy-service.exe")) 'service program removed'
           Check (-not (Test-Path "$env:ProgramFiles\EMYDPI\emydpi-sites.txt")) 'site list removed'
           Check (-not (Get-ScheduledTask -TaskName 'EMYDPI Boot' -ErrorAction SilentlyContinue)) 'boot task removed'
+          Check (-not @(Get-NetFirewallRule -Name 'EMYDPI-EvModu-*' -ErrorAction SilentlyContinue).Count) 'firewall rules removed'
+          Check (-not (Test-Path 'HKLM:\SOFTWARE\Classes\emydpi')) 'browser link removed'
+          Check (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings').AutoConfigURL) 'Windows proxy setting removed'
+          Check (-not (Test-Path "$([Environment]::GetFolderPath('CommonDesktopDirectory'))\EMYDPI.lnk") -and -not (Test-Path "$([Environment]::GetFolderPath('CommonPrograms'))\EMYDPI.lnk")) 'shortcuts removed'
+
+  # Kullanıcının yaşayacağı geçiş: yayımlanmış 2.9.0 kurulur, kendi güncelleme düğmesi bu depodan üretilen paketi kurar.
+  upgrade:
+    name: Update from 2.9.0
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-2022, windows-2025 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install 2.9.0, then update with its own button
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
+          function Hosts { for ($i = 0; ; $i++) { try { return [IO.File]::ReadAllText("$env:SystemRoot\System32\drivers\etc\hosts") } catch { if ($i -ge 20) { throw }; Start-Sleep -Milliseconds 250 } } }
+          $panel = "$env:RUNNER_TEMP\panel"; $old = "$env:RUNNER_TEMP\old.zip"
+          function Emy { & powershell -NoProfile -ExecutionPolicy Bypass -File "$panel\emydpi.ps1" @args }
+          & curl.exe -sSfL --retry 3 --max-time 60 -o $old https://github.com/yigitislamoglu/EMYDPI/releases/download/v2.9.0/EMYDPI.zip
+          Check ((Get-FileHash $old).Hash -eq 'c8e1b813f59b5406ade1387cfaa615406a2b6627ee161dba673da511513672a0') '2.9.0 package is the published one'
+          Expand-Archive $old $panel
+          Emy -Action install -NoPrompt
+          Check ($LASTEXITCODE -eq 0) '2.9.0 installed'
+          Emy -Action sites -SiteOp add -Site example.com
+          Check ($LASTEXITCODE -eq 0) 'site added in 2.9.0'
+
+          $version = (& python .github/scripts/paketle.py --source . --print-version).Trim()
+          $web = "$env:RUNNER_TEMP\web\releases\download\v$version"
+          & python .github/scripts/paketle.py --source . --output $web
+          Check ($LASTEXITCODE -eq 0) "package $version built"
+          @(
+            'import http.server, os, sys'
+            'os.chdir(sys.argv[1]); tag = "/releases/tag/v" + sys.argv[2]'
+            'class H(http.server.SimpleHTTPRequestHandler):'
+            '    def do_GET(self):'
+            '        if self.path == "/releases/latest":'
+            '            self.send_response(302); self.send_header("Location", tag); self.send_header("Content-Length", "0"); self.end_headers()'
+            '        elif self.path == tag:'
+            '            self.send_response(200); self.send_header("Content-Length", "0"); self.end_headers()'
+            '        else: super().do_GET()'
+            'http.server.ThreadingHTTPServer(("", 8765), H).serve_forever()'
+          ) | Set-Content "$env:RUNNER_TEMP\serve.py" -Encoding ascii
+          # Yalnızca indirme adresi değiştirilir, güncelleme kodu 2.9.0'ın kendisidir.
+          $file = "$panel\emydpi.ps1"; $text = [IO.File]::ReadAllText($file)
+          $new = $text.Replace("`$UpdateBase = 'https://github.com/yigitislamoglu/EMYDPI/releases'", "`$UpdateBase = 'http://localhost:8765/releases'")
+          Check ($new -cne $text) 'download address changed'
+          [IO.File]::WriteAllText($file, $new, [Text.UTF8Encoding]::new($true))
+          $server = Start-Process python -PassThru -WindowStyle Hidden -ArgumentList "`"$env:RUNNER_TEMP\serve.py`" `"$env:RUNNER_TEMP\web`" $version"
+          Start-Sleep 3
+          try { Emy -Action update; $code = $LASTEXITCODE } finally { Stop-Process -Id $server.Id -Force }
+          Check ($code -eq 0) 'update finished'
+
+          $j = Emy -Action statusjson | ConvertFrom-Json
+          Check ($j.installed -eq $version -and $j.proxy -and $j.hosts -and $j.dns) "$version is installed and working"
+          Check (@($j.sites).Count -eq 1 -and $j.sites[0].name -eq 'example.com' -and $j.sites[0].on) 'added site is kept'
+          foreach ($n in 'emydpi-dil.txt', 'tarifler.txt') {
+            Check ((Test-Path "$panel\$n") -and (Test-Path "$env:ProgramFiles\EMYDPI\$n")) "$n arrived with the update"
+          }
+          foreach ($u in 'https://discord.com/api/v10/gateway', 'https://www.roblox.com/', 'https://example.com/') {
+            $r = & curl.exe -s -o NUL -w '%{http_code} %{remote_ip}' --max-time 25 $u
+            Check ($r -match '^[1-5]\d\d 127\.53\.53\.') "$u goes through EMYDPI ($r)"
+          }
+          $out = (Emy -Action update) -join "`n"
+          Check ($LASTEXITCODE -eq 0 -or $LASTEXITCODE -eq 8) 'a second check changes nothing'
+          Emy -Action uninstall -NoPrompt
+          Check ($LASTEXITCODE -eq 0 -and (Hosts) -notmatch 'EMYDPI' -and -not (Get-Service EMYDPIProxy -ErrorAction SilentlyContinue)) 'removed cleanly'
+
+  # Tek tık kurulum dosyası: yanında dosyalar varken onları, tek başınayken yayımlanan son sürümü kurar.
+  oneclick:
+    name: One-click setup
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ windows-2022, windows-2025 ]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup file alone, wrong checksum, then with the package
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Check($ok, $text) { if (-not $ok) { throw "FAIL $text" }; "PASS $text" }
+          $exe = "$env:ProgramFiles\EMYDPI\emy-service.exe"
+          $out = "$env:RUNNER_TEMP\paket"
+          & python .github/scripts/paketle.py --source . --output $out
+          $alone = New-Item -ItemType Directory "$env:RUNNER_TEMP\tek başına (1)"
+          Copy-Item "$out\EMYDPI-Kur.bat" $alone.FullName
+          function Setup($folder) { & "$folder\EMYDPI-Kur.bat" sessiz | Out-Host; $LASTEXITCODE }
+
+          $bat = "$($alone.FullName)\EMYDPI-Kur.bat"; $text = [IO.File]::ReadAllText($bat)
+          [IO.File]::WriteAllText($bat, $text.Replace('if /i "%%b"=="EMYDPI.zip"', 'if /i "%%b"=="EMYDPI-Linux.tar.gz"'))
+          Check ([IO.File]::ReadAllText($bat) -cne $text) 'checksum made wrong on purpose'
+          Check ((Setup $alone.FullName) -eq 9 -and -not (Test-Path $exe)) 'a package with the wrong checksum is not installed'
+          [IO.File]::WriteAllText($bat, $text)
+          Check ((Setup $alone.FullName) -eq 0 -and (Get-Service EMYDPIProxy).Status -eq 'Running') 'the setup file alone installs the published version'
+          "installed: $((Get-Item $exe).VersionInfo.FileVersion)"
+          Check (-not @(Get-ChildItem $env:ProgramFiles -Filter 'EMYDPI-Kurulum-*').Count) 'temporary folder removed'
+
+          Expand-Archive "$out\EMYDPI.zip" "$env:RUNNER_TEMP\paket ac"
+          Check ((Setup "$env:RUNNER_TEMP\paket ac") -eq 0) 'the setup file inside the package installs it'
+          $want = (& python .github/scripts/paketle.py --source . --print-version).Trim()
+          Check ((Get-Item $exe).VersionInfo.FileVersion -like "$want*") "installed version is $want"
+          $r = & curl.exe -s -o NUL -w '%{http_code} %{remote_ip}' --max-time 25 https://discord.com/api/v10/gateway
+          Check ($r -eq '200 127.53.53.55') "Discord goes through EMYDPI ($r)"
+
+      # Sonuç bilgi içindir: GitHub makinesindeki Defender, kullanıcının bilgisayarındaki gibi bulut denetimi yapmayabilir.
+      - name: Defender scan
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe", "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+          if (-not $mp) { 'Defender not available'; exit 0 }
+          & $mp.FullName -SignatureUpdate | Out-Null
+          foreach ($t in "$env:RUNNER_TEMP\paket", "$env:ProgramFiles\EMYDPI") { & $mp.FullName -Scan -ScanType 3 -File $t -DisableRemediation; "exit $LASTEXITCODE for $t" }

@@ -1,0 +1,71 @@
+name: Bende çalışıyor / çalışmıyor
+description: Hattında durum nasıl? Dört seçim yap, durum sayfasına eklensin.
+title: "[Durum] "
+labels: ["durum-bildirimi"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Seçimlerin [durum sayfasındaki](https://github.com/yigitislamoglu/EMYDPI/blob/main/docs/DURUM.md) sayılara eklenir. Adın o sayfada görünmez, ama bu kayıt herkese açıktır.
+        Kayıt kendiliğinden kapanır. Yardım istiyorsan bunun yerine **Bağlantı sorunu bildir** formunu kullan.
+  - type: dropdown
+    id: operator
+    attributes:
+      label: Operatör
+      options:
+        - Türk Telekom
+        - Turkcell Superonline
+        - Turkcell Superbox (4.5G / 5G)
+        - Turkcell Mobil (4.5G / 5G)
+        - Vodafone Net (ev interneti)
+        - Vodafone Mobil (4.5G / 5G)
+        - Linyit
+        - TurkNet
+        - Kablonet (Türksat)
+        - Millenicom / Netspeed / Comnet
+        - Başka bir operatör
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows 11
+        - Windows 10
+        - Android
+        - Linux
+        - macOS
+        - Ev Modu (konsol, TV, iPhone)
+    validations:
+      required: true
+  - type: input
+    id: surum
+    attributes:
+      label: Sürüm
+      description: EMYDPI sürümün. Panelde yazar.
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: acilan
+    attributes:
+      label: Ne açılıyor?
+      options:
+        - Discord ve Roblox
+        - Yalnızca Discord
+        - Yalnızca Roblox
+        - Hiçbiri
+    validations:
+      required: true
+  - type: dropdown
+    id: sonuc
+    attributes:
+      label: Sonuç
+      description: "\"Ne açılıyor?\" sorusunda Hiçbiri dediysen Çalışmıyor sayılır."
+      options:
+        - Çalışıyor
+        - Bazen çalışıyor
+        - Çalışmıyor
+    validations:
+      required: true

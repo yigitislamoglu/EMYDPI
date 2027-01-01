@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "EMYDPI'ye ekle",
+  "version": "1.0.0",
+  "description": "Açık olan siteyi EMYDPI'ye gönderir. Eklemeden önce EMYDPI paneli sana sorar.",
+  "permissions": ["activeTab"],
+  "icons": { "128": "simge.png" },
+  "action": {
+    "default_title": "EMYDPI'ye ekle",
+    "default_popup": "popup.html",
+    "default_icon": { "128": "simge.png" }
+  }
+}

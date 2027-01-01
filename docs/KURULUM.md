@@ -12,13 +12,22 @@ Takılırsan: [Sorun çözme](SORUN-COZME.md)
 
 **Gereken:** 64 bit Windows 10 (1809 veya üzeri) ya da Windows 11, yönetici izni.
 
+### Tek tıkla
+
+1. **[EMYDPI-Kur.bat](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Kur.bat)** dosyasını indir ve aç. Tarayıcı ya da Windows uyarırsa [aşağıya bak](#windows-kişisel-bilgisayarınızı-korudu-yazarsa).
+2. Windows izin isterse **Evet** de. Dosya EMYDPI'nin son sürümünü GitHub'dan indirir, SHA-256 değerini doğrular, Discord ve Roblox için kurar, masaüstüne kısayol ekler ve paneli açar.
+
+Bu dosya düz yazıdır: sağ tıklayıp **Düzenle** dersen ne yaptığını satır satır okuyabilirsin. Açılmazsa aşağıdaki yolu kullan.
+
+### Klasörden
+
 1. **[EMYDPI.zip](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip)** dosyasını indir.
 2. Dosyaya sağ tıkla, **Tümünü ayıkla** de ve silmeyeceğin bir klasör seç. Zip'in içinden çalıştırma.
 3. Klasördeki **EMYDPI.bat** dosyasını aç, Windows izin isterse **Evet** de.
-4. Ortadaki büyük **Kur** düğmesine bas ve bitmesini bekle.
-5. Discord veya Roblox açıksa kapatıp yeniden aç.
+4. İlk açılışta üç kısa adım gelir: neler açılsın, ne zaman çalışsın, **Kur**. Bitmesini bekle.
+5. Roblox açıksa kapatıp yeniden aç. Discord kendiliğinden yeniden açılır.
 
-Discord ve Roblox hazır seçili gelir. Wattpad'i eklemek veya birini kapatmak için paneldeki anahtarı değiştirip **Değişikliği uygula**'ya bas.
+Discord ve Roblox hazır seçili gelir. Sonradan Wattpad'i eklemek veya birini kapatmak için paneldeki anahtarı değiştirip **Değişikliği uygula**'ya bas.
 
 Kurulum bitince son satırlarda "Discord açılıyor", "Roblox açılıyor" yazmalı: kurulum, seçtiğin servislerin gerçekten açıldığını dener.
 
@@ -30,12 +39,16 @@ Windows, internetten indirilen ve tanımadığı dosyalarda bunu gösterir. Dosy
 
 ### Sonrasında
 
-- **Paneli açmak:** **EMYDPI.bat** dosyasını aç.
+- **Paneli açmak:** Masaüstündeki ya da Başlat menüsündeki **EMYDPI** kısayolunu aç. Masaüstünde istemiyorsan sil, geri gelmez.
 - **Panel kapalıyken de çalışır.** Bilgisayar açılınca kendiliğinden başlar.
 - **Yalnızca istediğinde çalışsın:** **Durum** sayfasında **Bilgisayar açılınca → Ben başlatırım**'ı seç, **Değişikliği uygula**'ya bas. Bilgisayar açıldığında EMYDPI kapalı gelir, **Başlat** ile açarsın. **Durdur**'a bastığında yönlendirmeler de kalkar, internetin eski hâline döner.
-- **Başka bir site eklemek:** **Siteler** sayfasına adresi yaz. **Denetle**, sitenin neden açılmadığını ve EMYDPI'nin açıp açamayacağını söyler. Açabiliyorsa **Ekle**'ye bas. Yalnızca adına göre engellenen siteler açılır.
+- **Başka bir site eklemek:** **Siteler** sayfasına adresi yaz. **Denetle**, sitenin neden açılmadığını ve EMYDPI'nin açıp açamayacağını söyler. Açabiliyorsa **Ekle**'ye bas. Yalnızca adına göre engellenen siteler açılır. Site açılıp resimleri gelmiyorsa satırındaki büyütece bas.
+- **Her siteyi açmak:** **Durum** sayfasında **Tüm siteler**'i aç, **Değişikliği uygula**'ya bas. Discord, Roblox ve Wattpad de kendiliğinden açılır. Tarayıcıda girdiğin her site EMYDPI'den geçer. Oyunlar etkilenmez. Windows'ta başka bir proxy ya da VPN ayarlıysa ona dokunulmaz. Aile filtresi gibi DNS ile çalışan engeller bu ayar açıkken çalışmaz.
+- **Simgeden yönetmek:** Bildirim alanındaki EMYDPI simgesine tıklayınca panel açılır. Sağ tıklarsan başlatabilir, durdurabilir ya da onarabilirsin.
+- **İngilizce, renk, küçük pencere:** **Ayarlar → Görünüm**.
+- **PS5, Xbox, iPhone veya TV'de kullanmak:** **Ev Modu** sayfasını aç ve cihazını seç. Adımların hepsi: **[Ev Modu rehberi](EV-MODU.md)**
 - **Güncellemek:** Yeni sürüm çıkınca panelin üstünde bir düğme belirir. Bas ve **Şimdi güncelle** de. Ayarların ve eklediğin siteler korunur. 2.8.0 veya daha eskisini kullanıyorsan bir kereliğine yeni zip'i ayrı bir klasöre çıkar, oradaki **EMYDPI.bat**'ı aç ve **Güncelle**'ye bas.
-- **Bir şey çalışmıyorsa:** **Ayarlar → Bakım → Kurulumu onar**. Panelde kırmızı bir uyarı varsa yanındaki düğme aynı işi yapar.
+- **Bir şey çalışmıyorsa:** **Yardım** sayfasında neyin açılmadığını seç, panel bakar ve düzeltme düğmesini gösterir. Elle onarmak için: **Ayarlar → Bakım → Kurulumu onar**. Panelde kırmızı bir uyarı varsa yanındaki düğme aynı işi yapar.
 - **Neyi değiştirdiğini görmek ve geri almak:** **Ayarlar → Değişiklikler**. **Geri al**, programı silmeden tüm değişiklikleri eski hâline getirir.
 - **Kaldırmak:** Panelde **Ayarlar → Bakım → EMYDPI'yi kaldır**'a bas, sonra klasörü sil. Yönlendirmeler ve Discord ayarı da geri alınır.
 
@@ -175,4 +188,4 @@ EMYDPI, Mac'te uygulama açık kaldığı sürece çalışır. **Kaldırmak içi
 Get-FileHash .\EMYDPI.zip -Algorithm SHA256
 ```
 
-Çıkan değer, [sürüm sayfasındaki](https://github.com/yigitislamoglu/EMYDPI/releases/latest) `SHA256SUMS.txt` dosyasında yazanla aynı olmalı. Büyük küçük harf fark etmez. Farklıysa dosyayı sil.
+Çıkan değer, [sürüm sayfasındaki](https://github.com/yigitislamoglu/EMYDPI/releases/latest) `SHA256SUMS.txt` dosyasında yazanla aynı olmalı. Büyük küçük harf fark etmez. Farklıysa dosyayı sil. Paketin bu depodaki koddan üretildiğini görmek için: [Paketi doğrula](DOGRULAMA.md)

@@ -21,7 +21,9 @@ if [ -z "$ACT" ]; then
   echo "7) Günlük (log)"
   echo "8) Yalnızca Wattpad kur"
   echo "9) Tüm servisleri kur"
-  read -rp "Seçimin (1-9): " ch
+  echo "10) Ev Modunu aç (PS5, Xbox, TV, iPhone)"
+  echo "11) Ev Modunu kapat"
+  read -rp "Seçimin (1-11): " ch
   case "$ch" in
     1) ACT="install" ;;
     2) ACT="test" ;;
@@ -32,6 +34,8 @@ if [ -z "$ACT" ]; then
     7) ACT="log" ;;
     8) ACT="install"; set -- install --services Wattpad ;;
     9) ACT="install"; set -- install --services Discord,Roblox,Wattpad ;;
+    10) ACT="lan"; set -- lan on ;;
+    11) ACT="lan"; set -- lan off ;;
     *) echo "Geçersiz seçim."; exit 1 ;;
   esac
 fi
@@ -39,6 +43,7 @@ fi
 NEED_ROOT=0
 if [[ "$ACT" =~ ^(install|uninstall|start|stop)$ ]]; then NEED_ROOT=1; fi
 if [ "$ACT" = "sites" ] && [ -n "${2:-}" ] && [ "${2:-}" != "list" ]; then NEED_ROOT=1; fi
+if [ "$ACT" = "lan" ] && [[ "${2:-}" =~ ^(on|off)$ ]]; then NEED_ROOT=1; fi
 if [ "$NEED_ROOT" -eq 1 ] && [ "$(id -u)" -ne 0 ]; then
   exec sudo python3 "$PY" "$ACT" "${@:2}"
 fi

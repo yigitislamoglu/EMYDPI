@@ -54,6 +54,30 @@ function Wait-ProxyExecutableStopped {
     return $false
 }
 
+# Antivirüs yeni derlenen dosyayı tararken birkaç saniye tutar: kilit açılana kadar yeniden dene.
+function Invoke-FileWork([scriptblock]$Work, [int]$Seconds = 20) {
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        try { & $Work; return } catch {
+            $cause = $_.Exception.GetBaseException()
+            $locked = $cause -is [IO.IOException] -or $cause -is [UnauthorizedAccessException]
+            if (-not $locked) { throw }
+            if ($clock.Elapsed.TotalSeconds -ge $Seconds) {
+                throw ('Program dosyası değiştirilemedi, başka bir program onu tutuyor. Bu çoğunlukla antivirüstür: karantinasına bak, EMYDPI''ye izin ver ve Onar''a bas. Ayrıntı: ' + $cause.Message)
+            }
+            Start-Sleep -Milliseconds 400
+        }
+    }
+}
+
+# Yarıda kalan bir değiştirme eski programı yedek adına taşımış olabilir: o zaman yeni dosyayı doğrudan yerine koy.
+function Set-ServiceExecutable([string]$Candidate, [string]$Backup, [int]$Seconds = 20) {
+    Invoke-FileWork {
+        if (Test-Path -LiteralPath $ServiceExe) { [IO.File]::Replace($Candidate, $ServiceExe, $Backup) }
+        else { [IO.File]::Move($Candidate, $ServiceExe) }
+    } $Seconds
+}
+
 function Register-TrayTask {
     $user = Get-InteractiveTaskUser
     $action = New-ScheduledTaskAction -Execute $ServiceExe -Argument '--tray' -WorkingDirectory $ServiceDir
@@ -76,7 +100,7 @@ function Register-BootTask {
         -Settings (New-ProxyTaskSettings) -Description 'EMYDPI açılış temizliği (elle başlatma)' -Force -ErrorAction Stop | Out-Null
 }
 
-$ServiceOptionDefaults = @{ dns = 'auto'; bridge = 'on'; tray = 'on'; log = 'normal'; startup = 'auto' }
+$ServiceOptionDefaults = @{ dns = 'auto'; bridge = 'on'; tray = 'on'; log = 'normal'; startup = 'auto'; lan = 'off'; apprestart = 'on'; recipes = 'on'; allsites = 'off'; awake = 'on'; desktop = 'on' }
 # Kurulu hizmetin ayarı. Eski sürüm dosyalarında satır yoksa varsayılan döner.
 function Get-ServiceOption([string]$Name) {
     if ($ServiceConf -and (Test-Path -LiteralPath $ServiceConf)) {
@@ -87,12 +111,56 @@ function Get-ServiceOption([string]$Name) {
 }
 function Resolve-ServiceOption([string]$Name, [string]$Given) { if ($Given) { $Given } else { Get-ServiceOption $Name } }
 
+# Kısayolu kendi silen kullanıcıya onarımda ve güncellemede yeniden ekleme.
+function Resolve-Desktop {
+    if ($Desktop) { return $Desktop }
+    $written = $ServiceConf -and (Test-Path -LiteralPath $ServiceConf) -and @(Get-Content -LiteralPath $ServiceConf | Where-Object { $_ -eq 'desktop=on' }).Count
+    if ($written -and $DesktopLink -and -not (Test-Path -LiteralPath $DesktopLink)) { return 'off' }
+    return Get-ServiceOption 'desktop'
+}
+
 function Get-ServiceConfigLines([string[]]$SelectedServices) {
     [string[]]@("mode=$Mode", ('services=' + ($SelectedServices -join ',')),
         ('dns=' + (Resolve-ServiceOption 'dns' $Dns)), ('bridge=' + (Resolve-ServiceOption 'bridge' $Bridge)),
         ('tray=' + (Resolve-ServiceOption 'tray' $Tray)), ('log=' + (Resolve-ServiceOption 'log' $LogLevel)),
-        ('startup=' + (Resolve-ServiceOption 'startup' $Startup)))
+        ('startup=' + (Resolve-ServiceOption 'startup' $Startup)), ('lan=' + (Resolve-ServiceOption 'lan' $Lan)),
+        ('apprestart=' + (Resolve-ServiceOption 'apprestart' $AppRestart)), ('recipes=' + (Resolve-ServiceOption 'recipes' $Recipes)),
+        ('allsites=' + (Resolve-ServiceOption 'allsites' $AllSites)), ('awake=' + (Resolve-ServiceOption 'awake' $Awake)), ('desktop=' + (Resolve-Desktop)))
 }
+
+# Ev Modu için güvenlik duvarı kuralları: yalnızca "Özel" ağda, yalnızca aynı ağdaki cihazlara ve yalnızca bu programa açık.
+$LanRules = @(@{ Name = 'EMYDPI-EvModu-TCP'; Protocol = 'TCP'; Ports = @('53', '443') }, @{ Name = 'EMYDPI-EvModu-UDP'; Protocol = 'UDP'; Ports = @('53') })
+function Remove-LanFirewall {
+    foreach ($rule in $LanRules) { Remove-NetFirewallRule -Name $rule.Name -ErrorAction SilentlyContinue }
+}
+function Test-LanFirewall { [bool]@(Get-NetFirewallRule -Name $LanRules[0].Name -ErrorAction SilentlyContinue).Count }
+function Set-LanFirewall([bool]$On) {
+    Remove-LanFirewall
+    if (-not $On) { return }
+    foreach ($rule in $LanRules) {
+        # Tüm siteler de açıksa cihazlar proxy adresini kullanabilir.
+        $ports = @($rule.Ports) + @(if ($rule.Protocol -eq 'TCP' -and (Get-ServiceOption 'allsites') -eq 'on') { '44381' })
+        New-NetFirewallRule -Name $rule.Name -DisplayName "EMYDPI Ev Modu ($($rule.Protocol))" -Group 'EMYDPI' `
+            -Description 'Aynı evdeki konsol, telefon ve TV''lerin EMYDPI kullanmasına izin verir.' `
+            -Direction Inbound -Action Allow -Profile Private -RemoteAddress LocalSubnet `
+            -Protocol $rule.Protocol -LocalPort $ports -Program $ServiceExe -ErrorAction Stop | Out-Null
+    }
+}
+
+function Update-LanFirewall {
+    try { Set-LanFirewall ((Get-ServiceOption 'lan') -eq 'on') }
+    catch { Bad ('Ev Modu için güvenlik duvarı izni eklenemedi. Cihazlar bağlanamaz: ' + $_.Exception.Message) }
+}
+
+# emydpi://add/ornek.com bağlantısı (tarayıcı eklentisi). Programı açar, program adı doğrular, eklemeyi kullanıcı panelde onaylar.
+$LinkKey = 'HKLM:\SOFTWARE\Classes\emydpi'
+function Register-LinkProtocol {
+    $null = New-Item -Path "$LinkKey\shell\open\command" -Force -ErrorAction Stop
+    Set-Item -LiteralPath $LinkKey -Value 'URL:EMYDPI'
+    Set-ItemProperty -LiteralPath $LinkKey -Name 'URL Protocol' -Value ''
+    Set-Item -LiteralPath "$LinkKey\shell\open\command" -Value "`"$ServiceExe`" --link `"%1`""
+}
+function Remove-LinkProtocol { if (Test-Path -LiteralPath $LinkKey) { Remove-Item -LiteralPath $LinkKey -Recurse -Force -ErrorAction SilentlyContinue } }
 
 function Install-ProxyService([string[]]$SelectedServices) {
     $old = Get-ProxyService
@@ -105,6 +173,8 @@ function Install-ProxyService([string[]]$SelectedServices) {
     foreach ($file in $files) {
         if (-not (Test-Path -LiteralPath (Join-Path $Dir $file) -PathType Leaf)) { throw "Eksik ürün dosyası: $file" }
     }
+    # 2.9 ve öncesinden panelle güncellenen klasörde bu ikisi bulunmaz: kurulu kopyaları kullanılır.
+    $files += @('emydpi-dil.txt','tarifler.txt' | Where-Object { Test-Path -LiteralPath (Join-Path $Dir $_) -PathType Leaf })
     Set-ProxyInstallPermissions
     $candidate = Join-Path $ServiceDir ('emy-' + [guid]::NewGuid().ToString('N') + '.exe')
     $backup = Join-Path $ServiceDir ('previous-' + [guid]::NewGuid().ToString('N') + '.exe')
@@ -123,9 +193,10 @@ function Install-ProxyService([string[]]$SelectedServices) {
         Stop-Proxy
         if (-not (Wait-ProxyTaskStopped)) { throw 'Eski proxy işlemi durmadı.' }
         if (-not (Wait-ProxyExecutableStopped)) { throw 'Hizmet veya tepsi işlemi hâlâ açık.' }
-        if ($hadExe) { [IO.File]::Replace($candidate, $ServiceExe, $backup); $replaced = $true }
-        else { [IO.File]::Move($candidate, $ServiceExe); $replaced = $true }
-        [IO.File]::WriteAllLines($ServiceConf, (Get-ServiceConfigLines $SelectedServices), [Text.Encoding]::ASCII)
+        Set-ServiceExecutable $candidate $backup
+        $replaced = $true
+        $lines = Get-ServiceConfigLines $SelectedServices
+        Invoke-FileWork { [IO.File]::WriteAllLines($ServiceConf, [string[]]$lines, [Text.Encoding]::ASCII) }
         if (-not $old) {
             $result = Invoke-CimMethod -ClassName Win32_Service -MethodName Create -Arguments @{
                 Name = $ServiceName; DisplayName = 'EMYDPI Proxy'; PathName = ('"' + $ServiceExe + '"')
@@ -141,7 +212,7 @@ function Install-ProxyService([string[]]$SelectedServices) {
         if ($LASTEXITCODE -ne 0) { throw 'Hizmet kurtarma ayarı yapılamadı.' }
         if (-not (Start-Proxy)) { throw ('Yeni hizmet başlatılamadı: ' + $script:StartFailure) }
         if ([IO.Path]::GetFullPath($Dir).TrimEnd('\') -ine [IO.Path]::GetFullPath($ServiceDir).TrimEnd('\')) {
-            foreach ($file in $files) { Copy-Item -LiteralPath (Join-Path $Dir $file) -Destination (Join-Path $ServiceDir $file) -Force }
+            foreach ($file in $files) { Invoke-FileWork { [IO.File]::Copy((Join-Path $Dir $file), (Join-Path $ServiceDir $file), $true) } }
         }
         $success = $true
     } catch {
@@ -149,28 +220,30 @@ function Install-ProxyService([string[]]$SelectedServices) {
         if ($stopped) { try {
             try { if (Get-ProxyService) { Stop-Service -Name $ServiceName -Force -ErrorAction SilentlyContinue } } catch { }
             if ($created) { & sc.exe delete $ServiceName | Out-Null }
-            if ($replaced) {
-                if ($hadExe -and (Test-Path -LiteralPath $backup)) { [IO.File]::Copy($backup, $ServiceExe, $true) }
-                elseif (-not $hadExe) { Remove-Item -LiteralPath $ServiceExe -ErrorAction SilentlyContinue }
-            }
+            # $replaced'a bakma: Windows değiştirmeyi yarıda kestiyse de eski program yalnızca yedektedir.
+            if (Test-Path -LiteralPath $backup) { Invoke-FileWork { [IO.File]::Copy($backup, $ServiceExe, $true) } }
+            elseif ($replaced -and -not $hadExe) { Remove-Item -LiteralPath $ServiceExe -ErrorAction SilentlyContinue }
             if ($null -ne $oldConfig) { [IO.File]::WriteAllBytes($ServiceConf, $oldConfig) }
             else { Remove-Item -LiteralPath $ServiceConf -ErrorAction SilentlyContinue }
             try {
                 if ($old -and $old.State -eq 'Running') { Start-Service -Name $ServiceName -ErrorAction Stop }
                 elseif ($legacy -and $legacy.State -eq 'Running') { Start-ScheduledTask -TaskName $TaskName -ErrorAction Stop }
                 if ($oldTray -and $oldTray.State -eq 'Running') { Start-ScheduledTask -TaskName $TrayTask -ErrorAction Stop }
-            } catch { Bad 'Önceki bağlantı yeniden başlatılamadı. Kur / Onar ile yeniden dene.' }
+            } catch { Bad 'Önceki bağlantı yeniden başlatılamadı. Kur ya da Onar ile yeniden dene.' }
             $restored = $true
         } catch { Bad ("Önceki hizmet geri yüklenemedi. Yedek korunuyor: $backup · " + $_.Exception.Message) } }
         throw $failure
     } finally {
         Remove-Item -LiteralPath $candidate -Force -ErrorAction SilentlyContinue
-        if ($success -or $restored) { Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue }
+        # Çalışan program yerinde değilse yedeği asla silme.
+        if (($success -or $restored) -and (Test-Path -LiteralPath $ServiceExe)) { Remove-Item -LiteralPath $backup -Force -ErrorAction SilentlyContinue }
     }
     Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
     if ((Get-ServiceOption 'tray') -eq 'off') {
         Unregister-ScheduledTask -TaskName $TrayTask -Confirm:$false -ErrorAction SilentlyContinue
     } else { try { Register-TrayTask } catch { Info ('Tepsi simgesi başlatılamadı. Hizmet çalışıyor. Onar ile yeniden dene. ' + $_.Exception.Message) } }
+    Update-LanFirewall
+    try { Register-LinkProtocol } catch { Info ('Tarayıcı eklentisinin bağlantısı kurulamadı: ' + $_.Exception.Message) }
     # Elle başlatmada önceki oturumdan kalan yönlendirmeleri Windows açılışında kaldıran görev.
     if ((Get-ServiceOption 'startup') -eq 'manual') {
         try { Register-BootTask } catch { Info ('Açılış temizliği görevi kurulamadı. Bilgisayarı kapatmadan önce Durdur''a bas. ' + $_.Exception.Message) }
@@ -192,10 +265,13 @@ function Remove-ProxyService {
         & sc.exe delete $ServiceName | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Windows hizmeti silinemedi.' }
     }
+    Remove-LanFirewall
+    Remove-LinkProtocol
     # Kullanıcı günlüklerini ve bilinmeyen dosyaları koru.
     if (-not (Test-Path -LiteralPath $ServiceExe)) { return }
-    foreach ($file in @('emy-service.exe','service.conf','emydpi-sites.txt','EMYDPI.bat','emydpi.ps1','emydpi-gui.ps1',
-                        'emydpi-proxy.ps1','emydpi-proxy.cs','emydpi-service.cs','emydpi-service-install.ps1','emydpi.ico')) {
+    foreach ($file in @('emy-service.exe','service.conf','emydpi-sites.txt','emydpi-devices.txt','EMYDPI.bat','emydpi.ps1','emydpi-gui.ps1',
+                        'emydpi-proxy.ps1','emydpi-proxy.cs','emydpi-service.cs','emydpi-service-install.ps1','emydpi.ico','emydpi-dil.txt','tarifler.txt','emydpi-wifi.txt',
+                        'DiscordSetup.exe')) {
         Remove-Item -LiteralPath (Join-Path $ServiceDir $file) -Force -ErrorAction SilentlyContinue
     }
 }

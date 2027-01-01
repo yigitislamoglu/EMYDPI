@@ -1,5 +1,61 @@
 # Değişiklik Günlüğü
 
+## [3.0.0] - 2027-01-01
+
+Şimdiye kadarki en büyük güncelleme.
+
+Windows, önemli düzeltme:
+
+- **Şifreli DNS yalnızca tek sunucuyla çalışıyordu.** Arka plan hizmeti Cloudflare, Google ve AdGuard'a hiç bağlanamıyor, yalnızca Quad9'u kullanabiliyordu. Quad9'un da kapalı olduğu hatlarda EMYDPI adres bulamıyordu. Artık hepsi kullanılıyor. Operatörün tanınmaması da bundan kaynaklanıyordu.
+- **Roblox Studio ve Creator sayfaları açılmıyordu, sorun bizdeydi.** Roblox'un farklı sunucuları aynı yerel adresi paylaşınca tarayıcı ve Studio isteği yanlış sunucuya gönderip 404 alıyordu. Artık her sunucunun kendi adresi var. (Windows ve Linux)
+- **Roblox'ta ms yükselmesine yol açabilen bir hata düzeldi.** Roblox, yakın oyun sunucusunu bulmak için dünyadaki sunucularına bağlanıp süre ölçer. Bu bağlantılar EMYDPI'den geçince hepsi 11–26 ms görünüyordu, oyun uzak bir sunucuya düşebilirdi. Operatörün izin veriyorsa ölçüm artık doğrudan yapılır. (Windows, Linux'ta Ev Modu)
+- **Kurulum, güncelleme ve onarım artık yarıda kalmaz.** Antivirüs programın dosyasını o an tutuyorsa EMYDPI 20 saniyeye kadar bekler. Yine olmazsa önceki sürümü geri koyar ve nedeni yazar. Önceden bu durumda EMYDPI kapalı kalabiliyordu. (#45, #47)
+- Panel, güncel sürüm kuruluyken de "Güncelleme hazır" diyebiliyordu.
+
+Windows, yenilikler:
+
+- **Ev Modu: PS5, PS4, Xbox, iPhone, iPad ve TV.** Bu cihazlara EMYDPI kurulamaz. Ev Modunu açınca bilgisayarın onlar için geçit olur. Panelde cihazını seçersin, kurulum ve geri alma adımları senin adresinle yazılı gelir. Cihaz bağlanınca panel haber verir. Bilgisayar açık kaldığı sürece çalışır. [Ev Modu rehberi](docs/EV-MODU.md)
+- **Tüm siteler.** Açınca tarayıcıda girdiğin her site EMYDPI'den geçer, tek tek eklemen gerekmez. Önce normal bağlanır, engel görürse yöntemleri dener ve sonucu bir gün hatırlar. Girdiğin sitelerin adı kaydedilmez. Kapalı gelir, **Durum** sayfasındaki **Neler açılsın?** listesinin başındadır. Açınca Discord, Roblox ve Wattpad de açılır.
+- **Sorunumu çöz.** Yardım sayfasında neyin açılmadığını seç: EMYDPI sırayla bakar, takılan yeri söyler, düzeltme düğmesini gösterir ve sonra yeniden denetler. Olmazsa sıradaki adımı verir.
+- **Yurt, okul ve otel Wi-Fi'ı.** Giriş sayfası doldurulmamışsa **Sorunumu çöz** bunu söyler ve sayfayı açar. Tüm siteler açıkken `gov.tr` ve `edu.tr` siteleri doğrudan açılır, yurdun giriş sayfası bozulmaz. [Yurtta çalışır mı?](docs/SORUN-COZME.md#yurt-ve-okul-interneti)
+- **Ping testi.** Gecikmenin modemden mi, hattan mı, yoksa evdeki indirmeden mi geldiğini ve ne yapacağını söyler. En yakın Roblox bölgesini ve DNS hızını da gösterir. Wi-Fi'da güç tasarrufunu kapatan bir ayar da var.
+- **Tek tıkla kurulum.** Yalnızca `EMYDPI-Kur.bat`'ı indirip açman yeter: paketi indirir, doğrular ve kurar.
+- **Masaüstü ve Başlat menüsü kısayolu.** Paneli açmak için klasörü aramana gerek yok. Windows izni verilmezse panel sessizce kapanmaz, ne yapacağını yazar.
+- **Kendini onarıyor.** Çalışan yöntem bozulursa EMYDPI diğerlerini dener, çalışanı kaydeder ve simgesinden haber verir. Ev, okul ve telefon interneti için çalışan yöntemi ayrı ayrı hatırlar.
+- **En hızlı yöntemi seçiyor.** Bağlantı testi, çalışan ilk yöntem yerine çalışanların en hızlısını kaydeder.
+- **Operatör tarifleri.** Hangi operatörde önce hangi yöntemin deneneceği [tarifler.txt](tarifler.txt) dosyasında durur ve yeni sürüm çıkmadan düzeltilebilir. Liste günde bir kez GitHub'dan okunur, senden veri gönderilmez. **Ayarlar → Genel**'den kapatılabilir.
+- **Hazır paketler:** Steam, Epic Games, Imgur, Pastebin ve 4shared tek tıkla eklenir.
+- **Resimleri gelmeyen site.** Sitenin satırındaki büyüteç, resim ve dosya sunucularından engelli olanları bulur ve eklemeyi sorar.
+- **Site listeni paylaş.** Listeni kısa bir koda çevirip arkadaşına gönderebilirsin. Kodu ekleyen kişi önce hangi sitelerin geleceğini görür.
+- **Discord ses testi.** Ses sunucularına ulaşılıyor mu, ağın ses bağlantısına izin veriyor mu ayrı ayrı söyler.
+- **Discord'u kur.** Discord'u hiç indiremeyenler için resmî kurulum dosyasını indirir, imzasını doğrular ve açar.
+- **Discord yeniden açılsın mı?** Kurduktan ya da başlattıktan sonra Discord'un kapanıp açılması artık bir ayar.
+- **Simgeden yönet.** Bildirim alanındaki simgeye tıklayınca panel açılır. Sağ tıklayıp EMYDPI'yi açabilir, kapatabilir ya da onarabilirsin.
+- **Haftalık özet.** Günlük sayfasında kaç bağlantı açıldığı ve kaç kez onarıldığı yazar. Yalnızca bilgisayarında durur.
+- **Yeni panel ve yeni logo.** Siyah, beyaz ve gri düz tasarım, 4K ekranda net yazılar, üç adımlık ilk kurulum, altı vurgu rengi ve ekranın köşesinde duran küçük pencere.
+- **İngilizce panel.** **Ayarlar → Görünüm**'den seçilir.
+- **Tarayıcı eklentisi (isteğe bağlı).** Açılmayan sitede "EMYDPI'ye ekle" düğmesi. Chrome ve Edge. [Nasıl yüklenir?](docs/EKLENTI.md)
+- **Ev Modu sağlamlaştı.** Cihazlar kullanırken bilgisayar uyumaz, bilgisayarın adresi değişirse haber verir, **Kontrol et** düğmesi cihazın yaşayacağı bağlantıyı bilgisayarda dener.
+- Ev Modunu kapatırken, EMYDPI'yi durdururken veya kaldırırken panel, ayarladığın cihazları hatırlatır.
+- Komut satırı: `emydpi.ps1 -Action install -Lan on|off -AppRestart on|off -Recipes on|off`, `-Action voice`, `-Action related -Site ornek.com`, `-Action share`, `-Action getdiscord`, `-Action install -AllSites on|off -Awake on|off -Desktop on|off -WifiBoost on|off`, `-Action ping`, `-Action solve -Problem discord|roblox|site|device`.
+
+Linux:
+
+- **Ev Modu:** `sudo ./emydpi.sh lan on`. Raspberry Pi gibi sürekli açık bir cihazda çalışırsa bilgisayarının açık kalması gerekmez. Ubuntu'da denendi, Raspberry Pi'de ve gerçek bir konsolla henüz denenmedi.
+- Kısa sürede art arda site ekleyip çıkarınca arka plan servisi kapalı kalabiliyordu, düzeltildi. Düzeltme için `sudo ./emydpi.sh install` ile yeniden kur.
+
+GitHub:
+
+- [Durum sayfası](docs/DURUM.md): hangi operatörde çalıştığı, gönüllü bildirimlerle.
+- Paketler artık GitHub Actions'ta bu koddan üretilir. [Nasıl doğrulanır?](docs/DOGRULAMA.md)
+
+Bilinen sınırlar:
+
+- **Tüm siteler**, Windows'un proxy ayarını kullanan programlarda çalışır: tarayıcıların çoğu buna dahildir, oyunlar değildir. Açıkken site adresleri şifreli DNS ile sorulur, DNS ile çalışan aile filtresi devre dışı kalır.
+- EMYDPI oyun sunucusuna olan pingi düşüremez, oyun trafiği içinden geçmez.
+- Ev Modu ve site ekleme yalnızca adına göre engellenen servisleri açar. Oyunların ve sesli sohbetin kendi (UDP) bağlantısı doğrudan gider.
+- Ev Modunun menü adları üreticilerin sayfalarından derlendi, cihazında farklı yazabilir.
+
 ## [2.9.0] - 2026-12-31
 
 Windows:

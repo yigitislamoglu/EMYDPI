@@ -1,0 +1,27 @@
+name: İlk cevap
+
+# Yeni açılan kayıtta bilinen bir sorun varsa kısa çözümü ve rehber bağlantısını yazar.
+# Kaydın metni kabuğa veya koda yerleştirilmez, betik onu olay dosyasından veri olarak okur.
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  cevapla:
+    if: github.event.issue.user.type != 'Bot' && !contains(github.event.issue.labels.*.name, 'durum-bildirimi')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Betiği al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Bilinen sorunlara bak
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/ilk-cevap.js

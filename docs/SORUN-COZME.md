@@ -1,6 +1,8 @@
 # Sorun çözme
 
-**Önce şu üçünü dene.** Sorunların çoğu bunlardan biriyle çözülür:
+**En kolayı:** panelde **Yardım** sayfasını aç ve neyin açılmadığını seç. EMYDPI sırayla kontrol eder, takılan yeri söyler ve düzeltme düğmesini gösterir.
+
+Olmadıysa şu üçünü dene:
 
 1. [En son sürümü](https://github.com/yigitislamoglu/EMYDPI/releases/latest) kur.
 2. Panelde **Bağlantı testi → Testi başlat**'a bas. Hattında çalışan yöntemi bulup kaydeder.
@@ -11,6 +13,8 @@
 | Discord "Checking for updates" veya "Update failed" ekranında kalıyor | [Çözüm](#discord-güncellemede-kalıyor) |
 | Vodafone kullanıyorum, bağlanmıyor | [Çözüm](#vodafone) |
 | Tarayıcıda açılmıyor | [Çözüm](#tarayıcıda-açılmıyor) |
+| Discord açılıyor ama sese giremiyorum | [Çözüm](#ses) |
+| Discord'u hiç indiremiyorum | [Çözüm](#discordu-indir) |
 | Roblox açılmıyor veya oyuna girmiyor | [Çözüm](#roblox) |
 | Antivirüs "Trojan" dedi veya dosyayı sildi | [Çözüm](#antivirüs-uyarısı) |
 | Kurulum yarım kaldı | [Çözüm](#kurulum-tamamlanmadı) |
@@ -33,6 +37,24 @@ Discord'un güncelleyicisi tarayıcıdan farklı bir bağlantı türü kullanır
 
 Discord'un kurulum programı hata veriyorsa önce onu bir kez çalıştır, hata verince **Discord'u onar**'a bas ve kurulumu tekrar dene.
 
+<a name="ses"></a>
+
+## Discord'da sese giremiyorum
+
+Ses, mesajlardan farklı bir yoldan (UDP) gider ve EMYDPI'den geçmez. Panelde **Test → Ses testi**'ne bas:
+
+| Sonuç | Ne yapmalı? |
+| --- | --- |
+| Ses sunucularına ulaşılıyor | Hat uygun. Discord'da **Ayarlar → Ses ve Görüntü** bölümünden mikrofon ve çıkış cihazına bak, kanalın bölgesini değiştirmeyi dene. |
+| Ses sunucuları cevap vermiyor | Güvenlik duvarın, antivirüsün ya da operatörün ses bağlantısını kesiyor olabilir. Önce başka bir ağda (telefon interneti gibi) dene. |
+| Ağın UDP'ye izin vermiyor | Okul, yurt ve iş ağlarında olur. EMYDPI bunu açamaz. |
+
+<a name="discordu-indir"></a>
+
+## Discord'u hiç indiremiyorum
+
+EMYDPI çalışırken **Ayarlar → Bakım → Discord'u kur**'a bas. Kurulum dosyası Discord'un kendi sitesinden iner (yaklaşık 160 MB), imzası doğrulanır ve açılır.
+
 ## Vodafone
 
 1. **Ayarlar → Yöntem**'de **Otomatik** seçili olsun.
@@ -50,11 +72,31 @@ Tarayıcının kendi DNS ayarı EMYDPI'yi atlıyor olabilir:
 
 Sonra tarayıcıyı tamamen kapatıp aç.
 
+## Yurt ve okul interneti
+
+EMYDPI yurtta çalışabilir ama söz veremeyiz: burada engeli operatör değil, çoğunlukla yurdun kendi cihazı koyar ve her yurtta farklıdır. Yurtta henüz denemedik.
+
+1. Önce Wi-Fi'ın giriş sayfasından giriş yap. Sayfa gelmiyorsa panelde **Yardım → Sorunumu çöz** giriş sayfasını açar.
+2. GoodbyeDPI ya da benzeri bir program kullandıysan kaldır. İkisi birlikte çalışmaz.
+3. **Test** sayfasından bağlantı testini, sonra **Ses testi**'ni çalıştır.
+
+| Yurdun engeli | Sonuç |
+| --- | --- |
+| Siteyi adına göre engelliyor | EMYDPI açabilir |
+| Sitenin adresini (IP) engelliyor | Açılmaz |
+| Sesi (UDP) kapatıyor | Yazışma açılabilir, sese girilmez |
+| Bağlantının arasına kendi sertifikasıyla giriyor | EMYDPI çalışmaz |
+
+Yurdunun ya da okulunun internet kurallarını oku. Bu tür programları yasaklıyor olabilir, sorumluluk sende.
+
+Denediysen sonucu (olumlu ya da olumsuz) [bize yaz](https://github.com/yigitislamoglu/EMYDPI/issues).
+
 ## Roblox
 
 1. Panelin **Durum** sayfasında **Roblox** kutusu açık olsun, değiştirdiysen **Değişikliği uygula**'ya bas.
 2. Görev Yöneticisi'nden Roblox'u kapatıp yeniden aç.
-3. Site açılıyor ama oyuna giremiyorsan raporunda bunu belirt. İkisi farklı bağlantılardır.
+3. **Roblox Studio ya da create.roblox.com** açılmıyorsa 3.0.0'a geç. Önceki sürümlerde bu sayfalar bizim hatamız yüzünden 404 verebiliyordu. Güncelledikten sonra tarayıcıyı ve Studio'yu tamamen kapatıp aç.
+4. Site açılıyor ama oyuna giremiyorsan raporunda bunu belirt. İkisi farklı bağlantılardır.
 
 ## Antivirüs uyarısı
 
@@ -77,6 +119,8 @@ Yani uyarı yanlış olabilir, ama eline sahte bir dosya geçmiş de olabilir. *
 Emin olamadıysan temizletmek her zaman güvenli seçenektir. EMYDPI'yi sonra yeniden kurabilirsin.
 
 **Temizlikten sonra Discord hiç açılmıyorsa** EMYDPI'nin dosyaları silinmiş ama yönlendirmeleri kalmış olabilir. EMYDPI.zip'i yeniden indirip **Onar**'a bas. EMYDPI'yi artık istemiyorsan ardından **Ayarlar → Bakım → EMYDPI'yi kaldır**'ı kullan, yönlendirmeler de silinir.
+
+**Tek tık kurulum dosyası virüs mü?** `EMYDPI-Kur.bat` düz yazıdır, Not Defteri ile açıp okuyabilirsin. Tarayıcılar ve Windows, internetten inen `.bat` dosyalarında kim yazarsa yazsın uyarır. Uyarı istemiyorsan **EMYDPI.zip** ile kur, sonuç aynıdır. Uyarıları gerçekten azaltacak olan dijital imzadır, henüz yok.
 
 **VirusTotal'da neden tespit çıkmıştı?** 2.6.0 ve 2.6.1'de paketin içinde hazır, imzasız bir `.exe` vardı ve birkaç motor bunu şüpheli buldu. 2.6.2'den itibaren `.exe` dağıtmıyoruz, paket yalnızca okunabilir metin dosyalarından oluşuyor. Hizmet yine de bilgisayarında oluşturulup çalıştığı için antivirüsün davranışına uyarı verme ihtimali sürer.
 
@@ -113,7 +157,7 @@ Ekledikten sonra hâlâ açılmıyorsa:
 
 - Tarayıcıyı tamamen kapatıp aç.
 - Tarayıcının **Güvenli DNS** ayarını kapat. Açıkken sitenin alt adresleri (`cdn.ornek.com` gibi) EMYDPI'ye gelmez.
-- Site, içeriğini başka bir alan adından yüklüyorsa (örneğin `ornekcdn.net`) onu da ekle. Tarayıcıda F12 → **Ağ** sekmesinde kırmızı satırlardaki alan adlarına bakabilirsin.
+- Site, içeriğini başka bir alan adından yüklüyorsa (örneğin `ornekcdn.net`) onu da ekle. Sitenin satırındaki büyüteç bunları kendisi bulmaya çalışır. Bulamazsa tarayıcıda F12 → **Ağ** sekmesinde kırmızı satırlardaki alan adlarına bakabilirsin.
 - Oyunlar ve sesli sohbetler çoğu zaman adla değil doğrudan adresle (UDP) bağlanır. Site ekleme bunlarda işe yaramaz.
 
 ## Kurulum tamamlanmadı
@@ -152,6 +196,8 @@ Program EMYDPI'den sonra da açılmıyorsa portu paylaşmıyordur. O zaman progr
 
 EMYDPI yalnızca Discord, Roblox ve Wattpad'in site ve giriş bağlantılarını (HTTPS) taşır. Roblox'un oyun içi bağlantısı ve Discord'un ses bağlantısı EMYDPI'nin içinden geçmez, doğrudan gider. Bu yüzden oyun içi ping'i ve ses gecikmesini EMYDPI değiştirmez.
 
+Önce **Test → Ping testi**'ne bas. Gecikmenin modemden mi, operatör hattından mı, yoksa evde biri indirme yaptığı için mi oluştuğunu ve ne yapacağını söyler. Wi-Fi kullanıyorsan **Ayarlar → Genel → Wi-Fi güç tasarrufunu kapat** da dalgalanmayı azaltabilir.
+
 Yine de fark ettiysen şunlara bak:
 
 1. Panelde **Bağlantı testi**'ni çalıştır. **İnternet ve DNS** bölümündeki süreler 150 ms'nin üzerindeyse veya "cevap yok" yazıyorsa sorun hattın kendisindedir, modemi yeniden başlatıp tekrar dene.
@@ -159,6 +205,12 @@ Yine de fark ettiysen şunlara bak:
 3. Roblox'ta uzak bir sunucuya düştüysen oyundan çıkıp yeniden gir. 2.7.0'dan itibaren Roblox'un sunucu adresleri DNS beklenmeden çözülür.
 
 Raporunda ping'in EMYDPI açıkken ve kapalıyken kaç olduğunu yazarsan karşılaştırabiliriz.
+
+## Panel açılmıyor
+
+Panel açılırken Windows izin ister. İzin penceresi bazen öne çıkmaz, görev çubuğunda yanıp sönen sarı-mavi bir kalkan olarak bekler. Ona tıkla ve **Evet**'e bas.
+
+İzin verilmezse EMYDPI bunu yazar ve yeniden denemeni ister. Panel kapalıyken de EMYDPI çalışmaya devam eder.
 
 ## Panel geç açılıyor
 
@@ -200,7 +252,15 @@ Bunlar EMYDPI ile aynı anda çalışamaz, ikisi de aynı paketleri değiştirme
 1. Panelde **Durdur**'a bas ve siteyi yeniden dene. Hâlâ açılmıyorsa sorun EMYDPI'den değildir.
 2. **Ayarlar → DNS** bölümünden sistem DNS'ini Cloudflare yaptıysan geri al.
 
+**Durum** sayfasında **Tüm siteler** açıksa onu kapatıp dene. Açık kalmasını istiyorsan **Yardım → Site açılmıyor** nedenini arar.
+
 EMYDPI durduğunda seçili servisler de bağlanamaz. Tekrar açmak için **Başlat**'a bas.
+
+## PS5, Xbox, iPhone veya TV bağlanmıyor
+
+Önce panelde **Yardım → Konsol, telefon, TV**'ye bas: bilgisayarın cihazlara cevap verip vermediğini dener ve takılan yeri söyler.
+
+Ev Modu ile ayarladığın cihazda internet tamamen gittiyse bilgisayarın kapalı ya da EMYDPI durmuş olabilir. Acilse cihazın DNS ayarını **Otomatik** yap, internet hemen geri gelir. Cihaza göre adımlar: [Ev Modu rehberi](EV-MODU.md#çalışmıyorsa)
 
 ## Hâlâ olmuyor
 

@@ -7,6 +7,7 @@ import argparse
 import base64
 import concurrent.futures
 import datetime
+import http.client
 import ipaddress
 import os
 import random
@@ -23,7 +24,7 @@ import threading
 import time
 import urllib.request
 
-VERSION = "2.9.0"
+VERSION = "3.0.0"
 STATE_VERSION = "v9:"
 
 BEGIN_MARK = "# >>> EMYDPI BASLANGIC (otomatik - elle duzenlemeyin)"
@@ -59,6 +60,7 @@ SERVICE_DOMAINS = {
             "voice", "captcha", "usermoderation", "gamepersistence", "share", "talent", "corp", "blog",
             "about", "careers", "pulsar", "silver", "contentstore", "chatmoderation", "groupsmoderation", "textfilter",
             "gameinternationalization", "engagementpayouts", "economycreatorstats", "midas", "edge", "events",
+            "assets.create", "cdn.foundation", "prod.docsiteassets", "translations-cdn", "advertise", "contentdelivery", "localizationtables", "ncs", "tracing", "csm", "translationroles",
         ]
     ],
     "Wattpad": ["wattpad.com", "www.wattpad.com", "api.wattpad.com", "img.wattpad.com",
@@ -68,12 +70,15 @@ SERVICE_DOMAINS = {
 # Ayrı sunucuda duran siteler ikinci yerel adresi kullanır. Aynı adreste olurlarsa tarayıcı www ile tek bağlantıyı
 # paylaşıp yanlış sunucuya gider ve 404 gösterir.
 SITE_IP = "127.53.53.54"
-SITE_DOMAINS = {f"{s}.roblox.com" for s in
-                ("create", "devforum", "events", "blog", "corp", "talent", "about", "careers", "en.help")}
+# Her ad kendi adresini alır: ilki SITE_IP, sonrakiler 127.53.53.80 ve üstü. Sıra Windows ile aynıdır, yeni ad sona eklenir.
+SITE_DOMAINS = [f"{s}.roblox.com" for s in
+                ("create", "devforum", "events", "blog", "corp", "talent", "about", "careers", "en.help")] + [
+    "support.wattpad.com"] + [f"{s}.roblox.com" for s in ("clientsettingscdn", "translations-cdn", "advertise", "setup")]
+SITE_IPS = [SITE_IP] + [f"127.53.53.{80 + i}" for i in range(len(SITE_DOMAINS) - 1)]
 
 
 def local_address(domain):
-    return SITE_IP if domain in SITE_DOMAINS else "127.0.0.1"
+    return SITE_IPS[SITE_DOMAINS.index(domain)] if domain in SITE_DOMAINS else "127.0.0.1"
 
 
 # Kullanıcının eklediği siteler: /opt/emydpi/emydpi-sites.txt, satır başına bir alan adı, "#" ile başlayan satır kapalıdır.
@@ -389,6 +394,31 @@ def embedded_address(host):
     if (a == 172 and 16 <= b <= 31) or (a == 100 and 64 <= b <= 127):
         return None
     return ".".join(str(o) for o in octets)
+
+
+# Roblox en yakın oyun sunucusunu bu adlara bağlanma süresinden bulur. Ev modunda bu bilgisayara yönlenirlerse
+# bütün sunucular yakın görünür. Hat bu adları kesmiyorsa cihaza gerçek adresleri verilir.
+DATA_CENTERS = ("fra2-128-116-5-3", "ams2-128-116-21-3", "lhr4-128-116-31-3", "lga2-128-116-32-3")
+DATA_CENTER_STATE = {"direct": False, "next": 0.0}
+DATA_CENTER_LOCK = threading.Lock()
+
+
+def check_data_centers():
+    hosts = [name + ".roblox.com" for name in DATA_CENTERS]
+    with concurrent.futures.ThreadPoolExecutor(len(hosts)) as pool:
+        opened = sum(ms >= 0 for ms in pool.map(lambda h: probe_strategy(h, embedded_address(h), "plain"), hosts))
+    DATA_CENTER_STATE["direct"] = opened >= 2
+    DATA_CENTER_STATE["next"] = time.monotonic() + (3600 if opened >= 2 else 600)
+
+
+def data_centers_direct():
+    with DATA_CENTER_LOCK:
+        due = time.monotonic() >= DATA_CENTER_STATE["next"]
+        if due:
+            DATA_CENTER_STATE["next"] = time.monotonic() + 60
+    if due:
+        threading.Thread(target=check_data_centers, daemon=True).start()
+    return DATA_CENTER_STATE["direct"]
 
 
 def resolve_host(host):
@@ -800,10 +830,395 @@ def save_learned(idx):
         pass
 
 
+# ================= ev modu (konsol, TV, iPhone) =================
+# Kullanıcı açarsa bu bilgisayarın ev ağı adresinde 443 ve 53 dinlenir. Cihazlar DNS olarak bu adresi kullanır.
+# Yalnızca aynı alt ağdaki cihazlar kabul edilir. Buradaki hatalar bilgisayarın kendi bağlantısını etkilemez.
+# Davranış Windows'taki emydpi-proxy.cs "ev modu" bölümüyle aynı olmalı.
+LAN_HTTPS_PORT = 443
+LAN_DNS_PORT = 53
+LAN_RECHECK = 15.0          # ağ adresi değişti mi diye bakma aralığı (saniye)
+MAX_LAN_CONNECTIONS = 256
+MAX_LAN_QUERIES = 64
+LAN_GUIDE = "https://github.com/yigitislamoglu/EMYDPI/blob/main/docs/EV-MODU.md"
+PRIVATE_LANS = [ipaddress.IPv4Network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")]
+
+
+def lan_path():
+    return os.path.join(os.path.dirname(sites_path()), "emydpi-lan.txt")
+
+
+def lan_enabled():
+    """Ayar dosyası yoksa ev modu kapalıdır."""
+    try:
+        with open(lan_path(), "r", encoding="utf-8", errors="ignore") as f:
+            return f.read().strip() == "on"
+    except OSError:
+        return False
+
+
+def save_lan(on):
+    if on:
+        with open(lan_path(), "w", encoding="utf-8") as f:
+            f.write("on\n")
+        os.chmod(lan_path(), 0o644)      # durum komutu root olmadan da okuyabilsin
+    elif os.path.exists(lan_path()):
+        os.remove(lan_path())
+
+
+def interface_ipv4(name):
+    """Arayüzün (adres, ağ maskesi) bilgisi. Yalnızca Linux."""
+    import fcntl
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        req = struct.pack("256s", name.encode()[:15])
+        addr = fcntl.ioctl(s.fileno(), 0x8915, req)[20:24]      # SIOCGIFADDR
+        mask = fcntl.ioctl(s.fileno(), 0x891B, req)[20:24]      # SIOCGIFNETMASK
+    return socket.inet_ntoa(addr), socket.inet_ntoa(mask)
+
+
+def find_lan_points(route_path="/proc/net/route", sys_net="/sys/class/net", address_of=interface_ipv4):
+    """Modeme bağlı Ethernet ve Wi-Fi arayüzleri: [(arayüz, IPv4Interface)]. VPN, Docker ve sanal köprüler atlanır."""
+    names = []
+    try:
+        with open(route_path, "r", encoding="ascii", errors="ignore") as f:
+            for line in f.readlines()[1:]:
+                c = line.split()
+                # Yalnızca ağ geçidi olan varsayılan yol
+                if len(c) > 7 and c[1] == "00000000" and c[7] == "00000000" and int(c[3], 16) & 3 == 3 and c[0] not in names:
+                    names.append(c[0])
+    except (OSError, ValueError):
+        return []
+
+    def physical(name):
+        return os.path.exists(os.path.join(sys_net, name, "device"))
+
+    found = []
+    for name in names:
+        try:
+            # Köprü, bond ve VLAN arayüzü ancak altında gerçek bir ağ kartı varsa kabul edilir
+            lower = [n[6:] for n in os.listdir(os.path.join(sys_net, name)) if n.startswith("lower_")]
+            if not physical(name) and not any(physical(n) for n in lower):
+                continue
+            point = ipaddress.IPv4Interface("/".join(address_of(name)))
+        except (OSError, ValueError):
+            continue
+        if any(point.ip in n for n in PRIVATE_LANS) and point.network.prefixlen >= 8:
+            found.append((name, point))
+    return found
+
+
+DOH_LOCK = threading.Lock()
+DOH_IDLE = {}               # sunucu -> [(bağlantı, bırakıldığı an)]
+DOH_CONTEXT = None
+
+
+def exchange_dns(idx, query, timeout=3.0):
+    """Ham DNS sorusunu sunucuya iletir. Şifreli bağlantılar tekrar kullanılır, her soruda yeni TLS kurulmaz."""
+    global DOH_CONTEXT
+    url = RESOLVERS[idx][1]
+    if url.startswith("udp://"):
+        ip, port = url[6:].split(":")
+        ask = os.urandom(2) + query[2:]
+        end = time.monotonic() + timeout
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect((ip, int(port)))
+            s.send(ask)
+            while True:
+                s.settimeout(max(0.01, end - time.monotonic()))
+                answer = s.recv(4096)
+                if answer[:2] == ask[:2]:
+                    return answer
+    server, path = url[len("https://"):].split("/", 1)
+    while True:
+        conn = None
+        with DOH_LOCK:
+            if DOH_CONTEXT is None:
+                DOH_CONTEXT = ssl.create_default_context()
+            idle = DOH_IDLE.setdefault(server, [])
+            while idle and conn is None:
+                conn, since = idle.pop()
+                if time.monotonic() - since > 30:
+                    conn.close()
+                    conn = None
+        reused = conn is not None
+        if not reused:
+            conn = http.client.HTTPSConnection(server, timeout=timeout, context=DOH_CONTEXT)
+        try:
+            conn.request("POST", "/" + path, b"\0\0" + query[2:],
+                         {"Content-Type": "application/dns-message", "Accept": "application/dns-message"})
+            resp = conn.getresponse()
+            answer = resp.read(65536)
+            if resp.status != 200:
+                raise OSError(f"HTTP {resp.status}")
+        except (OSError, http.client.HTTPException) as e:
+            conn.close()
+            if reused and not isinstance(e, socket.timeout):
+                continue                 # sunucu boşta duran bağlantıyı kapatmış, yenisiyle dene
+            raise
+        with DOH_LOCK:
+            if not resp.will_close and len(idle) < 8:
+                idle.append((conn, time.monotonic()))
+                conn = None
+        if conn:
+            conn.close()
+        return answer
+
+
+def forward_dns(query):
+    """Servislere ait olmayan soru. Ad günlüğe yazılmaz. Cevap gelmezse sıradaki sunucular da denenir. Bulunamazsa None."""
+    order = []
+    for r in (GOOD_RESOLVER, 0, 1, 4, 6, 7):
+        if r not in order:
+            order.append(r)
+    gate = threading.Condition()
+    won, done = [], []
+
+    def ask(r):
+        global GOOD_RESOLVER
+        answer = None
+        try:
+            answer = exchange_dns(r, query)
+            if len(answer) < 12 or not answer[2] & 0x80 or answer[3] & 0x0F not in (0, 3):
+                answer = None
+        except Exception:
+            pass
+        with gate:
+            done.append(r)
+            if answer and not won:
+                won.append(answer)
+                if RESOLVERS[r][1].startswith("https"):
+                    GOOD_RESOLVER = r
+            gate.notify_all()
+
+    for i, r in enumerate(order):
+        threading.Thread(target=ask, args=(r,), daemon=True).start()
+        with gate:
+            gate.wait_for(lambda: won or len(done) > i, 0.5)
+            if won:
+                break
+    with gate:
+        gate.wait_for(lambda: won or len(done) == len(order), 2.5)
+        return won[0] if won else None
+
+
+def answer_lan_dns(query, lan_ip, allowed_suffixes, forward=forward_dns):
+    """Servis adları bu bilgisayara yönlenir, diğer adlar değiştirilmeden şifreli DNS'e aktarılır. Geçersiz soruda None."""
+    n = len(query)
+    if n < 17 or query[2] & 0x80 or query[4:6] != b"\0\1":
+        return None
+    labels = []
+    p = 12
+    while p < n and query[p]:
+        ln = query[p]
+        if ln > 63 or p + 1 + ln >= n:
+            return None
+        labels.append(query[p + 1:p + 1 + ln].decode("latin-1"))
+        p += 1 + ln
+    q_end = p + 5
+    if q_end > n:
+        return None
+    qtype = (query[p + 1] << 8) | query[p + 2]
+    host = ".".join(labels).lower()
+
+    def reply(rcode, ips=()):
+        head = query[:2] + bytes([0x80 | (query[2] & 1), 0x80 | rcode, 0, 1, 0, len(ips), 0, 0, 0, 0])
+        records = b"".join(b"\xc0\x0c\0\1\0\1\0\0\0\x3c\0\4" + socket.inet_aton(ip) for ip in ips)
+        return head + query[12:q_end] + records
+
+    if not is_allowed_host(host, allowed_suffixes):
+        answer = forward(query)
+        return query[:2] + answer[2:] if answer else reply(2)      # SERVFAIL
+    if qtype != 1:
+        return reply(0)                  # AAAA ve HTTPS kaydı boş döner, cihaz IPv4 adresini kullanır
+    # Ses sunucuları (*.discord.media) farklı portlar kullanabildiği için gerçek adresleri verilir
+    if host.endswith(".discord.media") and host != "latency.discord.media":
+        ips = resolve_host(host)
+        return reply(2) if ips is None else reply(0 if ips else 3, ips[:16])
+    center = embedded_address(host)
+    if center and data_centers_direct():
+        return reply(0, [center])
+    return reply(0, [lan_ip])
+
+
+class LanPoint:
+    """Ev ağındaki bir adres: 443, 53/UDP ve 53/TCP dinleyicileri ve onları bekleyen tek iş parçacığı."""
+
+    def __init__(self, home, point):
+        self.home, self.point, self.ip = home, point, str(point.ip)
+        self.closed = threading.Event()
+        self.socks = []
+        port = home.https_port
+        try:
+            for kind, port in ((socket.SOCK_STREAM, home.https_port), (socket.SOCK_DGRAM, home.dns_port), (socket.SOCK_STREAM, home.dns_port)):
+                s = socket.socket(socket.AF_INET, kind)
+                self.socks.append(s)
+                if kind == socket.SOCK_STREAM:      # UDP'de kullanılmaz: başka DNS programının portuna ortak olunmasın
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind((self.ip, port))
+                if kind == socket.SOCK_STREAM:
+                    s.listen(64)
+                s.setblocking(False)
+        except OSError as e:
+            for s in self.socks:
+                s.close()
+            e.lan_port = port
+            raise
+        self.https, self.udp, self.tcp = self.socks
+        self.thread = threading.Thread(target=self.loop, daemon=True)
+        self.thread.start()
+
+    def accepts(self, ip):
+        return ipaddress.IPv4Address(ip) in self.point.network
+
+    def close(self):
+        self.closed.set()
+        self.thread.join(3)
+
+    def loop(self):
+        while not self.closed.is_set():
+            try:
+                ready, _, _ = select.select(self.socks, [], [], 0.5)
+                for s in ready:
+                    if s is self.udp:
+                        data, peer = s.recvfrom(1500)
+                        if self.accepts(peer[0]):
+                            self.home.start(self.home.queries, self.serve_udp, data, peer)
+                        continue
+                    client, peer = s.accept()
+                    client.setblocking(True)
+                    serve = self.serve_https if s is self.https else self.serve_tcp
+                    if not self.accepts(peer[0]):
+                        client.close()
+                    elif not self.home.start(self.home.connections, serve, client, peer):
+                        client.close()
+                        self.home.log_once("full", 60, "[!] Ev Modu: çok fazla bağlantı var, yenisi kabul edilmedi.")
+            except BlockingIOError:
+                pass
+            except (OSError, ValueError):
+                self.closed.wait(0.2)
+        for s in self.socks:
+            s.close()
+
+    def answer(self, data, peer):
+        # Yalnızca ev içi adres yazılır, sorulan ad yazılmaz.
+        self.home.log_once("dev" + peer[0], 600, f"[+] Ev Modu: {peer[0]} cihazı bağlandı")
+        return answer_lan_dns(data, self.ip, self.home.allowed, self.home.forward)
+
+    def serve_udp(self, data, peer):
+        a = self.answer(data, peer)
+        if not a:
+            return
+        # Uzun cevabı kesip TC işaretle, cihaz aynı soruyu TCP ile sorar.
+        if len(a) > 1232 or (len(a) > 512 and data[10:12] == b"\0\0"):
+            a = a[:2] + bytes([a[2] | 2]) + a[3:6] + b"\0" * 6 + a[12:skip_dns_name(a, 12) + 4]
+        self.udp.sendto(a, peer)
+
+    def serve_tcp(self, client, peer):
+        with client:
+            client.settimeout(5.0)
+            for _ in range(16):
+                head = read_exact(client, 2)
+                size = struct.unpack("!H", head)[0] if head else 0
+                if not 17 <= size <= 1500:
+                    return
+                data = read_exact(client, size)
+                if not data or not self.home.queries.acquire(blocking=False):
+                    return
+                try:
+                    a = self.answer(data, peer)
+                finally:
+                    self.home.queries.release()
+                if not a:
+                    return
+                client.sendall(struct.pack("!H", len(a)) + a)
+
+    def serve_https(self, client, peer):
+        # Cihaz ağdan sessizce ayrılırsa bağlantı bir dakika sonra yoklanır ve bırakılır.
+        client.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        for name, value in (("TCP_KEEPIDLE", 60), ("TCP_KEEPINTVL", 5), ("TCP_KEEPCNT", 5)):
+            if hasattr(socket, name):
+                client.setsockopt(socket.IPPROTO_TCP, getattr(socket, name), value)
+        handle_client(client, self.home.allowed, self.home.mode)
+
+
+class HomeMode:
+    def __init__(self, allowed_suffixes, mode="auto", source=None, https_port=None, dns_port=None, forward=forward_dns,
+                 max_connections=MAX_LAN_CONNECTIONS, max_queries=MAX_LAN_QUERIES):
+        self.allowed, self.mode, self.forward = allowed_suffixes, mode, forward
+        self.source = source or find_lan_points
+        self.https_port = LAN_HTTPS_PORT if https_port is None else https_port
+        self.dns_port = LAN_DNS_PORT if dns_port is None else dns_port
+        self.connections = threading.BoundedSemaphore(max_connections)
+        self.queries = threading.BoundedSemaphore(max_queries)
+        self.points = []
+        self.logged = {}
+        self.log_lock = threading.Lock()
+
+    def log_once(self, key, seconds, text):
+        now = time.monotonic()
+        with self.log_lock:
+            if self.logged.get(key, 0) > now:
+                return
+            if len(self.logged) > 512:
+                self.logged = {k: t for k, t in self.logged.items() if t > now}
+            self.logged[key] = now + seconds
+        log(text)
+
+    def start(self, slots, work, *args):
+        """Sınır dolmadıysa işi ayrı iş parçacığında başlatır."""
+        if not slots.acquire(blocking=False):
+            return False
+
+        def run():
+            try:
+                work(*args)
+            except Exception:
+                pass
+            finally:
+                slots.release()
+
+        try:
+            threading.Thread(target=run, daemon=True).start()
+            return True
+        except RuntimeError:
+            slots.release()
+            return False
+
+    def sync(self, enabled=True):
+        """Dinlenen adresleri ağın güncel hâline getirir. Ev modu kapalıyken hepsini bırakır. Hata fırlatmaz."""
+        if not enabled and not self.points:
+            return
+        wanted = []
+        if enabled:
+            try:
+                wanted = [p for _, p in self.source()]
+            except Exception as e:
+                self.log_once("find", 600, f"[!] Ev Modu: ağ adresi okunamadı: {e}")
+            if not wanted:
+                self.log_once("none", 600, "[!] Ev Modu: modeme bağlı bir ev ağı bulunamadı.")
+        for old in list(self.points):
+            if old.point in wanted:
+                wanted.remove(old.point)
+            else:
+                old.close()
+                self.points.remove(old)
+        for point in wanted:
+            try:
+                # Çok bağlantıda bellek yetsin diye (özellikle 32 bit Raspberry Pi) küçük yığın
+                threading.stack_size(512 * 1024)
+                self.points.append(LanPoint(self, point))
+                self.logged.pop(f"port{point.ip}", None)
+                log(f"[+] Ev Modu açık · cihazlarda DNS olarak {point.ip} yazılacak")
+            except (OSError, RuntimeError) as e:
+                self.log_once(f"port{point.ip}", 600, f"[!] Ev Modu: {point.ip} adresinde {getattr(e, 'lan_port', '?')} portu açılamadı: {e}")
+
+    def stop(self):
+        self.sync(False)
+
+
 CUSTOM_SITES = []
 
 
-def run_proxy(port=443, mode="auto", services=("Discord", "Roblox")):
+def run_proxy(port=443, mode="auto", services=("Discord", "Roblox"), stop=None):
     allowed = [z for svc in services for z in SERVICE_ZONES.get(svc, [])]
     CUSTOM_SITES[:] = load_custom_sites()
     allowed += CUSTOM_SITES
@@ -815,15 +1230,17 @@ def run_proxy(port=443, mode="auto", services=("Discord", "Roblox")):
     srv.listen(128)
     listeners = [srv]
     if sys.platform != "darwin":
-        sites = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        try:
-            sites.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            sites.bind((SITE_IP, port))
-            sites.listen(64)
-            listeners.append(sites)
-        except OSError as e:
-            sites.close()
-            log(f"[!] {SITE_IP}:{port} açılamadı, create.roblox.com gibi siteler açılmayabilir: {e}")
+        for site_ip in SITE_IPS:
+            sites = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                sites.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                sites.bind((site_ip, port))
+                sites.listen(64)
+                listeners.append(sites)
+            except OSError as e:
+                sites.close()
+                log(f"[!] {site_ip}:{port} açılamadı, create.roblox.com gibi siteler açılmayabilir: {e}")
+                break
         if CUSTOM_SITES:
             extra = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             try:
@@ -837,7 +1254,9 @@ def run_proxy(port=443, mode="auto", services=("Discord", "Roblox")):
                 log(f"[!] {CUSTOM_IP}:{port} açılamadı, eklediğin siteler açılmayabilir: {e}")
     log(f"[+] EMYDPI {VERSION} (Linux) başladı · yöntem: {mode} (son: {STRATEGIES[LEARNED_IDX]})")
 
-    stop_ev = threading.Event()
+    home = HomeMode(allowed, mode)
+    next_sync = 0.0
+    stop_ev = stop or threading.Event()
     if threading.current_thread() is threading.main_thread():
         signal.signal(signal.SIGTERM, lambda *_: stop_ev.set())
         signal.signal(signal.SIGINT, lambda *_: stop_ev.set())
@@ -845,6 +1264,9 @@ def run_proxy(port=443, mode="auto", services=("Discord", "Roblox")):
     for item in listeners:
         item.setblocking(False)
     while not stop_ev.is_set():
+        if time.monotonic() >= next_sync:
+            home.sync(lan_enabled())
+            next_sync = time.monotonic() + LAN_RECHECK
         try:
             ready, _, _ = select.select(listeners, [], [], 1.0)
         except (OSError, ValueError):
@@ -856,6 +1278,7 @@ def run_proxy(port=443, mode="auto", services=("Discord", "Roblox")):
                 continue
             cli.setblocking(True)
             threading.Thread(target=handle_client, args=(cli, allowed, mode), daemon=True).start()
+    home.stop()
     for item in listeners:
         item.close()
     log("[i] EMYDPI durduruldu.")
@@ -1018,6 +1441,8 @@ def install(services=("Discord", "Roblox"), mode="auto"):
 Description=EMYDPI ({svc_arg})
 After=network-online.target
 Wants=network-online.target
+# Site ekleme ve Ev Modu servisi yeniden başlatır. systemd art arda 5 başlatmadan sonra servisi kapalı bırakmasın.
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -1045,16 +1470,21 @@ def uninstall():
     if os.geteuid() != 0:
         print("[!] Kaldırma için root/sudo yetkisi gerekir.")
         return 1
+    lan_was_on = lan_enabled()
     subprocess.run(["systemctl", "disable", "--now", "emydpi.service"], check=False)
     if os.path.exists(SERVICE_PATH):
         os.remove(SERVICE_PATH)
         subprocess.run(["systemctl", "daemon-reload"], check=False)
     write_hosts_inplace(remove_hosts_block(read_hosts()))
-    try:
-        os.remove(os.path.join(INSTALL_DIR, "emydpi-sites.txt"))
-    except OSError:
-        pass
+    for name in ("emydpi-sites.txt", "emydpi-lan.txt"):
+        try:
+            os.remove(os.path.join(INSTALL_DIR, name))
+        except OSError:
+            pass
     print("[+] EMYDPI kaldırıldı.")
+    if lan_was_on:
+        print(LAN_REVERT_NOTE)
+        print_firewall_help(find_lan_points(), remove=True)
     return 0
 
 
@@ -1119,6 +1549,175 @@ def sites(op="list", name=""):
     return 0
 
 
+LAN_REVERT_NOTE = "[!] Ev Modunu kullanan cihazlarda DNS ayarını yeniden otomatik yap, yoksa o cihazlarda internet çalışmaz."
+
+
+def lan_answers(ip):
+    """Ev modu bu adreste gerçekten cevap veriyor mu? Servis adı sorulur, cevap bu adres olmalı."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.settimeout(1.0)
+            s.connect((ip, LAN_DNS_PORT))
+            s.send(build_dns_query(SERVICE_DOMAINS[installed_services()[0]][0]))
+            return s.recv(1500)[-4:] == socket.inet_aton(ip)
+    except OSError:
+        return False
+
+
+def lan_busy_port(ip):
+    """Ev modunun gerektirdiği portlardan başkasının tuttuğu ilk port: (protokol, port). Hepsi boşsa None."""
+    for proto, kind, port in (("tcp", socket.SOCK_STREAM, LAN_HTTPS_PORT), ("udp", socket.SOCK_DGRAM, LAN_DNS_PORT), ("tcp", socket.SOCK_STREAM, LAN_DNS_PORT)):
+        with socket.socket(socket.AF_INET, kind) as s:
+            try:
+                if kind == socket.SOCK_STREAM:
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                s.bind((ip, port))
+            except OSError:
+                return proto, port
+    return None
+
+
+def lan_port_owner(ip, proto, port):
+    """Portu bu adreste tutan program. 127.0.0.53'teki systemd-resolved gibi çakışmayanlar atlanır."""
+    try:
+        out = subprocess.run(["ss", "-lnpH", "-u" if proto == "udp" else "-t", f"sport = :{port}"], capture_output=True, text=True).stdout
+    except OSError:
+        return ""
+    for line in out.splitlines():
+        local = next((t for t in line.split() if t.endswith(f":{port}")), "")
+        if local.rsplit(":", 1)[0].split("%")[0] in ("0.0.0.0", "*", "[::]", ip):
+            found = re.search(r'users:\(\("([^"]+)",pid=(\d+)', line)
+            if found:
+                return f"{found.group(1)} (PID {found.group(2)})"
+    return ""
+
+
+def command_output(*cmd):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=10, env=dict(os.environ, LC_ALL="C")).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def firewall_commands(points, remove=False):
+    """Açık güvenlik duvarı için kullanıcının çalıştıracağı komutlar. Yalnızca ev ağına izin verir. Hiçbir kural değiştirilmez."""
+    lines = []
+    if "Status: active" in command_output("ufw", "status"):
+        for _, p in points:
+            for proto, ports in (("udp", "53"), ("tcp", "53,443")):
+                lines.append(f"sudo ufw {'delete ' if remove else ''}allow proto {proto} from {p.network} to any port {ports}")
+    if command_output("firewall-cmd", "--state") == "running":
+        for name, p in points:
+            zone = command_output("firewall-cmd", f"--get-zone-of-interface={name}")
+            where = f" --zone={zone}" if re.fullmatch(r"[\w-]+", zone) else ""
+            for port, proto in ((53, "udp"), (53, "tcp"), (443, "tcp")):
+                lines.append(f"sudo firewall-cmd --permanent{where} --{'remove' if remove else 'add'}-rich-rule="
+                             f"'rule family=\"ipv4\" source address=\"{p.network}\" port port=\"{port}\" protocol=\"{proto}\" accept'")
+        lines.append("sudo firewall-cmd --reload")
+    return lines if points else []
+
+
+def print_firewall_help(points, remove=False):
+    lines = firewall_commands(points, remove)
+    if not lines:
+        return
+    if remove:
+        print("[i] Güvenlik duvarına Ev Modu için izin eklediysen şu komutlarla silebilirsin:")
+    else:
+        print("[!] Güvenlik duvarı açık. Cihazların bağlanabilmesi için şu komutları çalıştır (yalnızca ev ağına izin verir):")
+    for line in lines:
+        print("    " + line)
+
+
+def print_lan_status():
+    if not lan_enabled():
+        print("  Ev Modu    : kapalı")
+        return
+    points = find_lan_points()
+    ready = [str(p.ip) for _, p in points if lan_answers(str(p.ip))]
+    if ready:
+        print(f"  Ev Modu    : açık · cihazlarda DNS olarak {' veya '.join(ready)} yaz")
+    elif not points:
+        print("  Ev Modu    : açık ama modeme bağlı bir ev ağı bulunamadı")
+    else:
+        print("  Ev Modu    : açık ama cevap vermiyor. Nedeni için: ./emydpi.sh log")
+
+
+def lan(op="list"):
+    if op not in ("on", "off"):
+        print_lan_status()
+        if not lan_enabled():
+            print("[i] Açmak için: sudo ./emydpi.sh lan on")
+        return 0
+    if os.geteuid() != 0:
+        print("[!] Ev Modunu değiştirmek için root/sudo yetkisi gerekir.")
+        return 1
+    points = find_lan_points()
+    if op == "off":
+        was_on = lan_enabled()
+        save_lan(False)
+        if service_active():
+            subprocess.run(["systemctl", "restart", "emydpi.service"], check=False)
+            if not wait_listening(443):
+                print("[!] Servis yeniden başlamadı. Nedeni: sudo journalctl -u emydpi.service -n 30 --no-pager")
+                return 7
+        print("[+] Ev Modu kapalı.")
+        if was_on:
+            print(LAN_REVERT_NOTE)
+            print_firewall_help(points, remove=True)
+        return 0
+
+    if not points:
+        print("[!] Modeme bağlı bir ev ağı bulunamadı, Ev Modu açılmadı.")
+        print("[i] Bilgisayarı kabloyla veya Wi-Fi ile modeme bağla. VPN, Docker ve sanal ağlar kullanılmaz.")
+        return 5
+    ips = [str(p.ip) for _, p in points]
+    usable = []
+    for ip in ips:
+        busy = None if lan_answers(ip) else lan_busy_port(ip)
+        if not busy:
+            usable.append(ip)
+            continue
+        owner = lan_port_owner(ip, *busy)
+        print(f"[!] {ip} adresinde {busy[1]} portunu başka bir program kullanıyor" + (f": {owner}" if owner else "."))
+        if busy[1] == LAN_DNS_PORT:
+            print("[i] Pi-hole, dnsmasq ve AdGuard Home gibi DNS programları bu portu kullanır. Ev Modu onlarla aynı bilgisayarda çalışamaz.")
+        print(f"[i] Hangi program olduğunu görmek için: sudo ss -lntup 'sport = :{busy[1]}'")
+    if not usable:
+        print("[!] Ev Modu açılmadı. EMYDPI bu bilgisayarda çalışmaya devam ediyor." if service_active() else "[!] Ev Modu açılmadı.")
+        return 4
+
+    os.makedirs(INSTALL_DIR, exist_ok=True)
+    save_lan(True)
+    if not os.path.exists(SERVICE_PATH):
+        print("[+] Ev Modu ayarı kaydedildi.")
+        print("[i] EMYDPI'yi kurduğunda çalışır: sudo ./emydpi.sh install")
+        return 0
+    if not service_active():
+        print("[+] Ev Modu ayarı kaydedildi.")
+        print("[i] EMYDPI şu an durdurulmuş. Başlattığında çalışır: sudo ./emydpi.sh start")
+        return 0
+    subprocess.run(["systemctl", "restart", "emydpi.service"], check=False)
+    end = time.monotonic() + 8
+    ready = []
+    while not ready and time.monotonic() < end:
+        ready = [ip for ip in usable if lan_answers(ip)]
+        if not ready:
+            time.sleep(0.3)
+    if not ready:
+        print("[!] Ev Modu ayarı açıldı ama cevap vermiyor. Nedeni için: ./emydpi.sh log")
+        print("[i] EMYDPI'yi yeni güncellediysen önce kurulumu yenile: sudo ./emydpi.sh install")
+        return 7
+    print("[+] Ev Modu açık.")
+    print(f"    Adres: {' veya '.join(ready)}")
+    print("[i] PS5, Xbox, TV veya iPhone'un ağ ayarında cihazda DNS olarak bu adresi yaz. İkinci DNS'i boş bırak.")
+    print(f"[i] Cihaz cihaz anlatım: {LAN_GUIDE}")
+    print("[!] Bu bilgisayar kapanırsa ayarladığın cihazlarda internet durur. Hep açık kalsın ve uyumasın.")
+    print("[i] Adres değişmesin diye modeminde bu bilgisayara sabit adres ver (statik DHCP).")
+    print_firewall_help(points)
+    return 0
+
+
 def status():
     hosts_on = BEGIN_MARK in read_hosts()
     res = subprocess.run(["systemctl", "is-active", "emydpi.service"], capture_output=True, text=True)
@@ -1128,6 +1727,7 @@ def status():
     print(f"  /etc/hosts : {'aktif' if hosts_on else 'yok'}")
     print(f"  Servis     : {svc_state}")
     print(f"  Son yöntem : {STRATEGIES[LEARNED_IDX]}")
+    print_lan_status()
     if hosts_on and svc_state != "active":
         print("[!] Yönlendirme açık ama servis çalışmıyor: Discord/Roblox bağlanamaz. Başlatmak için: sudo ./emydpi.sh start")
         print("[i] Başlamıyorsa nedeni: sudo journalctl -u emydpi.service -n 30 --no-pager")
@@ -1136,13 +1736,17 @@ def status():
 
 def main():
     p = argparse.ArgumentParser(description=f"EMYDPI {VERSION} (Linux / Fedora)")
-    p.add_argument("action", nargs="?", default="status", choices=["install", "uninstall", "start", "stop", "status", "test", "log", "run", "sites"])
-    p.add_argument("site_op", nargs="?", default="list", choices=["list", "add", "remove", "enable", "disable"])
+    p.add_argument("action", nargs="?", default="status", choices=["install", "uninstall", "start", "stop", "status", "test", "log", "run", "sites", "lan"])
+    p.add_argument("site_op", nargs="?", default="list", choices=["list", "add", "remove", "enable", "disable", "on", "off", "status"])
     p.add_argument("site", nargs="?", default="")
     p.add_argument("--mode", default="auto", choices=["auto"] + STRATEGIES)
     p.add_argument("--services", default="Discord,Roblox")
     p.add_argument("--port", type=int, default=443)
     args = p.parse_args()
+    if args.action == "sites" and args.site_op in ("on", "off", "status"):
+        p.error("sites ile kullanılabilenler: list, add, remove, enable, disable")
+    if args.action == "lan" and args.site_op not in ("list", "status", "on", "off"):
+        p.error("lan ile kullanılabilenler: on, off, status")
     svcs = tuple(s.strip() for s in args.services.split(",") if s.strip() in SERVICE_DOMAINS) or ("Discord", "Roblox")
 
     if args.action == "install":
@@ -1152,7 +1756,10 @@ def main():
     elif args.action == "start":
         sys.exit(subprocess.run(["systemctl", "start", "emydpi.service"]).returncode)
     elif args.action == "stop":
-        sys.exit(subprocess.run(["systemctl", "stop", "emydpi.service"]).returncode)
+        code = subprocess.run(["systemctl", "stop", "emydpi.service"]).returncode
+        if code == 0 and lan_enabled():
+            print("[!] Ev Modunu kullanan cihazlarda EMYDPI yeniden başlayana kadar internet çalışmaz.")
+        sys.exit(code)
     elif args.action == "status":
         sys.exit(status())
     elif args.action == "test":
@@ -1164,6 +1771,8 @@ def main():
             print("[i] Henüz kayıt yok.")
     elif args.action == "sites":
         sys.exit(sites(args.site_op, args.site))
+    elif args.action == "lan":
+        sys.exit(lan(args.site_op))
     elif args.action == "run":
         run_proxy(args.port, args.mode, svcs)
 

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>EMYDPI'ye ekle</title>
+<style>
+  :root { color-scheme: light dark; --zemin: #fff; --kutu: #f3f3f3; --yazi: #111; --soluk: #666; --dugme: #111; --dugme-yazi: #fff; }
+  @media (prefers-color-scheme: dark) {
+    :root { --zemin: #161616; --kutu: #242424; --yazi: #f5f5f5; --soluk: #a3a3a3; --dugme: #f5f5f5; --dugme-yazi: #111; }
+  }
+  * { box-sizing: border-box; }
+  body { width: 300px; margin: 0; padding: 16px; background: var(--zemin); color: var(--yazi); font: 14px/1.45 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  header img { width: 22px; height: 22px; }
+  #site { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--kutu); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  #mesaj { margin: 12px 0 0; }
+  #ekle { width: 100%; margin-top: 14px; padding: 11px; border: 0; border-radius: 14px; background: var(--dugme); color: var(--dugme-yazi); font: inherit; font-weight: 600; cursor: pointer; }
+  #ekle:hover { opacity: .85; }
+  #ekle:focus-visible { outline: 2px solid var(--soluk); outline-offset: 2px; }
+  #ipucu { margin: 12px 0 0; color: var(--soluk); font-size: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <header><img src="simge.png" alt="">EMYDPI'ye ekle</header>
+  <p id="site" hidden></p>
+  <p id="mesaj" role="status"></p>
+  <button id="ekle" type="button" hidden>EMYDPI'ye ekle</button>
+  <p id="ipucu" hidden>Bir şey açılmadıysa: EMYDPI 3.0 bilgisayarında kurulu olmalı.</p>
+  <script src="popup.js"></script>
+</body>
+</html>

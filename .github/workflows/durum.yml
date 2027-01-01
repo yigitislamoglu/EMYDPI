@@ -1,0 +1,35 @@
+name: Durum sayfası
+
+# durum-bildirimi etiketli kayıtları sayar ve docs/DURUM.md içindeki tabloyu yeniler.
+# Her gün de çalışır: 60 günü geçen bildirimler tablodan düşer.
+on:
+  issues:
+    types: [opened]
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: durum
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    if: github.event_name != 'issues' || contains(github.event.issue.labels.*.name, 'durum-bildirimi')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Betiği al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+
+      - name: Tabloyu yenile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/durum.js

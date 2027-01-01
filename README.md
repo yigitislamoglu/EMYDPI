@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/yigitislamoglu/EMYDPI/releases/latest"><img src="https://img.shields.io/github/v/release/yigitislamoglu/EMYDPI?style=for-the-badge&color=5865F2&label=S%C3%BCr%C3%BCm" alt="Son sürüm"></a>
+  <a href="https://github.com/yigitislamoglu/EMYDPI/releases/latest"><img src="https://img.shields.io/github/v/release/yigitislamoglu/EMYDPI?style=for-the-badge&color=14161F&label=S%C3%BCr%C3%BCm" alt="Son sürüm"></a>
   <a href="https://github.com/yigitislamoglu/EMYDPI/releases"><img src="https://img.shields.io/github/downloads/yigitislamoglu/EMYDPI/total?style=for-the-badge&color=14161F&label=%C4%B0ndirme" alt="Toplam indirme"></a>
   <a href="https://github.com/yigitislamoglu/EMYDPI"><img src="https://img.shields.io/github/stars/yigitislamoglu/EMYDPI?style=for-the-badge&color=14161F&label=Y%C4%B1ld%C4%B1z" alt="Yıldız"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lisans-MIT-14161F?style=for-the-badge" alt="MIT lisansı"></a>
@@ -16,6 +16,7 @@ EMYDPI, Türkiye'de Discord, Roblox ve Wattpad'e bağlanmanı kolaylaştıran ü
 | Cihazın | İndir | Nasıl kurulur? |
 | --- | --- | --- |
 | **Windows 10 / 11** | **[EMYDPI.zip](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip)** | İndir, klasöre çıkar, **EMYDPI.bat**'ı aç, **Kur**'a bas |
+| **Windows, tek tıkla** | **[EMYDPI-Kur.bat](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Kur.bat)** | İndir, aç, izin ver. Gerisini kendisi yapar |
 | **Android 10+** | **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.0.0/EMYDPI-Android.apk)** | İndir, yükle, **Başlat**'a dokun |
 | **Linux** | [EMYDPI-Linux.tar.gz](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz) | [Üç satır komut](docs/KURULUM.md#linux) |
 | **macOS 13+** (beta) | [Apple Silicon](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-arm64.dmg) · [Intel](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-x86_64.dmg) | [macOS sayfası](macos/README.md) |
@@ -34,15 +35,23 @@ Adım adım anlatım: **[Kurulum rehberi](docs/KURULUM.md)** · Takıldıysan: *
 3. **Kur**'a bas ve bitmesini bekle.
 4. Discord veya Roblox açıksa kapatıp yeniden aç.
 
-EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinden başlar. Paneli açmak için yine **EMYDPI.bat**'ı kullan.
+EMYDPI arka planda çalışır ve bilgisayar açılınca kendiliğinden başlar. Paneli masaüstündeki **EMYDPI** kısayolundan açarsın.
 
 Kurulumdan sonra panelde yapabileceklerin:
 
 | Ne istiyorsun? | Nerede? |
 | --- | --- |
-| Başka bir siteyi açmak | **Siteler** sayfası: adresi yaz, **Denetle** ile bak, **Ekle**'ye bas |
+| Başka bir siteyi açmak | **Siteler** sayfası: adresi yaz, **Denetle** ile bak, **Ekle**'ye bas. Steam, Epic ve Imgur hazır paket olarak gelir |
+| Tarayıcıda girdiğim her site açılsın | **Durum → Neler açılsın? → Tüm siteler** |
+| Bir şey açılmıyor, ne yapayım? | **Yardım** sayfasında neyin açılmadığını seç, adım adım çözer |
+| Pingim neden yüksek? | **Test → Ping testi** |
+| Site listeni arkadaşınla paylaşmak | **Siteler → Listemi paylaş**, o da **Kodla ekle**'ye basar |
+| Discord'da sese girememek | **Test → Ses testi** nedenini söyler |
+| Discord'u hiç indirememek | **Ayarlar → Bakım → Discord'u kur** |
 | EMYDPI yalnızca istediğimde çalışsın | **Durum → Bilgisayar açılınca → Ben başlatırım**, sonra **Değişikliği uygula** |
+| PS5, Xbox, iPhone veya TV'de kullanmak | **Ev Modu** sayfası: cihazını seç, adımları yap. Ayrıntı: [Ev Modu rehberi](docs/EV-MODU.md) |
 | Wattpad'i açmak ya da bir servisi kapatmak | **Durum** sayfasındaki anahtar, sonra **Değişikliği uygula** |
+| İngilizce panel, renk, küçük pencere | **Ayarlar → Görünüm** |
 | Güncellemek | Yeni sürüm çıkınca panelin üstündeki düğmeye bas, **Şimdi güncelle** de |
 | EMYDPI'nin neyi değiştirdiğini görmek | **Ayarlar → Değişiklikler** |
 | Her şeyi eski hâline getirmek | **Ayarlar → Değişiklikler → Geri al** |
@@ -52,7 +61,7 @@ Kurulumdan sonra panelde yapabileceklerin:
 
 **Pakette `.exe` yok.** İndirdiğin her şey açıp okuyabileceğin metin dosyalarıdır. Arka plan hizmeti, kurulum sırasında bu dosyalardan senin bilgisayarında oluşturulur.
 
-<p align="center"><img src="assets/gui.png" alt="EMYDPI panelinin Durum sayfası: ortada büyük güç düğmesi, Discord, Roblox, Wattpad ve Sitelerim kutuları, son olaylar ve açılış seçimi" width="720"></p>
+<p align="center"><img src="assets/gui.png" alt="EMYDPI panelinin Durum sayfası: sağda büyük güç düğmesi, Tüm siteler, Discord, Roblox, Wattpad ve Sitelerim anahtarları, son olaylar ve açılış seçimi" width="720"></p>
 
 ### Android 10 ve üzeri
 
@@ -88,11 +97,13 @@ Uyarı yanlış da olabilir, eline sahte bir dosya geçmiş de olabilir. **Antiv
 
 ## Neler yapar?
 
-- **Sadece seçtiğin servisler ve eklediğin siteler.** Diğer siteler ve uygulamalar EMYDPI'den geçmez.
+- **Sadece seçtiğin servisler ve eklediğin siteler.** Diğer siteler ve uygulamalar EMYDPI'den geçmez. İstersen **Tüm siteler** ile tarayıcının tamamını geçirebilirsin. (Windows)
 - **Kendi siteni ekleyebilirsin.** Eklemeden önce **Denetle**, sitenin neden açılmadığını ve EMYDPI'nin açıp açamayacağını söyler. (Windows ve Linux)
 - **İstersen yalnızca sen başlatınca çalışır.** Kapalıyken internetin hiç kurulmamış gibi davranır. (Windows)
 - **Ne değiştirdiğini gösterir.** Bilgisayarında dokunduğu her şey tek sayfada yazar, tek düğmeyle geri alınır. (Windows)
-- **Yöntemi kendisi bulur.** 19 bağlantı yöntemini hattında dener, çalışanı kaydeder.
+- **Yöntemi kendisi bulur.** 19 bağlantı yöntemini hattında dener, çalışanların en hızlısını kaydeder.
+- **Kendini onarır.** Yöntem bir gün çalışmazsa yenisini bulur ve haber verir. Her ağ için çalışanı ayrı hatırlar. (Windows)
+- **Konsol, iPhone ve TV'yi de taşır.** Ev Modu açıkken evdeki cihazlar bilgisayarını kullanır. (Windows ve Linux)
 - **Discord uygulamasının güncellemesini de taşır.** Tarayıcıda açılıp uygulamada takılan hatlar için ayrı bir güncelleme köprüsü vardır.
 - **Hesabına dokunmaz.** Mesajlarını ve şifreni okuyamaz, bilgisayarına sertifika kurmaz.
 
@@ -119,7 +130,7 @@ Uyarı yanlış da olabilir, eline sahte bir dosya geçmiş de olabilir. **Antiv
 <details>
 <summary><b>Bu bir VPN mi? Pingim artar mı?</b></summary>
 
-Uzak bir sunucudan geçmezsin. Android'de sistemin VPN özelliği kullanılır ama yalnızca trafiği telefonun içindeki EMYDPI'ye vermek için. Windows ve Linux'ta oyunların UDP trafiği EMYDPI'den geçmez. Testteki "ms" değeri bağlantı kurma süresidir, oyun içi ping değildir.
+Uzak bir sunucudan geçmezsin. Android'de sistemin VPN özelliği kullanılır ama yalnızca trafiği telefonun içindeki EMYDPI'ye vermek için. Windows ve Linux'ta oyunların UDP trafiği EMYDPI'den geçmez. **Ping testi** gecikmenin nereden geldiğini bulur ama oyun sunucusuna olan uzaklığı kısaltamaz. Bağlantı testindeki "ms" değeri bağlantı kurma süresidir, oyun içi ping değildir.
 
 </details>
 
@@ -142,7 +153,7 @@ Panelde **Ayarlar → Bakım → EMYDPI'yi kaldır**'a bas, sonra klasörü sil.
 <details>
 <summary><b>iPhone'da çalışır mı?</b></summary>
 
-Hayır, iPhone sürümü yok.
+iPhone uygulaması yok. Evdeyken Windows veya Linux bilgisayarındaki **Ev Modu** ile kullanabilirsin: bilgisayarın açık ve aynı Wi-Fi'de olmalı. Dışarıda ya da mobil veride çalışmaz. Adımlar: [Ev Modu rehberi](docs/EV-MODU.md)
 
 </details>
 
@@ -171,7 +182,8 @@ Windows'ta **Ayarlar → Değişiklikler** sayfasında tek tek yazar: `hosts` sa
 
 - Mesajlaşma ve giriş trafiğinin şifresi EMYDPI'de çözülmez. Bağlantı senin uygulamanla servis arasında şifreli kalır.
 - **Tek istisna Discord güncelleme dosyalarıdır.** Köprü bunları sunucu sertifikasını doğrulayarak indirir ve bilgisayarının içinden Discord'a verir. Hesap verisi içermezler.
-- Telemetri yoktur. Panel yalnızca yeni sürüm var mı diye GitHub'a bakar.
+- Telemetri yoktur. Panel yeni sürüm var mı diye GitHub'a bakar, hizmet de günde bir kez operatör tariflerini oradan okur. İkincisi **Ayarlar → Genel**'den kapatılabilir.
+- Haftalık özet ve ağ hafızası bilgisayarından çıkmaz. Ağlar adlarıyla değil, geri çevrilemeyen bir özetle kaydedilir.
 - Günlükler cihazında kalır. Rapor paylaşmadan önce içeriğini gözden geçir.
 - Windows'ta `hosts` kayıtları, seçili servislere özel DNS kuralları ve bir Windows hizmeti eklenir. Hepsi panelde **Ayarlar → Değişiklikler** sayfasında görünür, **Geri al** ya da kaldırma ile geri alınır.
 - Eklediğin sitelerin listesi yalnızca bilgisayarında durur ve bağlantı raporuna yazılmaz.
@@ -185,7 +197,9 @@ Programın tamamı bu depoda, istediğin dosyayı açıp okuyabilirsin:
 | [emydpi-proxy.cs](emydpi-proxy.cs) | Bağlantı motoru: yöntemler, şifreli DNS, Discord güncelleme köprüsü |
 | [emydpi-service.cs](emydpi-service.cs) | Windows hizmeti ve bildirim alanı simgesi |
 | [emydpi.ps1](emydpi.ps1) · [emydpi-service-install.ps1](emydpi-service-install.ps1) | Kurma, kaldırma, onarma ve bağlantı testi |
-| [emydpi-gui.ps1](emydpi-gui.ps1) | Panel |
+| [emydpi-gui.ps1](emydpi-gui.ps1) · [emydpi-dil.txt](emydpi-dil.txt) | Panel ve İngilizce metinleri |
+| [tarifler.txt](tarifler.txt) | Operatöre göre önce denenecek yöntemler |
+| [eklenti/](eklenti) | İsteğe bağlı tarayıcı eklentisi |
 | [android/](android) · [linux/](linux) · [macos/](macos) | Diğer platformlar |
 
 Windows paketinde derlenmiş dosya bulunmaz, kurulumda çalışan kod burada gördüğün koddur. Kurulum, her değişiklikte temiz bir Windows'a kurulup kaldırılarak [GitHub Actions](https://github.com/yigitislamoglu/EMYDPI/actions)'ta denenir. Android uygulaması da orada bu koddan derlenir: [derleme adımları](android/README.md#kaynaktan-derleme).
@@ -194,6 +208,6 @@ Bağlantının nasıl çalıştığını merak ediyorsan: **[EMYDPI nasıl çal�
 
 ## Bağlantılar
 
-[Kurulum rehberi](docs/KURULUM.md) · [Sorun çözme](docs/SORUN-COZME.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Tüm sürümler](https://github.com/yigitislamoglu/EMYDPI/releases) · [Sorun bildir](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose)
+[Kurulum rehberi](docs/KURULUM.md) · [Ev Modu](docs/EV-MODU.md) · [Sorun çözme](docs/SORUN-COZME.md) · [Hangi operatörde çalışıyor?](docs/DURUM.md) · [Tarayıcı eklentisi](docs/EKLENTI.md) · [Paketi doğrula](docs/DOGRULAMA.md) · [Değişiklik günlüğü](CHANGELOG.md) · [Tüm sürümler](https://github.com/yigitislamoglu/EMYDPI/releases) · [Sorun bildir](https://github.com/yigitislamoglu/EMYDPI/issues/new/choose)
 
 <sub>EMYDPI'nin Discord, Roblox veya Wattpad ile bağlantısı yoktur. [MIT lisansı](LICENSE) © Yiğit Can İslamoğlu</sub>

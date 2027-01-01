@@ -91,6 +91,24 @@ jobs:
           if bash linux/emydpi.sh sites | grep -q 'example.com'; then echo 'site not removed'; exit 1; fi
           echo 'PASS added site'
 
+      - name: Home mode
+        run: |
+          out=$(sudo bash linux/emydpi.sh lan on); echo "$out"
+          ip=$(echo "$out" | grep -oP 'Adres: \K[0-9.]+')
+          [ "$(dig +short +time=5 A discord.com @"$ip")" = "$ip" ]
+          real=$(dig +short +time=5 A example.com @"$ip"); echo "example.com $real"
+          [ -n "$real" ]; [ "$real" != "$ip" ]
+          result=$(curl -s -o /dev/null -w '%{http_code} %{remote_ip}' --max-time 25 --resolve "discord.com:443:$ip" https://discord.com/api/v10/gateway)
+          echo "discord.com $result"
+          [ "$result" = "200 $ip" ]
+          if curl -s -o /dev/null --max-time 15 --resolve "example.com:443:$ip" https://example.com/; then echo 'other site relayed'; exit 1; fi
+          bash linux/emydpi.sh lan | grep -q "$ip"
+          sudo bash linux/emydpi.sh lan off
+          if dig +short +time=2 +tries=1 A discord.com @"$ip" | grep -qxF "$ip"; then echo 'still answering'; exit 1; fi
+          result=$(curl -s -o /dev/null -w '%{http_code} %{remote_ip}' --max-time 25 https://discord.com/api/v10/gateway)
+          [ "$result" = '200 127.0.0.1' ]
+          echo 'PASS home mode'
+
       - name: Status and connection test
         run: |
           bash linux/emydpi.sh status
@@ -103,3 +121,9 @@ jobs:
           ! grep -q EMYDPI /etc/hosts
           [ ! -e /etc/systemd/system/emydpi.service ]
           echo 'PASS removed'
+
+      - name: Service log
+        if: failure()
+        run: |
+          systemctl status emydpi.service --no-pager || true
+          sudo journalctl -u emydpi.service -n 60 --no-pager

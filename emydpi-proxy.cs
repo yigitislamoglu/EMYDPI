@@ -29,7 +29,7 @@ using System.Threading.Tasks;
 
 public static class EmyProxy
 {
-    public const string Version = "2.9.0";
+    public const string Version = "3.0.0";
     public static int UpdateBridgePort = 44380;
 
     static readonly object LogLock = new object();
@@ -184,7 +184,8 @@ public static class EmyProxy
 
     static bool IsLive(TcpListener l)
     {
-        if (RunningSites == l || RunningLegacy == l) return true;
+        if (RunningLegacy == l) return true;
+        lock (RunningSites) if (RunningSites.Contains(l)) return true;
         lock (RunningPool) return RunningPool.Contains(l);
     }
 
@@ -257,10 +258,16 @@ public static class EmyProxy
         string dir = Path.GetDirectoryName(logPath);
         StatePath = Path.Combine(dir, "emydpi-strategy.txt");
         DnsPath = Path.Combine(dir, "emydpi-dns.txt");
+        NetsPath = Path.Combine(dir, "emydpi-aglar.txt");
+        EventPath = Path.Combine(dir, "emydpi-olay.txt");
+        StatsPath = Path.Combine(dir, "emydpi-ozet.txt");
+        LanAddressPath = Path.Combine(dir, "emydpi-evadres.txt");
+        RecipePath = Path.Combine(dir, "emydpi-tarif.txt");
         // Kurulu hizmette liste, hizmet hesabının yazamadığı program klasöründe durur.
         string parent = Path.GetDirectoryName(dir);
         SitesPath = parent != null && File.Exists(Path.Combine(parent, "service.conf"))
             ? Path.Combine(parent, SitesFileName) : Path.Combine(dir, SitesFileName);
+        RecipeSeed = Path.Combine(Path.GetDirectoryName(SitesPath), "tarifler.txt");
         // .NET Framework 4.7+ SystemDefault. DNS ve tanı istekleri için işletim sistemi seçer.
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)0;
         ServicePointManager.DefaultConnectionLimit = 32;
@@ -274,7 +281,7 @@ public static class EmyProxy
     static volatile TcpListener RunningListener;
     static volatile TcpListener RunningUpdateBridge;
     static volatile Socket RunningDns;
-    static volatile TcpListener RunningSites;
+    static readonly List<TcpListener> RunningSites = new List<TcpListener>();
     static volatile TcpListener RunningLegacy;
 
     // EMYDPI'nin kendi yerel adresi. 127.0.0.1 kullanılmadığı için 443'te çalışan yerel web sunucularıyla
@@ -285,14 +292,43 @@ public static class EmyProxy
     // *.roblox.com sertifikasına bakıp tek bağlantıyı paylaşır ve sayfayı yanlış sunucudan ister (404). Bu yüzden
     // ikinci bir yerel adres kullanırlar. Liste emydpi.ps1 içindeki $SiteDomains ile aynı olmalı.
     public const string SiteIp = "127.53.53.54";
-    static readonly HashSet<string> SiteHosts = new HashSet<string> {
+    // Her ad kendi adresini alır: ilki SiteIp, sonrakiler sırayla 127.53.53.80 ve üstü. Sıra değişmemeli, sona eklenir.
+    static readonly string[] SiteHosts = {
         "create.roblox.com", "devforum.roblox.com", "events.roblox.com", "blog.roblox.com", "corp.roblox.com",
-        "talent.roblox.com", "about.roblox.com", "careers.roblox.com", "en.help.roblox.com", "support.wattpad.com"
+        "talent.roblox.com", "about.roblox.com", "careers.roblox.com", "en.help.roblox.com", "support.wattpad.com",
+        "clientsettingscdn.roblox.com", "translations-cdn.roblox.com", "advertise.roblox.com", "setup.roblox.com"
     };
+    public const int SiteFirst = 80, OtherFirst = 100, OtherCount = 20;
+    static string SiteAddress(int index) { return index == 0 ? SiteIp : "127.53.53." + (SiteFirst + index - 1); }
+
+    // Listede olmayan Roblox adları: sunucusu Roblox'un kendi ağında (128.116.x.x) değilse ayrı yerel adres alır.
+    static int otherNext;
+    static readonly Dictionary<string, int> OtherSlot = new Dictionary<string, int>();
+    static string OtherAddress(string host, string[] real)
+    {
+        if (!host.EndsWith(".roblox.com") || real == null || real.Length == 0) return MainIp;
+        foreach (string ip in real) if (ip.StartsWith("128.116.")) return MainIp;
+        lock (OtherSlot)
+        {
+            int slot;
+            if (!OtherSlot.TryGetValue(host, out slot))
+            {
+                if (OtherSlot.Count > 4000) OtherSlot.Clear();
+                slot = otherNext++ % OtherCount;
+                OtherSlot[host] = slot;
+            }
+            return "127.53.53." + (OtherFirst + slot);
+        }
+    }
+
     static string LocalAddressOf(string host)
     {
         string site = CustomSiteOf(host);
-        if (site == null) return SiteHosts.Contains(host) ? SiteIp : MainIp;
+        if (site == null)
+        {
+            int index = Array.IndexOf(SiteHosts, host);
+            return index < 0 ? MainIp : SiteAddress(index);
+        }
         if (host == site || host == "www." + site) return PoolIp(0);
         lock (PoolSlot)
         {
@@ -320,13 +356,22 @@ public static class EmyProxy
         try { if (RunningListener != null) RunningListener.Stop(); } catch { }
         try { if (RunningUpdateBridge != null) RunningUpdateBridge.Stop(); } catch { }
         try { if (RunningDns != null) RunningDns.Close(); } catch { }
-        try { if (RunningSites != null) RunningSites.Stop(); } catch { }
+        lock (RunningSites)
+        {
+            foreach (TcpListener l in RunningSites) try { l.Stop(); } catch { }
+            RunningSites.Clear();
+        }
         try { if (RunningLegacy != null) RunningLegacy.Stop(); } catch { }
         lock (RunningPool)
         {
             foreach (TcpListener l in RunningPool) try { l.Stop(); } catch { }
             RunningPool.Clear();
         }
+        TcpListener any = RunningAny;
+        RunningAny = null;
+        try { if (any != null) any.Stop(); } catch { }
+        SyncLan();
+        FlushStats();
     }
 
     public static void Run(int port, string mode, string logPath, string dnsIp)
@@ -360,7 +405,11 @@ public static class EmyProxy
             if (port > 0) { StartSites(port); LoadCustomSites(); EnsurePool(port); WatchLegacy(port, listener); }
             if (UpdateBridgePort > 0 && (SelectedServices == null || Array.IndexOf(SelectedServices, "Discord") >= 0))
                 StartUpdateBridge(UpdateBridgePort);
+            if (AllSites) StartAny();
+            SyncLan();
+            StartCare(listener);
             if (mode == "auto") ThreadPool.QueueUserWorkItem(delegate { Tune(false); });
+            DataCentersDirect();        // ilk oyun açılmadan sonuç hazır olsun
             if (ready != null) ready();
             while (!Stopping)
             {
@@ -380,7 +429,7 @@ public static class EmyProxy
         {
             Stop();
             RunningListener = null;
-            RunningSites = null;
+            lock (RunningSites) RunningSites.Clear();
             RunningLegacy = null;
             RunningUpdateBridge = null;
             RunningDns = null;
@@ -391,15 +440,19 @@ public static class EmyProxy
 
     static void StartSites(int port)
     {
-        TcpListener sites = new TcpListener(IPAddress.Parse(SiteIp), port);
-        try { sites.Start(64); }
-        catch (Exception e)
+        List<string> wanted = new List<string>();
+        for (int i = 0; i < SiteHosts.Length; i++) wanted.Add(SiteAddress(i));
+        for (int i = 0; i < OtherCount; i++) wanted.Add("127.53.53." + (OtherFirst + i));
+        string error = null;
+        foreach (string ip in wanted)
         {
-            Log("[!] " + SiteIp + ":" + port + " açılamadı, create.roblox.com gibi siteler açılmayabilir: " + e.Message);
-            return;
+            TcpListener l = new TcpListener(IPAddress.Parse(ip), port);
+            try { l.Start(64); }
+            catch (Exception e) { if (error == null) error = ip + ":" + port + " açılamadı, create.roblox.com gibi siteler açılmayabilir: " + e.Message; continue; }
+            lock (RunningSites) RunningSites.Add(l);
+            AcceptOn(l);
         }
-        RunningSites = sites;
-        AcceptOn(sites);
+        if (error != null) Log("[!] " + error);
     }
 
     // Dinleyici durdurulana kadar bağlantıları alır.
@@ -517,6 +570,8 @@ public static class EmyProxy
         {
             Thread.Sleep(2000);
             if (my != netVersion) return;
+            Interlocked.Exchange(ref dataCenterDirect, 0);
+            CheckDataCenters();
             lock (HostLearned)
             {
                 HostLearned.Clear();
@@ -526,6 +581,7 @@ public static class EmyProxy
                 for (int i = 0; i < FailStreak.Length; i++) FailStreak[i] = 0;
             }
             GoodResolver = PreferredResolver;
+            SyncLan();
             LogOnce("net", 10, "[i] Ağ değişti (Wi-Fi, modem veya VPN). Bağlantı yeniden kontrol ediliyor.");
             if (Mode == "auto") Tune(false);
         });
@@ -560,6 +616,7 @@ public static class EmyProxy
         }
         catch { }
         if (changed) Log("[i] Bu hatta işe yarayan yöntem kaydedildi: " + Strategies[i]);
+        RememberNetwork(i);
     }
 
     static bool ReadExact(Stream s, byte[] buf, int off, int len)
@@ -726,12 +783,17 @@ public static class EmyProxy
     static int dnsId = new Random().Next(1, 60000);
     static string[] QueryOne(int r, string host, int type, out int ttl)
     {
+        int id = Resolvers[r].StartsWith("udp://") ? Interlocked.Increment(ref dnsId) & 0xFFFF : 0;
+        return ParseAnswer(Exchange(r, BuildQuery(host, type, id)), type, out ttl);
+    }
+
+    // Hazır bir DNS sorgusunu seçilen sunucuya yollar, cevabı olduğu gibi döndürür.
+    static byte[] Exchange(int r, byte[] q)
+    {
         string url = Resolvers[r];
         if (url.StartsWith("udp://"))
         {
             string[] hp = url.Substring(6).Split(':');
-            int id = Interlocked.Increment(ref dnsId) & 0xFFFF;
-            byte[] q = BuildQuery(host, type, id);
             using (UdpClient u = new UdpClient(AddressFamily.InterNetwork))
             {
                 u.Client.ReceiveTimeout = 2500;
@@ -740,10 +802,10 @@ public static class EmyProxy
                 IPEndPoint ep = null;
                 byte[] a = u.Receive(ref ep);
                 if (a.Length < 12 || a[0] != q[0] || a[1] != q[1]) throw new IOException("dns id");
-                return ParseAnswer(a, type, out ttl);
+                return a;
             }
         }
-        string dns = Convert.ToBase64String(BuildQuery(host, type, 0)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        string dns = Convert.ToBase64String(q).TrimEnd('=').Replace('+', '-').Replace('/', '_');
         HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url + "?dns=" + dns);
         req.Accept = "application/dns-message";
         req.Timeout = 2500;
@@ -754,7 +816,7 @@ public static class EmyProxy
         using (MemoryStream ms = new MemoryStream())
         {
             s.CopyTo(ms);
-            return ParseAnswer(ms.ToArray(), type, out ttl);
+            return ms.ToArray();
         }
     }
 
@@ -839,6 +901,45 @@ public static class EmyProxy
         if ((o[0] == 169 && o[1] == 254) || (o[0] == 192 && o[1] == 168)) return null;
         if ((o[0] == 172 && o[1] >= 16 && o[1] <= 31) || (o[0] == 100 && o[1] >= 64 && o[1] <= 127)) return null;
         return o[0] + "." + o[1] + "." + o[2] + "." + o[3];
+    }
+
+    // Roblox en yakın oyun sunucusunu bu adlara bağlanma süresinden bulur. Yerel adrese yönlenirlerse dünyanın öbür
+    // ucu da 15 ms görünür ve oyun uzak sunucuya düşebilir. Hat bu adları kesmiyorsa gerçek adresleri verilir.
+    static readonly string[] DataCenters = { "fra2-128-116-5-3", "ams2-128-116-21-3", "lhr4-128-116-31-3", "lga2-128-116-32-3" };
+    static int dataCenterDirect;            // 0 bilinmiyor, 1 doğrudan, -1 hat kesiyor
+    static long dataCenterNext;
+    static Func<string, int> DataCenterProbe = delegate (string host) { return Probe(host, EmbeddedAddress(host), "plain"); };
+    static bool DataCentersDirect()
+    {
+        int known = Thread.VolatileRead(ref dataCenterDirect);
+        long now = DateTime.UtcNow.Ticks, next = Interlocked.Read(ref dataCenterNext);
+        if (now >= next && Interlocked.CompareExchange(ref dataCenterNext, now + TimeSpan.TicksPerMinute, next) == next)
+            ThreadPool.QueueUserWorkItem(delegate { CheckDataCenters(); });
+        return known == 1;
+    }
+
+    static void CheckDataCenters()
+    {
+        int version = netVersion, open = 0, cut = 0;
+        Thread[] ts = new Thread[DataCenters.Length];
+        for (int i = 0; i < ts.Length; i++)
+        {
+            string host = DataCenters[i] + ".roblox.com";
+            ts[i] = new Thread(delegate ()
+            {
+                int ms = -2;
+                try { ms = DataCenterProbe(host); } catch { }
+                if (ms >= 0) Interlocked.Increment(ref open); else if (ms == -1) Interlocked.Increment(ref cut);
+            });
+            ts[i].IsBackground = true; ts[i].Start();
+        }
+        foreach (Thread t in ts) t.Join();
+        if (version != netVersion || open + cut == 0) return;       // ağ yok ya da değişti: sonraki soruda yeniden dene
+        int now = open >= 2 ? 1 : -1;
+        if (Interlocked.Exchange(ref dataCenterDirect, now) != now)
+            Log(now == 1 ? "[i] Roblox sunucu ölçümü doğrudan yapılıyor, en yakın sunucu doğru seçilir."
+                         : "[i] Operatör Roblox'un sunucu ölçümünü kesiyor, ölçüm EMYDPI üzerinden yapılacak.");
+        Interlocked.Exchange(ref dataCenterNext, DateTime.UtcNow.Ticks + (now == 1 ? 60 : 10) * TimeSpan.TicksPerMinute);
     }
 
     static string[] Resolve(string host)
@@ -955,7 +1056,11 @@ public static class EmyProxy
         }
     }
 
-    static byte[] AnswerDns(byte[] q, int n)
+    static byte[] AnswerDns(byte[] q, int n) { return AnswerDns(q, n, null); }
+
+    // lanIp doluysa soru ev ağındaki bir cihazdan gelmiştir: servis adları bu bilgisayara yönlenir,
+    // diğer adlar değiştirilmeden şifreli DNS'e aktarılır.
+    static byte[] AnswerDns(byte[] q, int n, string lanIp)
     {
         if (n < 17 || (q[2] & 0x80) != 0) return null;
         StringBuilder name = new StringBuilder();
@@ -975,7 +1080,9 @@ public static class EmyProxy
 
         byte rcode = 0;
         string[] ips = new string[0];
-        if (!IsAllowed(host)) rcode = 5;                          // REFUSED
+        bool allowed = IsAllowed(host);
+        if (!allowed && lanIp != null) return ForwardDns(q, n, qEnd);
+        if (!allowed) rcode = 5;                                  // REFUSED
         else if (type == 1)
         {
             // Ses sunucuları (*.discord.media) farklı portlar kullanabildiği için gerçek adresleri verilir
@@ -985,7 +1092,20 @@ public static class EmyProxy
                 if (ips == null) { ips = new string[0]; rcode = 2; }
                 else if (ips.Length == 0) rcode = 3;
             }
-            else ips = new string[] { LocalAddressOf(host) };
+            else if (EmbeddedAddress(host) != null && CustomSiteOf(host) == null && DataCentersDirect()) ips = Resolve(host);
+            else
+            {
+                string local = lanIp ?? LocalAddressOf(host);
+                if (local == MainIp && host.EndsWith(".roblox.com"))
+                {
+                    string[] real = null;
+                    Task<string[]> find = Task.Factory.StartNew(delegate { return Resolve(host); });
+                    try { if (find.Wait(900)) real = find.Result; } catch { }
+                    if (real != null && real.Length == 0) rcode = 3;      // böyle bir ad yok: istemci boşuna beklemesin
+                    else local = OtherAddress(host, real);
+                }
+                if (rcode == 0) ips = new string[] { local };
+            }
         }
         List<byte> a = new List<byte>(qEnd + 16 * ips.Length);
         for (int i = 0; i < qEnd; i++) a.Add(q[i]);
@@ -997,6 +1117,304 @@ public static class EmyProxy
             a.AddRange(IPAddress.Parse(ip).GetAddressBytes());
         }
         return a.ToArray();
+    }
+
+    // ================= ev modu (telefon ve tablet) =================
+    // Kullanıcı açarsa bilgisayarın ev ağı adresinde 443 ve 53 dinlenir. Telefon DNS olarak bu adresi kullanır.
+    // Yalnızca aynı alt ağdaki cihazlar kabul edilir. Buradaki hatalar bilgisayarın kendi bağlantısını etkilemez.
+    public static bool LanShare;
+    static int LanHttpsPort = 443, LanDnsPort = 53;
+    static Func<List<LanPoint>> LanSource = FindLanPoints;
+    const int MaxLanConnections = 256, MaxLanQueries = 64;
+    static int lanConnections, lanQueries;
+
+    class LanPoint
+    {
+        public IPAddress Address, Mask;
+        public TcpListener Https, DnsTcp, Any;
+        public Socket DnsUdp;
+        public volatile bool Closed;
+
+        public bool Accepts(EndPoint remote)
+        {
+            IPEndPoint ep = remote as IPEndPoint;
+            if (ep == null || ep.AddressFamily != AddressFamily.InterNetwork) return false;
+            byte[] a = ep.Address.GetAddressBytes(), b = Address.GetAddressBytes(), m = Mask.GetAddressBytes();
+            for (int i = 0; i < 4; i++) if ((a[i] & m[i]) != (b[i] & m[i])) return false;
+            return true;
+        }
+
+        public void Close()
+        {
+            Closed = true;
+            try { if (Https != null) Https.Stop(); } catch { }
+            try { if (DnsTcp != null) DnsTcp.Stop(); } catch { }
+            try { if (Any != null) Any.Stop(); } catch { }
+            try { if (DnsUdp != null) DnsUdp.Close(); } catch { }
+        }
+    }
+    static readonly List<LanPoint> LanPoints = new List<LanPoint>();
+
+    static bool IsPrivateLan(byte[] a)
+    {
+        return a[0] == 10 || (a[0] == 172 && a[1] >= 16 && a[1] <= 31) || (a[0] == 192 && a[1] == 168);
+    }
+
+    // Modeme bağlı Ethernet ve Wi-Fi adresleri. Ağ geçidi olmayan sanal bağdaştırıcılar atlanır.
+    static List<LanPoint> FindLanPoints()
+    {
+        List<LanPoint> found = new List<LanPoint>();
+        foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (nic.OperationalStatus != OperationalStatus.Up) continue;
+            if (nic.NetworkInterfaceType != NetworkInterfaceType.Ethernet && nic.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 &&
+                nic.NetworkInterfaceType != NetworkInterfaceType.GigabitEthernet) continue;
+            IPInterfaceProperties props = nic.GetIPProperties();
+            bool gateway = false;
+            foreach (GatewayIPAddressInformation g in props.GatewayAddresses)
+                if (g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)) gateway = true;
+            if (!gateway) continue;
+            foreach (UnicastIPAddressInformation u in props.UnicastAddresses)
+                if (u.Address.AddressFamily == AddressFamily.InterNetwork && IsPrivateLan(u.Address.GetAddressBytes()) &&
+                    u.IPv4Mask != null && u.IPv4Mask.GetAddressBytes()[0] == 255)
+                    found.Add(new LanPoint { Address = u.Address, Mask = u.IPv4Mask });
+        }
+        return found;
+    }
+
+    // Dinlenen adresleri ağın güncel hâline getirir. Kapatırken ve ev modu kapalıyken hepsini bırakır.
+    static void SyncLan()
+    {
+        lock (LanPoints)
+        {
+            if (!LanShare && LanPoints.Count == 0) return;
+            List<LanPoint> wanted = new List<LanPoint>();
+            if (LanShare && !Stopping)
+            {
+                ThreadPool.SetMinThreads(160, 64);      // DNS soruları cevap beklerken diğer işleri tutmasın
+                try { wanted = LanSource(); }
+                catch (Exception e) { LogOnce("lanfind", 60, "[!] Ev modu: ağ adresi okunamadı: " + e.Message); }
+                if (wanted.Count == 0) LogOnce("lannone", 600, "[!] Ev modu: modeme bağlı bir ev ağı bulunamadı.");
+            }
+            for (int i = LanPoints.Count - 1; i >= 0; i--)
+            {
+                LanPoint old = LanPoints[i];
+                int same = wanted.FindIndex(delegate (LanPoint w) { return w.Address.Equals(old.Address) && w.Mask.Equals(old.Mask); });
+                if (same >= 0) { wanted.RemoveAt(same); continue; }
+                old.Close();
+                LanPoints.RemoveAt(i);
+            }
+            foreach (LanPoint p in wanted)
+            {
+                string step = "443";
+                try
+                {
+                    p.Https = new TcpListener(p.Address, LanHttpsPort);
+                    p.Https.Start(64);
+                    step = "53";
+                    p.DnsUdp = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                    p.DnsUdp.IOControl(unchecked((int)0x9800000C), new byte[] { 0, 0, 0, 0 }, null);
+                    p.DnsUdp.Bind(new IPEndPoint(p.Address, LanDnsPort));
+                    p.DnsTcp = new TcpListener(p.Address, LanDnsPort);
+                    p.DnsTcp.Start(16);
+                    step = AllSitesPort.ToString();
+                    if (AllSites) { p.Any = new TcpListener(p.Address, AllSitesPort); p.Any.Start(64); }
+                }
+                catch (Exception e)
+                {
+                    p.Close();
+                    LogOnce("lanport" + p.Address + step, 1800, "[!] Ev modu: " + p.Address + " adresinde " + step + " portu açılamadı: " + e.Message);
+                    continue;
+                }
+                LanPoints.Add(p);
+                LanPoint point = p;
+                StartBackground(delegate { AcceptLan(point, point.Https, ServeLanClient); });
+                StartBackground(delegate { AcceptLan(point, point.DnsTcp, ServeLanDnsTcp); });
+                StartBackground(delegate { ServeLanDnsUdp(point); });
+                if (point.Any != null) StartBackground(delegate { AcceptLan(point, point.Any, ServeLanAny); });
+                Log("[+] Ev modu açık · cihazlarda DNS olarak " + p.Address + " yazılacak");
+            }
+            if (!Stopping) WatchLanAddress();
+        }
+    }
+
+    static void StartBackground(ThreadStart work)
+    {
+        Thread t = new Thread(work, 256 * 1024);
+        t.IsBackground = true;
+        t.Start();
+    }
+
+    static void AcceptLan(LanPoint p, TcpListener listener, Action<LanPoint, TcpClient> serve)
+    {
+        while (!p.Closed)
+        {
+            TcpClient c = null;
+            try
+            {
+                c = listener.AcceptTcpClient();
+                if (!p.Accepts(c.Client.RemoteEndPoint)) { c.Close(); continue; }
+                if (Interlocked.Increment(ref lanConnections) > MaxLanConnections)
+                {
+                    Interlocked.Decrement(ref lanConnections);
+                    LogOnce("lanfull", 60, "[!] Ev modu: çok fazla bağlantı var, yenisi kabul edilmedi.");
+                    c.Close(); continue;
+                }
+            }
+            catch
+            {
+                if (p.Closed) return;
+                try { if (c != null) c.Close(); } catch { }
+                Thread.Sleep(200); continue;
+            }
+            TcpClient client = c;
+            try { StartBackground(delegate { serve(p, client); }); }
+            catch { Interlocked.Decrement(ref lanConnections); client.Close(); }
+        }
+    }
+
+    static async void ServeLanClient(LanPoint p, TcpClient client)
+    {
+        try
+        {
+            // Telefon ağdan sessizce ayrılırsa bağlantı bir dakika sonra yoklanır ve bırakılır.
+            byte[] keep = new byte[12];
+            BitConverter.GetBytes(1u).CopyTo(keep, 0);
+            BitConverter.GetBytes(60000u).CopyTo(keep, 4);
+            BitConverter.GetBytes(5000u).CopyTo(keep, 8);
+            client.Client.IOControl(IOControlCode.KeepAliveValues, keep, null);
+            await HandleAsync(client, true).ConfigureAwait(false);
+        }
+        catch { try { client.Close(); } catch { } }
+        finally { Interlocked.Decrement(ref lanConnections); }
+    }
+
+    static byte[] AnswerLan(LanPoint p, byte[] q, int n, EndPoint from)
+    {
+        // Panel "cihaz bağlandı" diyebilsin. Yalnızca ev içi adres yazılır, sorulan ad yazılmaz.
+        string device = ((IPEndPoint)from).Address.ToString();
+        Interlocked.Exchange(ref lastLanUse, DateTime.UtcNow.Ticks);
+        LogOnce("landev" + device, 600, "[+] Ev modu: " + device + " cihazı bağlandı");
+        if (Interlocked.Increment(ref lanQueries) > MaxLanQueries) { Interlocked.Decrement(ref lanQueries); return null; }
+        try { return AnswerDns(q, n, p.Address.ToString()); }
+        finally { Interlocked.Decrement(ref lanQueries); }
+    }
+
+    static void ServeLanDnsUdp(LanPoint p)
+    {
+        while (!p.Closed)
+        {
+            try
+            {
+                byte[] buf = new byte[1500];
+                EndPoint from = new IPEndPoint(IPAddress.Any, 0);
+                int n = p.DnsUdp.ReceiveFrom(buf, ref from);
+                if (!p.Accepts(from)) continue;
+                EndPoint to = from;
+                ThreadPool.QueueUserWorkItem(delegate
+                {
+                    try
+                    {
+                        byte[] a = AnswerLan(p, buf, n, to);
+                        if (a == null) return;
+                        // Uzun cevabı kesip TC işaretle, cihaz aynı soruyu TCP ile sorar.
+                        if (a.Length > 1232 || (a.Length > 512 && !HasEdns(buf, n)))
+                        {
+                            int end = Math.Min(SkipName(a, 12) + 4, a.Length);
+                            Array.Resize(ref a, end);
+                            a[2] |= 2; a[6] = a[7] = a[8] = a[9] = a[10] = a[11] = 0;
+                        }
+                        p.DnsUdp.SendTo(a, to);
+                    }
+                    catch { }
+                });
+            }
+            catch { if (p.Closed) return; Thread.Sleep(50); }
+        }
+    }
+
+    static bool HasEdns(byte[] q, int n) { return n >= 12 && (q[10] << 8 | q[11]) > 0; }
+
+    static void ServeLanDnsTcp(LanPoint p, TcpClient client)
+    {
+        try
+        {
+            using (client)
+            {
+                client.ReceiveTimeout = client.SendTimeout = 5000;
+                NetworkStream s = client.GetStream();
+                byte[] len = new byte[2];
+                for (int i = 0; i < 16 && ReadExact(s, len, 0, 2); i++)
+                {
+                    int n = len[0] << 8 | len[1];
+                    if (n < 17 || n > 1500) return;
+                    byte[] q = new byte[n];
+                    if (!ReadExact(s, q, 0, n)) return;
+                    byte[] a = AnswerLan(p, q, n, client.Client.RemoteEndPoint);
+                    if (a == null) return;
+                    s.Write(Join(new byte[] { (byte)(a.Length >> 8), (byte)a.Length }, a), 0, a.Length + 2);
+                }
+            }
+        }
+        catch { }
+        finally { Interlocked.Decrement(ref lanConnections); }
+    }
+
+    // Servislere ait olmayan soru. Ad günlüğe yazılmaz. Cevap gelmezse sıradaki sunucular da denenir.
+    static byte[] ForwardDns(byte[] query, int n, int qEnd)
+    {
+        byte[] q = new byte[n];
+        Array.Copy(query, q, n);
+        List<int> order = new List<int>();
+        foreach (int r in new int[] { GoodResolver, PreferredResolver, 0, 1, 4, 6, 7 }) if (!order.Contains(r)) order.Add(r);
+        object gate = new object();
+        byte[] won = null;
+        int left = order.Count;
+        foreach (int resolver in order)
+        {
+            int r = resolver;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                byte[] a = null;
+                try
+                {
+                    byte[] ask = (byte[])q.Clone();
+                    int id = Resolvers[r].StartsWith("udp://") ? Interlocked.Increment(ref dnsId) & 0xFFFF : 0;
+                    ask[0] = (byte)(id >> 8); ask[1] = (byte)id;
+                    a = Exchange(r, ask);
+                    int rcode = a.Length < 12 || (a[2] & 0x80) == 0 ? 2 : a[3] & 0x0F;
+                    if (rcode != 0 && rcode != 3) a = null;
+                }
+                catch { a = null; }
+                lock (gate) { left--; if (won == null) won = a; Monitor.PulseAll(gate); }
+            });
+            lock (gate)
+            {
+                if (won == null) Monitor.Wait(gate, 500);
+                if (won != null) break;
+            }
+        }
+        DateTime until = DateTime.UtcNow.AddMilliseconds(2500);
+        lock (gate)
+        {
+            while (won == null && left > 0)
+            {
+                int wait = (int)(until - DateTime.UtcNow).TotalMilliseconds;
+                if (wait <= 0) break;
+                Monitor.Wait(gate, wait);
+            }
+            if (won != null)
+            {
+                byte[] a = (byte[])won.Clone();
+                a[0] = q[0]; a[1] = q[1];
+                return a;
+            }
+        }
+        byte[] fail = new byte[qEnd];
+        Array.Copy(q, fail, qEnd);
+        fail[2] = (byte)(0x80 | (q[2] & 0x01)); fail[3] = 0x82;       // SERVFAIL
+        for (int i = 6; i < 12; i++) fail[i] = 0;
+        return fail;
     }
 
     // ================= gönderim =================
@@ -1928,7 +2346,7 @@ public static class EmyProxy
         int penalty = strategy.Contains("oob") ? 25 : 0;
         if (strategy == "recfrag" || strategy == "multi") penalty += 10;
         if (strategy == "frag") penalty += 30;
-        return ms + penalty;
+        return ms + penalty - RecipeBonus(strategy);
     }
 
     static bool ShouldRecheck(int idx)
@@ -2014,6 +2432,17 @@ public static class EmyProxy
             if (ips == null) { LogOnce("tunedns", 60, "[!] " + host + " adresi bulunamadı. İnternet bağlantısı var mı?"); return; }
             string ip = ips[0];
             int previousMs = -1;
+            // Bu ağda daha önce çalışan yöntem varsa onunla başla.
+            string asn;
+            string key = FindNetKey();
+            int known = KnownMethod(key, out asn);
+            if (key != netKey || asn != null) { netAsn = asn; LoadRecipe(asn); }
+            netKey = key;
+            if (!force && known >= 0 && known != Learned)
+            {
+                Learned = known;
+                Log("[i] Bu ağ tanındı. Daha önce çalışan yöntemle başlanıyor: " + Strategies[known]);
+            }
             int previousMethod = Learned;
             if (!force)
             {
@@ -2024,6 +2453,7 @@ public static class EmyProxy
                     {
                         if (ShouldRecheck(previousMethod)) { previousMs = r; break; }
                         SaveLearned(previousMethod);
+                        if (broken) MarkRepaired(previousMethod, previousMethod);
                         Log("[+] Bağlantı hazır · yöntem: " + Strategies[Learned] + " · " + r + " ms");
                         lastTune = DateTime.Now;
                         return;
@@ -2035,7 +2465,15 @@ public static class EmyProxy
             Log(previousMs >= 0
                 ? "[i] Yavaş yöntem için daha kısa bağlantı seçenekleri kontrol ediliyor."
                 : "[i] " + Strategies[Learned] + " yöntemi bu hatta geçemedi. Tüm yöntemler deneniyor...");
+            // Tarif için operatör numarası gerekir. Yöntemler denenirken öğrenilir ve bu ağ için bir kez sorulur.
+            Thread askIsp = null;
+            if (UseRecipes && previousMs < 0 && netAsn == null && key != null)
+            {
+                askIsp = new Thread(delegate () { string a = AsnOf(FindIsp()); if (a != null && netKey == key) netAsn = a; });
+                askIsp.IsBackground = true; askIsp.Start();
+            }
             int[] ms = ProbeAll(host, ip, Strategies);
+            if (askIsp != null) { askIsp.Join(3000); if (netAsn != null) LoadRecipe(netAsn); }
             int best = PickBest(ms, host, ip);
             if (best < 0 && previousMs < 0 && ips.Length > 1)
             {
@@ -2062,7 +2500,9 @@ public static class EmyProxy
                 return;
             }
             if (best >= 0) { SaveLearned(best); Log("[+] Bağlantı hazır" + (viaTls13 ? " (TLS 1.3)" : "") + " · yöntem: " + Strategies[best] + " · " + ms[best] + " ms"); }
-            else LogOnce("tunefail", 60, "[!] Hiçbir yöntem bu hatta geçemedi. Arayüzden \"Bağlantıyı test et\" ile rapor alıp bize gönder.");
+            if (best >= 0 && previousMs < 0 && (broken || force || known == previousMethod) && (broken || best != previousMethod)) MarkRepaired(previousMethod, best);
+            if (best < 0) MarkBroken();
+            if (best < 0) LogOnce("tunefail", 60, "[!] Hiçbir yöntem bu hatta geçemedi. Panelde Test > Testi başlat ile rapor alıp bize gönder.");
         }
     }
 
@@ -2170,9 +2610,10 @@ public static class EmyProxy
     }
 
     // ================= bağlantı =================
-    static async void Handle(object o)
+    static async void Handle(object o) { await HandleAsync((TcpClient)o, false).ConfigureAwait(false); }
+
+    static async Task HandleAsync(TcpClient client, bool lan)
     {
-        TcpClient client = (TcpClient)o;
         Socket server = null;
         string host = "?";
         try
@@ -2260,8 +2701,8 @@ public static class EmyProxy
                         if (!order.Contains(Learned) && !IsDeadForHost(host, Learned)) { order.Add(Learned); continue; }
                     }
                     int nextIdx = -1;
-                    for (int i = 0; i < Strategies.Length && nextIdx < 0; i++)
-                        if (!order.Contains(i) && !IsDeadForHost(host, i)) nextIdx = i;
+                    foreach (int i in MethodOrder())
+                        if (nextIdx < 0 && !order.Contains(i) && !IsDeadForHost(host, i)) nextIdx = i;
                     if (nextIdx < 0 || sw.ElapsedMilliseconds > 20000) break;
                     order.Add(nextIdx);
                 }
@@ -2329,13 +2770,16 @@ public static class EmyProxy
                         switchGlobal = blocked.Contains(Learned) && FailStreak[Learned] >= 2;
                     }
                 }
+                int old = Learned;
                 if (switchGlobal) SaveLearned(used);
+                if (svc != "Site" && used >= 0 && (switchGlobal || broken)) MarkRepaired(old, Learned);
             }
+            CountConnection(svc, lan);
 
             // Çok sayıda kısa bağlantıda her başarı için dosyayı yeniden açma.
             LogOnce("connected" + host + used, 10, "[+] " + svc + ": " + host + " bağlandı · " + MethodName(used) + " · kurulum " + sw.ElapsedMilliseconds + " ms");
             server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
-            client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+            if (!lan) client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
             NetworkStream ss = new NetworkStream(server, true);
             cs.Write(first, 0, firstLen);
             Socket cliSock = client.Client;
@@ -2403,6 +2847,1145 @@ public static class EmyProxy
             try { fromSock.Close(); } catch { }
         }
         return total;
+    }
+
+    // ================= ağ hafızası ve kendini onarma =================
+    // Her ağ (modem) için çalışan yöntem ayrı saklanır. Ağın adı veya adresi yazılmaz: modem adresinin özeti tutulur.
+    // emydpi-aglar.txt: <özet>=<yöntem>;<operatör numarası>
+    const int MaxNetworks = 30;
+    static string NetsPath, EventPath, StatsPath, RecipePath, RecipeSeed;
+    static volatile string netKey, netAsn;
+    static readonly object NetsLock = new object();
+    public static bool UseRecipes = true;
+
+    [DllImport("iphlpapi.dll")] static extern int SendARP(int dest, int source, byte[] mac, ref int length);
+
+    static string Digest(string text)
+    {
+        using (SHA256 sha = SHA256.Create())
+            return BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(text)), 0, 8).Replace("-", "").ToLowerInvariant();
+    }
+
+    static string FindNetKey()
+    {
+        try
+        {
+            IPAddress mine;
+            using (Socket s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+            {
+                s.Connect(IPAddress.Parse("1.1.1.1"), 53);       // paket göndermez, yalnızca çıkış kartını seçer
+                mine = ((IPEndPoint)s.LocalEndPoint).Address;
+            }
+            foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                IPInterfaceProperties props = nic.GetIPProperties();
+                bool match = false;
+                foreach (UnicastIPAddressInformation u in props.UnicastAddresses) if (u.Address.Equals(mine)) match = true;
+                if (!match) continue;
+                foreach (GatewayIPAddressInformation g in props.GatewayAddresses)
+                {
+                    if (g.Address.AddressFamily != AddressFamily.InterNetwork || g.Address.Equals(IPAddress.Any)) continue;
+                    byte[] mac = new byte[6]; int len = 6;
+                    if (SendARP(BitConverter.ToInt32(g.Address.GetAddressBytes(), 0), 0, mac, ref len) == 0 && len == 6)
+                        return Digest("ag|" + g.Address + "|" + BitConverter.ToString(mac));
+                    return Digest("ag|" + g.Address + "|" + nic.Id);
+                }
+                return Digest("ag|" + nic.Id);
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    static List<string> ReadLines(string path)
+    {
+        try { if (path != null && File.Exists(path)) return new List<string>(File.ReadAllLines(path)); } catch { }
+        return new List<string>();
+    }
+
+    // Bu ağda daha önce çalışan yöntem. Bilinmiyorsa -1.
+    static int KnownMethod(string key, out string asn)
+    {
+        asn = null;
+        if (key == null) return -1;
+        lock (NetsLock)
+            foreach (string line in ReadLines(NetsPath))
+                if (line.StartsWith(key + "="))
+                {
+                    string[] f = line.Substring(key.Length + 1).Split(';');
+                    if (f.Length > 1 && f[1].Length > 0) asn = f[1];
+                    return Array.IndexOf(Strategies, f[0]);
+                }
+        return -1;
+    }
+
+    static void RememberNetwork(int method)
+    {
+        string key = netKey;
+        if (key == null || NetsPath == null || method < 0) return;
+        string row = key + "=" + Strategies[method] + ";" + (netAsn ?? "");
+        lock (NetsLock)
+        {
+            List<string> lines = ReadLines(NetsPath);
+            if (lines.Count > 0 && lines[lines.Count - 1] == row) return;
+            lines.RemoveAll(delegate (string l) { return l.StartsWith(key + "=") || l.IndexOf('=') < 0; });
+            lines.Add(row);
+            if (lines.Count > MaxNetworks) lines.RemoveRange(0, lines.Count - MaxNetworks);
+            try { File.WriteAllLines(NetsPath, lines.ToArray()); } catch { }
+        }
+    }
+
+    // Tepsi simgesi bu dosyadaki son olayı bildirim olarak gösterir: <zaman>|<tür>|<metin>
+    static long lastEvent;
+    static void WriteEvent(string kind, string text)
+    {
+        long now = DateTime.UtcNow.Ticks;
+        if (now - Interlocked.Read(ref lastEvent) < 10 * TimeSpan.TicksPerMinute) return;
+        Interlocked.Exchange(ref lastEvent, now);
+        try { if (EventPath != null) File.WriteAllText(EventPath, now + "|" + kind + "|" + text, new UTF8Encoding(false)); } catch { }
+    }
+
+    static volatile bool broken;
+    static int brokenTries;
+    static long nextHeal;
+
+    static void MarkBroken()
+    {
+        int[] waits = { 1, 2, 5, 10, 30 };       // dakika
+        Interlocked.Exchange(ref nextHeal, DateTime.UtcNow.AddMinutes(waits[Math.Min(brokenTries, waits.Length - 1)]).Ticks);
+        brokenTries++;
+        if (broken) return;
+        broken = true;
+        WriteEvent("sorun", "Bağlantı şu an açılamıyor. EMYDPI kendiliğinden yeniden deneyecek.");
+    }
+
+    static void MarkRepaired(int before, int now)
+    {
+        broken = false; brokenTries = 0;
+        CountStat(4);
+        string text = before != now ? "Bağlantı kendini onardı: " + Strategies[before] + " yerine " + Strategies[now] + " kullanılıyor."
+                                    : "Bağlantı kendini onardı.";
+        Log("[+] " + text);
+        WriteEvent("onarildi", text);
+    }
+
+    // ================= operatör tarifleri =================
+    // tarifler.txt: "<operatör numarası>=<yöntem>,<yöntem>". Yalnızca hangi yöntemin önce deneneceğini söyler.
+    // Bu programda bulunmayan bir ad yok sayılır, dosya başka hiçbir şeyi değiştiremez.
+    public const string RecipeUrl = "https://raw.githubusercontent.com/yigitislamoglu/EMYDPI/main/tarifler.txt";
+    public const string RecipeHeader = "# EMYDPI tarif 1";
+    static volatile string[] Recipe = new string[0];
+
+    public static Dictionary<string, string[]> ParseRecipes(string text)
+    {
+        Dictionary<string, string[]> all = new Dictionary<string, string[]>();
+        if (text == null || !text.StartsWith(RecipeHeader)) return all;
+        foreach (string raw in text.Split('\n'))
+        {
+            string line = raw.Trim();
+            int eq = line.IndexOf('=');
+            if (line.StartsWith("#") || eq <= 0 || all.Count >= 200) continue;
+            uint asn;
+            if (!uint.TryParse(line.Substring(0, eq), out asn)) continue;
+            List<string> ok = new List<string>();
+            foreach (string m in line.Substring(eq + 1).Split(','))
+            {
+                string name = m.Trim();
+                if (Array.IndexOf(Strategies, name) >= 0 && !ok.Contains(name)) ok.Add(name);
+            }
+            if (ok.Count > 0) all[asn.ToString()] = ok.ToArray();
+        }
+        return all;
+    }
+
+    static void LoadRecipe(string asn)
+    {
+        string[] found = null;
+        if (UseRecipes && asn != null)
+            foreach (string path in new string[] { RecipePath, RecipeSeed })
+            {
+                try
+                {
+                    if (path == null || !File.Exists(path)) continue;
+                    if (ParseRecipes(File.ReadAllText(path)).TryGetValue(asn, out found)) break;
+                }
+                catch { }
+            }
+        Recipe = found ?? new string[0];
+    }
+
+    static int RecipeBonus(string strategy)
+    {
+        int rank = Array.IndexOf(Recipe, strategy);
+        return rank < 0 ? 0 : Math.Max(0, 60 - 20 * rank);
+    }
+
+    // Tarifteki yöntemler önce, kalanlar her zamanki sırayla.
+    static List<int> MethodOrder()
+    {
+        List<int> order = new List<int>();
+        foreach (string s in Recipe) { int i = Array.IndexOf(Strategies, s); if (i >= 0) order.Add(i); }
+        for (int i = 0; i < Strategies.Length; i++) if (!order.Contains(i)) order.Add(i);
+        return order;
+    }
+
+    static string AsnOf(string isp)
+    {
+        if (isp == null) return null;
+        System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(isp, @"AS(\d+)");
+        return m.Success ? m.Groups[1].Value : null;
+    }
+
+    static void DownloadRecipes()
+    {
+        try
+        {
+            if (RecipePath == null) return;
+            if (File.Exists(RecipePath) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(RecipePath)).TotalHours < 24) return;
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(RecipeUrl);
+            req.Timeout = 8000; req.ReadWriteTimeout = 8000; req.Proxy = null; req.UserAgent = "EMYDPI"; req.AllowAutoRedirect = false;
+            using (WebResponse resp = req.GetResponse())
+            {
+                string text = Encoding.UTF8.GetString(ReadBoundedBody(resp.GetResponseStream(), -1, 32 * 1024));
+                if (ParseRecipes(text).Count == 0) return;
+                File.WriteAllText(RecipePath, text, new UTF8Encoding(false));
+            }
+            if (netAsn != null) LoadRecipe(netAsn);
+        }
+        catch { }        // tarif yoksa her zamanki sıra kullanılır
+    }
+
+    // ================= haftalık özet =================
+    // emydpi-ozet.txt: gün;Discord;Roblox;Wattpad;site;onarım;ev cihazı. Yalnızca sayılar, yalnızca bu bilgisayarda.
+    static readonly int[] stats = new int[6];
+    static readonly object StatsLock = new object();
+    static void CountStat(int index) { Interlocked.Increment(ref stats[index]); }
+    static void CountConnection(string service, bool lan)
+    {
+        CountStat(service == "Discord" ? 0 : service == "Roblox" ? 1 : service == "Wattpad" ? 2 : 3);
+        if (lan) CountStat(5);
+    }
+    static void FlushStats()
+    {
+        if (StatsPath == null) return;
+        lock (StatsLock)
+        {
+            int[] add = new int[stats.Length];
+            int total = 0;
+            for (int i = 0; i < add.Length; i++) { add[i] = Interlocked.Exchange(ref stats[i], 0); total += add[i]; }
+            if (total == 0) return;
+            string day = DateTime.Now.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+            List<string> lines = ReadLines(StatsPath);
+            string[] old = lines.Count > 0 ? lines[lines.Count - 1].Split(';') : new string[0];
+            if (old.Length == add.Length + 1 && old[0] == day)
+            {
+                for (int i = 0; i < add.Length; i++) { int n; if (int.TryParse(old[i + 1], out n)) add[i] += n; }
+                lines.RemoveAt(lines.Count - 1);
+            }
+            lines.Add(day + ";" + string.Join(";", add));
+            if (lines.Count > 35) lines.RemoveRange(0, lines.Count - 35);
+            try { File.WriteAllLines(StatsPath, lines.ToArray()); } catch { }
+        }
+    }
+
+    // Arka plan işleri: özeti yaz, tarifi günde bir yenile, bozuk bağlantıyı yeniden dene.
+    static void StartCare(TcpListener owner)
+    {
+        Thread t = new Thread(delegate ()
+        {
+            for (int tick = 1; ; tick++)
+            {
+                for (int i = 0; i < 5; i++) { Thread.Sleep(200); if (Stopping || RunningListener != owner) return; }
+                if (tick % 60 == 0) FlushStats();
+                if (tick % 30 == 0) SetThreadExecutionState(ShouldStayAwake(DateTime.UtcNow) ? 0x80000001u : 0x80000000u);
+                if (LanShare && tick % 60 == 30) SyncLan();      // açılamayan port sonradan boşalmış olabilir
+                if (Mode != "auto") continue;
+                if (UseRecipes && tick % 3600 == 120) DownloadRecipes();
+                if (broken && DateTime.UtcNow.Ticks > Interlocked.Read(ref nextHeal)) Tune(true);
+            }
+        });
+        t.IsBackground = true;
+        t.Start();
+    }
+
+    // ================= tüm siteler =================
+    // Kullanıcı açarsa Windows'un "otomatik proxy" ayarı bu adresteki listeyi okur ve tarayıcılar HTTPS bağlantılarını buraya verir.
+    // Her site önce olduğu gibi denenir. Engellenirse sıradaki yöntem kullanılır ve o site için hatırlanır.
+    // Gezilen adlar günlüğe ve diske yazılmaz. Bağlantı doğrudan sitenin kendi sunucusuna gider.
+    public static bool AllSites;
+    public static int AllSitesPort = 44381;
+    const int MaxAnyConnections = 512, Plain = -1;
+    static volatile TcpListener RunningAny;
+    static int anyConnections;
+    static readonly Dictionary<string, int> AnyMethod = new Dictionary<string, int>();
+    static readonly Dictionary<string, DateTime> AnyUntil = new Dictionary<string, DateTime>();
+
+    // Hizmet kapalıysa liste okunamaz ve tarayıcı doğrudan bağlanır. "; DIRECT" de aynı işe yarar: internet hiçbir durumda kesilmez.
+    public static string PacScript(string address)
+    {
+        StringBuilder sb = new StringBuilder();
+        sb.Append("function FindProxyForURL(url, host) {\n");
+        sb.Append("  host = host.toLowerCase();\n");
+        sb.Append("  if (url.substring(0, 6) != \"https:\" && url.substring(0, 4) != \"wss:\") return \"DIRECT\";\n");
+        sb.Append("  if (isPlainHostName(host) || /\\.(local|lan|home|internal|localhost|test|arpa)$/.test(host)) return \"DIRECT\";\n");
+        sb.Append("  if (/^[0-9.]+$/.test(host) || host.indexOf(\":\") >= 0) return \"DIRECT\";\n");
+        // Yurt ve okul ağının giriş sayfası yalnızca o ağın DNS'inde bulunur. Bu siteler engellenmez, EMYDPI'ye gerek yok.
+        sb.Append("  if (/\\.(gov|edu)\\.tr$/.test(host)) return \"DIRECT\";\n");
+        foreach (string s in AllowedSuffixes)
+            if (IsAllowed(s)) sb.Append("  if (host == \"" + s + "\" || dnsDomainIs(host, \"." + s + "\")) return \"DIRECT\";\n");
+        sb.Append("  return \"PROXY " + address + ":" + AllSitesPort + "; DIRECT\";\n}\n");
+        return sb.ToString();
+    }
+
+    static void StartAny()
+    {
+        TcpListener l = new TcpListener(IPAddress.Loopback, AllSitesPort);
+        try { l.Start(256); }
+        catch (Exception e)
+        {
+            Log("[!] Tüm siteler: 127.0.0.1:" + AllSitesPort + " açılamadı, tarayıcılar doğrudan bağlanır: " + e.Message);
+            return;
+        }
+        RunningAny = l;
+        Log("[+] Tüm siteler açık · tarayıcıların HTTPS bağlantıları EMYDPI'den geçer");
+        StartBackground(delegate
+        {
+            while (!Stopping && RunningAny == l)
+            {
+                TcpClient c;
+                try { c = l.AcceptTcpClient(); }
+                catch { if (Stopping || RunningAny != l) return; Thread.Sleep(200); continue; }
+                if (Interlocked.Increment(ref anyConnections) > MaxAnyConnections)
+                {
+                    Interlocked.Decrement(ref anyConnections);
+                    LogOnce("anyfull", 60, "[!] Tüm siteler: çok fazla bağlantı var, yenisi kabul edilmedi.");
+                    c.Close(); continue;
+                }
+                TcpClient client = c;
+                try { StartBackground(delegate { ServeLocalAny(client); }); }
+                catch { Interlocked.Decrement(ref anyConnections); client.Close(); }
+            }
+        });
+    }
+
+    static async void ServeLocalAny(TcpClient c)
+    {
+        try { await ServeAnyAsync(c, null).ConfigureAwait(false); }
+        catch { }
+        finally { c.Close(); Interlocked.Decrement(ref anyConnections); }
+    }
+
+    static async void ServeLanAny(LanPoint p, TcpClient c)
+    {
+        try { await ServeAnyAsync(c, p).ConfigureAwait(false); }
+        catch { }
+        finally { c.Close(); Interlocked.Decrement(ref lanConnections); }
+    }
+
+    static string ReadProxyHead(Stream s)
+    {
+        StringBuilder sb = new StringBuilder(256);
+        while (sb.Length < 16384)
+        {
+            int b = s.ReadByte();
+            if (b < 0) return null;
+            sb.Append((char)b);
+            if (b == '\n' && sb.Length >= 4 && sb[sb.Length - 2] == '\r' && sb[sb.Length - 3] == '\n') return sb.ToString();
+        }
+        return null;
+    }
+
+    static void AnyReply(Stream s, string status, string type, string body)
+    {
+        byte[] b = Encoding.ASCII.GetBytes("HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.Length +
+                                           "\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n" + body);
+        s.Write(b, 0, b.Length);
+    }
+
+    static bool SplitTarget(string text, int fallback, out string host, out int port)
+    {
+        port = fallback; host = text.ToLowerInvariant();
+        int colon = host.LastIndexOf(':');
+        if (colon > host.LastIndexOf(']'))
+        {
+            if (!int.TryParse(host.Substring(colon + 1), out port)) return false;
+            host = host.Substring(0, colon);
+        }
+        host = host.Trim('[', ']').TrimEnd('.');
+        IPAddress ip;
+        if (port < 1 || port > 65535 || host.Length == 0 || host.Length > 253) return false;
+        if (IPAddress.TryParse(host, out ip)) return true;
+        foreach (char c in host) if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_')) return false;
+        return true;
+    }
+
+    static bool IsOwnMachine(IPAddress ip)
+    {
+        return IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any) ||
+               (ip.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(ip.MapToIPv4()));
+    }
+
+    static bool IsHomeAddress(IPAddress ip)
+    {
+        if (ip.AddressFamily != AddressFamily.InterNetwork) return ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal || (ip.GetAddressBytes()[0] & 0xFE) == 0xFC || ip.IsIPv4MappedToIPv6;
+        byte[] a = ip.GetAddressBytes();
+        return IsPrivateLan(a) || a[0] == 0 || a[0] >= 224 || (a[0] == 169 && a[1] == 254) || (a[0] == 100 && a[1] >= 64 && a[1] <= 127);
+    }
+
+    // Kullanıcının hosts dosyasına kendi yazdığı kayıt (geliştiriciler, şirket adresleri). EMYDPI'nin kendi satırları atlanır.
+    static IPAddress OwnHostsEntry(string host)
+    {
+        try
+        {
+            foreach (string raw in File.ReadAllLines(HostsFile))
+            {
+                int cut = raw.IndexOf('#');
+                string[] p = (cut < 0 ? raw : raw.Substring(0, cut)).Split(new char[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                IPAddress ip;
+                if (p.Length < 2 || p[0].StartsWith("127.53.53.") || !IPAddress.TryParse(p[0], out ip)) continue;
+                for (int i = 1; i < p.Length; i++) if (string.Equals(p[i], host, StringComparison.OrdinalIgnoreCase)) return ip;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    static List<IPAddress> AnyAddresses(string host, bool lan)
+    {
+        List<IPAddress> found = new List<IPAddress>();
+        IPAddress ip;
+        if (IPAddress.TryParse(host, out ip))
+        {
+            if (!IsOwnMachine(ip) && !(lan && IsHomeAddress(ip))) found.Add(ip);
+            return found;
+        }
+        if (!lan && (ip = OwnHostsEntry(host)) != null) { found.Add(ip); return found; }
+        lock (Cache)
+            if (Cache.Count > 4000)
+            {
+                List<string> old = new List<string>();
+                foreach (string k in Cache.Keys) if (!IsAllowed(k)) old.Add(k);
+                foreach (string k in old) Cache.Remove(k);
+            }
+        string[] ips = Resolve(host);
+        if (ips != null)
+            foreach (string a in ips)
+                if (IPAddress.TryParse(a, out ip) && !IsOwnMachine(ip) && !IsHomeAddress(ip)) found.Add(ip);
+        // Şifreli DNS bu adı bilmiyorsa şirket veya VPN adı olabilir, ya da yalnızca IPv6'dır: Windows'un kendi DNS'ine sor.
+        if (found.Count == 0 && !lan && (ips == null || ips.Length == 0))
+            try
+            {
+                foreach (IPAddress a in Dns.GetHostAddresses(host))
+                    if (!IsOwnMachine(a)) { if (a.AddressFamily == AddressFamily.InterNetwork) found.Insert(0, a); else found.Add(a); }
+            }
+            catch { }
+        return found;
+    }
+
+    static Socket ConnectAny(IPAddress ip, int port, int ms)
+    {
+        Socket s = new Socket(ip.AddressFamily, SocketType.Stream, ProtocolType.Tcp);
+        s.NoDelay = true;
+        try
+        {
+            Task connect = Task.Factory.FromAsync<IPAddress, int>(s.BeginConnect, s.EndConnect, ip, port, null);
+            if (connect.Wait(ms)) return s;
+            connect.ContinueWith(delegate(Task t) { t.Exception.Handle(delegate(Exception e) { return true; }); },
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
+        }
+        catch { }
+        try { s.Close(); } catch { }
+        return null;
+    }
+
+    // "cdn.ornek.com" ve "www.ornek.com" aynı engele takılır: öğrenilen yöntem sitenin ana adına yazılır.
+    static string SiteOf(string host)
+    {
+        string[] p = host.Split('.');
+        if (p.Length <= 2) return host;
+        string two = p[p.Length - 2] + "." + p[p.Length - 1];
+        return PublicSuffixes.Contains(two) ? p[p.Length - 3] + "." + two : two;
+    }
+
+    static List<int> AnyPlan(string site)
+    {
+        List<int> plan = new List<int>();
+        lock (AnyMethod)
+        {
+            int m;
+            if (AnyMethod.TryGetValue(site, out m) && AnyUntil[site] > DateTime.UtcNow) plan.Add(m);
+        }
+        plan.Add(Plain);
+        if (Mode != "auto") { int i = Array.IndexOf(Strategies, Mode); if (i >= 0 && !plan.Contains(i)) plan.Add(i); return plan; }
+        if (!plan.Contains(Learned)) plan.Add(Learned);
+        foreach (int i in MethodOrder()) if (plan.Count < 9 && !plan.Contains(i)) plan.Add(i);
+        return plan;
+    }
+
+    static void RememberAny(string site, int method)
+    {
+        lock (AnyMethod)
+        {
+            if (AnyMethod.Count > 4000) { AnyMethod.Clear(); AnyUntil.Clear(); }
+            if (method == Plain) { AnyMethod.Remove(site); AnyUntil.Remove(site); return; }
+            AnyMethod[site] = method; AnyUntil[site] = DateTime.UtcNow.AddHours(24);
+        }
+    }
+
+    // Engellenen bağlantı ya hemen kesilir ya da cevapsız kalır. İkisinde de sıradaki yöntem denenir.
+    static Socket OpenAnyTls(string host, List<IPAddress> ips, int port, byte[] hdr, byte[] body, int nameOff, int nameLen,
+                             out byte[] first, out int firstLen, out int used)
+    {
+        first = null; firstLen = 0; used = Plain;
+        string site = SiteOf(host);
+        List<int> plan = nameOff >= 0 ? AnyPlan(site) : new List<int> { Plain };
+        Stopwatch sw = Stopwatch.StartNew();
+        int turn = 0, unreachable = 0;
+        for (int k = 0; k < plan.Count && sw.ElapsedMilliseconds < 20000; )
+        {
+            Socket s = ConnectAny(ips[turn % ips.Count], port, ConnectTimeoutMs);
+            if (s == null)
+            {
+                turn++;
+                if (++unreachable >= Math.Min(3, ips.Count)) return null;
+                continue;
+            }
+            unreachable = 0;
+            int m = plan[k++];
+            try
+            {
+                SendHello(s, m == Plain ? "plain" : Strategies[m], hdr, body, nameOff, nameLen);
+                s.ReceiveTimeout = m == Plain ? 4000 : ReplyTimeoutMs;
+                byte[] buf = new byte[4096];
+                int n = s.Receive(buf);
+                // 0x15: site bağlantıyı kendisi reddetti. Olduğu gibi denendiyse bunu tarayıcı görsün, yöntemle denendiyse yöntem bozmuştur.
+                if (n > 0 && (buf[0] == 0x16 || (m == Plain && buf[0] == 0x15)))
+                {
+                    s.ReceiveTimeout = 0;
+                    first = buf; firstLen = n; used = m;
+                    if (k > 1 || m != Plain) RememberAny(site, m);
+                    return s;
+                }
+            }
+            catch { }
+            try { s.Close(); } catch { }
+        }
+        return null;
+    }
+
+    static async Task ServeAnyAsync(TcpClient client, LanPoint lan)
+    {
+        Socket server = null;
+        try
+        {
+            client.NoDelay = true;
+            client.ReceiveTimeout = client.SendTimeout = 10000;
+            NetworkStream cs = client.GetStream();
+            string head = ReadProxyHead(cs);
+            if (head == null) return;
+            string[] line = head.Substring(0, head.IndexOf('\r')).Split(' ');
+            if (line.Length != 3 || !line[2].StartsWith("HTTP/1.")) { AnyReply(cs, "400 Bad Request", "text/plain", ""); return; }
+            if (line[0] == "GET" && line[1] == "/emydpi.pac")
+            {
+                AnyReply(cs, "200 OK", "application/x-ns-proxy-autoconfig", PacScript(lan == null ? "127.0.0.1" : lan.Address.ToString()));
+                return;
+            }
+            bool tunnel = line[0] == "CONNECT";
+            string host, rest = null; int port;
+            if (tunnel)
+            {
+                if (!SplitTarget(line[1], 443, out host, out port)) { AnyReply(cs, "400 Bad Request", "text/plain", ""); return; }
+            }
+            else
+            {
+                // Proxy'si elle yazılan konsol ve TV'ler şifresiz istekleri de buraya gönderir. İstek değiştirilmeden siteye iletilir.
+                if (!line[1].StartsWith("http://", StringComparison.OrdinalIgnoreCase)) { AnyReply(cs, "405 Method Not Allowed", "text/plain", ""); return; }
+                int slash = line[1].IndexOf('/', 7);
+                if (!SplitTarget(slash < 0 ? line[1].Substring(7) : line[1].Substring(7, slash - 7), 80, out host, out port))
+                { AnyReply(cs, "400 Bad Request", "text/plain", ""); return; }
+                StringBuilder sb = new StringBuilder(line[0] + " " + (slash < 0 ? "/" : line[1].Substring(slash)) + " HTTP/1.1\r\n");
+                string[] lines = head.Split(new string[] { "\r\n" }, StringSplitOptions.RemoveEmptyEntries);
+                for (int i = 1; i < lines.Length; i++)
+                    if (!lines[i].StartsWith("Proxy-", StringComparison.OrdinalIgnoreCase) && !lines[i].StartsWith("Connection:", StringComparison.OrdinalIgnoreCase))
+                        sb.Append(lines[i]).Append("\r\n");
+                rest = sb.Append("Connection: close\r\n\r\n").ToString();
+            }
+
+            List<IPAddress> ips = AnyAddresses(host, lan != null);
+            if (ips.Count == 0) { AnyReply(cs, "502 Bad Gateway", "text/plain", ""); return; }
+            byte[] first = null; int firstLen = 0, used = Plain;
+            bool tls = false;
+            if (tunnel)
+            {
+                byte[] ok = Encoding.ASCII.GetBytes("HTTP/1.1 200 Connection established\r\n\r\n");
+                cs.Write(ok, 0, ok.Length);
+                byte[] peek = new byte[1];
+                try { tls = client.Client.Receive(peek, 0, 1, SocketFlags.Peek) == 1 && peek[0] == 0x16; }
+                catch (SocketException e) { if (e.SocketErrorCode != SocketError.TimedOut) return; }   // önce sunucunun konuştuğu bağlantı
+            }
+            if (tls)
+            {
+                byte[] hdr = new byte[5];
+                byte[] body = ReadClientHello(cs, hdr);
+                if (body == null) return;
+                int nameOff, nameLen;
+                ParseSni(body, out nameOff, out nameLen);
+                server = OpenAnyTls(host, ips, port, hdr, body, nameOff, nameLen, out first, out firstLen, out used);
+            }
+            else
+                for (int i = 0; i < Math.Min(3, ips.Count) && server == null; i++) server = ConnectAny(ips[i], port, ConnectTimeoutMs);
+            if (server == null)
+            {
+                if (!tunnel) AnyReply(cs, "502 Bad Gateway", "text/plain", "");
+                return;
+            }
+            client.ReceiveTimeout = client.SendTimeout = 0;
+            server.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+            client.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
+            NetworkStream ss = new NetworkStream(server, true);
+            if (first != null) cs.Write(first, 0, firstLen);
+            if (rest != null) { byte[] b = Encoding.GetEncoding(28591).GetBytes(rest); ss.Write(b, 0, b.Length); }
+            CountConnection("Site", lan != null);
+            first = null;
+            Stopwatch life = Stopwatch.StartNew();
+            Task<long> up = PumpAsync(cs, ss, server, client.Client);
+            long down = await PumpAsync(ss, cs, client.Client, server).ConfigureAwait(false);
+            if (!up.IsCompleted) await Task.WhenAny(up, Task.Delay(2000)).ConfigureAwait(false);
+            // İlk cevaptan sonra sessizce kesilen bağlantı da engeldir (TLS 1.2 sertifikası). Sonraki denemede yöntem kullanılır.
+            if (tls && used == Plain && down <= 0 && life.ElapsedMilliseconds < 3000 && up.IsCompleted && up.Result <= 0) RememberAny(SiteOf(host), Learned);
+        }
+        finally { try { if (server != null) server.Close(); } catch { } }
+    }
+
+    // ================= ping ölçümü =================
+    // Gecikmenin nerede oluştuğunu bulur: modem, internet ya da hattın dolması. Hiçbir ayarı değiştirmez.
+    static int[] PingMany(string ip, int count, int gapMs)
+    {
+        int[] ms = new int[count];
+        using (Ping p = new Ping())
+            for (int i = 0; i < count; i++)
+            {
+                try { PingReply r = p.Send(ip, 1000); ms[i] = r.Status == IPStatus.Success ? (int)r.RoundtripTime : -1; }
+                catch { ms[i] = -1; }
+                Thread.Sleep(gapMs);
+            }
+        return ms;
+    }
+
+    static int[] ConnectMany(string host, int count)
+    {
+        int[] ms = new int[count];
+        string[] ips = Lookup(host, 1);
+        for (int i = 0; i < count; i++)
+        {
+            ms[i] = -1;
+            if (ips == null || ips.Length == 0) continue;
+            Stopwatch sw = Stopwatch.StartNew();
+            Socket s = ConnectWithTimeout(ips[0], 1500);
+            if (s != null) { ms[i] = (int)sw.ElapsedMilliseconds; s.Close(); }
+            Thread.Sleep(80);
+        }
+        return ms;
+    }
+
+    // ortanca, dalgalanma (en yavaş onda bir ile ortanca farkı), kayıp yüzdesi
+    public static int[] PingSummary(int[] ms)
+    {
+        List<int> ok = new List<int>();
+        foreach (int m in ms) if (m >= 0) ok.Add(m);
+        if (ok.Count == 0) return new int[] { -1, 0, 100 };
+        ok.Sort();
+        int mid = ok[ok.Count / 2], slow = ok[Math.Min(ok.Count - 1, ok.Count * 9 / 10)];
+        return new int[] { mid, slow - mid, (ms.Length - ok.Count) * 100 / ms.Length };
+    }
+
+    static string PingText(int[] s)
+    {
+        if (s[0] < 0) return "cevap yok";
+        return s[0] + " ms" + (s[1] > 0 ? ", dalgalanma " + s[1] + " ms" : "") + (s[2] > 0 ? ", kayıp %" + s[2] : "");
+    }
+
+    static NetworkInterface GatewayCard(out string gateway)
+    {
+        gateway = null;
+        try
+        {
+            IPAddress mine;
+            using (Socket s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+            {
+                s.Connect(IPAddress.Parse("1.1.1.1"), 53);
+                mine = ((IPEndPoint)s.LocalEndPoint).Address;
+            }
+            foreach (NetworkInterface nic in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                IPInterfaceProperties props = nic.GetIPProperties();
+                bool match = false;
+                foreach (UnicastIPAddressInformation u in props.UnicastAddresses) if (u.Address.Equals(mine)) match = true;
+                if (!match) continue;
+                foreach (GatewayIPAddressInformation g in props.GatewayAddresses)
+                    if (g.Address.AddressFamily == AddressFamily.InterNetwork && !g.Address.Equals(IPAddress.Any)) gateway = g.Address.ToString();
+                return nic;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    // Hat doluyken ping ne oluyor? En çok 5 saniye ve 40 MB indirir.
+    static int[] PingUnderLoad(string ip)
+    {
+        bool stop = false; long total = 0;
+        List<Thread> ts = new List<Thread>();
+        for (int i = 0; i < 4; i++)
+        {
+            Thread t = new Thread(delegate ()
+            {
+                try
+                {
+                    HttpWebRequest q = (HttpWebRequest)WebRequest.Create("https://speed.cloudflare.com/__down?bytes=10000000");
+                    q.Proxy = null; q.Timeout = 5000; q.ReadWriteTimeout = 3000; q.ConnectionGroupName = Guid.NewGuid().ToString();
+                    using (WebResponse r = q.GetResponse())
+                    using (Stream s = r.GetResponseStream())
+                    {
+                        byte[] b = new byte[65536]; int n;
+                        while (!stop && (n = s.Read(b, 0, b.Length)) > 0) Interlocked.Add(ref total, n);
+                        if (stop) q.Abort();
+                    }
+                }
+                catch { }
+            }, 256 * 1024);
+            t.IsBackground = true; t.Start(); ts.Add(t);
+        }
+        Thread.Sleep(700);
+        List<int> all = new List<int>();
+        Stopwatch sw = Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < 4300)
+        {
+            bool live = false; foreach (Thread t in ts) live |= t.IsAlive;
+            if (!live) break;
+            all.Add(PingMany(ip, 1, 100)[0]);
+        }
+        stop = true;
+        foreach (Thread t in ts) t.Join(1500);
+        return total > 2000000 && all.Count >= 4 ? all.ToArray() : null;
+    }
+
+    // Roblox'un oyun bölgelerine gerçek ping. En yakın olanı döndürür.
+    static readonly string[] RobloxRegions = { "Amsterdam|128.116.21.3", "Frankfurt|128.116.5.3", "Londra|128.116.31.3", "Paris|128.116.13.3" };
+    static int NearestRegion(out string name)
+    {
+        int best = -1; string found = null;
+        Thread[] ts = new Thread[RobloxRegions.Length];
+        for (int i = 0; i < ts.Length; i++)
+        {
+            string[] r = RobloxRegions[i].Split('|');
+            ts[i] = new Thread(delegate ()
+            {
+                int ms = PingSummary(PingMany(r[1], 10, 100))[0];
+                lock (RobloxRegions) if (ms >= 0 && (best < 0 || ms < best)) { best = ms; found = r[0]; }
+            });
+            ts[i].IsBackground = true; ts[i].Start();
+        }
+        foreach (Thread t in ts) t.Join();
+        name = found;
+        return best;
+    }
+
+    // Windows'un seçili DNS'i bir adı kaç ms'de buluyor. Önbellekte olmayan adlarla, ortanca.
+    static int SystemDnsTime()
+    {
+        List<int> all = new List<int>();
+        foreach (string zone in new string[] { "google.com", "cloudflare.com", "microsoft.com", "wikipedia.org", "github.com" })
+        {
+            Stopwatch sw = Stopwatch.StartNew();
+            try { Dns.GetHostAddresses("e" + Guid.NewGuid().ToString("N").Substring(0, 10) + "." + zone); } catch { }
+            all.Add((int)sw.ElapsedMilliseconds);
+        }
+        all.Sort();
+        return all[all.Count / 2];
+    }
+
+    public static int PingTest(string logPath)
+    {
+        Init("auto", logPath);
+        LogPath = null;
+        Out("# Ping ölçümü");
+        string gateway;
+        NetworkInterface nic = GatewayCard(out gateway);
+        bool wifi = nic != null && nic.NetworkInterfaceType == NetworkInterfaceType.Wireless80211;
+        int[] home = null, net = null, discord = null, roblox = null;
+        int region = -1, dns = -1; string regionName = null;
+        Thread[] ts = {
+            new Thread(delegate () { if (gateway != null) home = PingMany(gateway, 30, 100); }),
+            new Thread(delegate () { net = PingMany("1.1.1.1", 30, 100); }),
+            new Thread(delegate () { discord = ConnectMany("gateway.discord.gg", 12); }),
+            new Thread(delegate () { roblox = ConnectMany("www.roblox.com", 12); }),
+            new Thread(delegate () { region = NearestRegion(out regionName); }),
+            new Thread(delegate () { dns = SystemDnsTime(); })
+        };
+        foreach (Thread t in ts) { t.IsBackground = true; t.Start(); }
+        foreach (Thread t in ts) t.Join();
+        int[] h = PingSummary(home ?? new int[] { -1 }), n1 = PingSummary(net), d = PingSummary(discord), r = PingSummary(roblox);
+        if (gateway != null && h[0] >= 0) Out((h[0] > 15 || h[1] > 20 || h[2] > 0 ? "[!] " : "[+] ") + "Modem (" + (wifi ? "Wi-Fi" : "kablo") + "): " + PingText(h));
+        else Out("[i] Modem: cevap vermiyor, bazı modemler ping'e kapalıdır");
+        Out((n1[0] < 0 || n1[0] > 60 || n1[1] > 25 || n1[2] > 2 ? "[!] " : "[+] ") + "İnternet (Cloudflare): " + PingText(n1));
+        Out((d[0] < 0 ? "[!] " : "[+] ") + "Discord sunucusu: " + PingText(d));
+        Out((r[0] < 0 ? "[!] " : "[+] ") + "Roblox sitesi: " + PingText(r));
+        if (region >= 0) Out("[+] En yakın Roblox oyun bölgesi: " + regionName + " · " + region + " ms");
+        Out((dns > 250 ? "[!] " : "[+] ") + "DNS (site adresi bulma): " + dns + " ms");
+        int[] load = n1[0] < 0 ? null : PingUnderLoad("1.1.1.1");
+        int[] l = load == null ? null : PingSummary(load);
+        int rise = l == null || l[0] < 0 ? -1 : l[0] - n1[0];
+        if (l == null) Out("[i] İndirme sırasında: ölçülemedi");
+        else Out((rise > 30 || l[0] < 0 || l[2] > 5 ? "[!] " : "[+] ") + "İndirme sırasında: " + PingText(l));
+        Out("# Ne yapmalısın?");
+        bool any = false;
+        if (wifi && h[0] >= 0 && (h[0] > 15 || h[1] > 20 || h[2] > 0))
+        { any = true; Out("[!] Gecikme evde, Wi-Fi'da oluşuyor. En iyisi kablo. Olmuyorsa 5 GHz ağa geç, modeme yaklaş ve Ayarlar > Genel'deki Wi-Fi ayarını dene."); }
+        else if (h[0] >= 0 && (h[0] > 10 || h[2] > 0)) { any = true; Out("[!] Modemle aranda gecikme var. Kabloyu ve modemin portunu değiştirip yeniden ölç."); }
+        if (rise > 30) { any = true; Out("[!] Hat dolunca ping " + rise + " ms yükseliyor. Oyun oynarken indirmeleri ve yüklemeleri durdur. Modemde QoS ya da Akıllı Kuyruk (SQM) varsa aç."); }
+        if (n1[2] > 2 && !(h[2] > 0)) { any = true; Out("[!] Paketler modemden sonra kayboluyor. Modemi yeniden başlat, sürerse bu sonucu operatörüne göster."); }
+        else if (n1[0] > 60 && !(h[0] > 15)) { any = true; Out("[!] Gecikme operatör hattında. Modemi yeniden başlatmak bazen daha iyi bir yol verir."); }
+        if (dns > 250) { any = true; Out("[!] Siteler yavaş açılıyorsa nedeni DNS olabilir. Ayarlar > DNS'te Cloudflare açıksa Otomatik DNS'e dön ve yeniden ölç."); }
+        if (!any) Out("[+] Hattın iyi görünüyor. Oyunda ping hâlâ yüksekse oyunun sunucusu uzaktadır.");
+        Out("[i] EMYDPI oyun trafiğine dokunmaz, bu yüzden oyun sunucusuna olan uzaklığını da değiştiremez.");
+        Out("SONUC:" + (any ? "sorun" : "iyi"));
+        return 0;
+    }
+
+    // ================= ev modu: uyanık kalma ve adres takibi =================
+    public static bool KeepAwake = true;
+    static long lastLanUse;
+    static string LanAddressPath;
+    [DllImport("kernel32.dll")] static extern uint SetThreadExecutionState(uint flags);
+    [StructLayout(LayoutKind.Sequential)] struct PowerInfo { public byte Ac, Flag, Percent, Saver; public int Life, FullLife; }
+    [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out PowerInfo info);
+
+    // Bir cihaz son 10 dakikada bu bilgisayarı kullandıysa uyku ertelenir. Pildeyken ertelenmez. Ekran yine kapanır.
+    static bool ShouldStayAwake(DateTime now)
+    {
+        if (!LanShare || !KeepAwake || now.Ticks - Interlocked.Read(ref lastLanUse) > 10 * TimeSpan.TicksPerMinute) return false;
+        PowerInfo p;
+        return !GetSystemPowerStatus(out p) || p.Ac != 0;
+    }
+
+    static void WatchLanAddress()
+    {
+        if (LanAddressPath == null) return;
+        List<string> now = new List<string>();
+        foreach (LanPoint p in LanPoints) now.Add(p.Address.ToString());
+        if (now.Count == 0) return;
+        string[] old = ReadLines(LanAddressPath).ToArray();
+        if (string.Join(",", old) == string.Join(",", now.ToArray())) return;
+        bool kept = old.Length == 0;
+        foreach (string a in old) if (now.Contains(a)) kept = true;
+        try { File.WriteAllLines(LanAddressPath, now.ToArray()); } catch { }
+        if (kept) return;
+        Log("[!] Ev modu: bu bilgisayarın adresi değişti (" + old[0] + " yerine " + now[0] + "). Cihazlarda yeni adresi yaz.");
+        Interlocked.Exchange(ref lastEvent, 0);
+        WriteEvent("adres", "Bu bilgisayarın adresi " + now[0] + " oldu. Ev Modunu kullanan cihazlarda DNS'i buna çevir.");
+    }
+
+    // ================= sayfa okuma =================
+    // Bir sayfayı seçilen yöntemle, sertifikasını doğrulayarak okur. Çerez göndermez.
+    static byte[] Fetch(string host, string path, string strategy, int maxBytes, out int status, out string location)
+    {
+        status = 0; location = null;
+        string[] ips = Lookup(host, 1);
+        if (ips == null || ips.Length == 0) return null;
+        for (int turn = 0; turn < 2; turn++)
+        {
+            Socket s = ConnectWithTimeout(ips[turn % ips.Length], ConnectTimeoutMs);
+            if (s == null) continue;
+            Stream tls = null;
+            try
+            {
+                s.ReceiveTimeout = s.SendTimeout = 8000;
+                HelloStream hello = new HelloStream(s, strategy);
+                if (turn == 0) tls = OpenTls13(hello, host);
+                else
+                {
+                    SslStream ssl = new SslStream(hello);
+                    tls = ssl;
+                    ssl.AuthenticateAsClient(host, null, ProbeProtocols, false);
+                }
+                byte[] req = Encoding.ASCII.GetBytes("GET " + path + " HTTP/1.1\r\nHost: " + host +
+                    "\r\nUser-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)\r\nAccept: text/html,application/json,*/*\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n");
+                tls.Write(req, 0, req.Length); tls.Flush();
+                string first = ReadHttpLine(tls, 4096);
+                if (first == null || !first.StartsWith("HTTP/1.")) continue;
+                string[] parts = first.Split(' ');
+                if (parts.Length < 2 || !int.TryParse(parts[1], out status)) continue;
+                long length = -1; bool chunked = false;
+                for (int i = 0; i < 200; i++)
+                {
+                    string line = ReadHttpLine(tls, 16384);
+                    if (string.IsNullOrEmpty(line)) break;
+                    int colon = line.IndexOf(':');
+                    if (colon <= 0) continue;
+                    string k = line.Substring(0, colon).Trim().ToLowerInvariant(), v = line.Substring(colon + 1).Trim();
+                    if (k == "content-length") long.TryParse(v, out length);
+                    else if (k == "transfer-encoding" && v.ToLowerInvariant().Contains("chunked")) chunked = true;
+                    else if (k == "location") location = v;
+                }
+                return chunked ? ReadChunkedBody(tls, maxBytes) : ReadBoundedBody(tls, length, maxBytes);
+            }
+            catch { }
+            finally { try { if (tls != null) tls.Dispose(); } catch { } try { s.Close(); } catch { } }
+        }
+        return null;
+    }
+
+    // ================= sitenin yardımcı adresleri =================
+    // Her sitede bulunan ve engelli olmayan genel servisler: denetlenmez, önerilmez.
+    static readonly string[] CommonHosts = {
+        "google.com", "gstatic.com", "googleapis.com", "googletagmanager.com", "google-analytics.com", "googlesyndication.com", "doubleclick.net",
+        "youtube.com", "ytimg.com", "facebook.com", "facebook.net", "instagram.com", "twitter.com", "x.com", "linkedin.com", "tiktok.com",
+        "w3.org", "schema.org", "ogp.me", "cloudflareinsights.com", "cloudflare.com", "jsdelivr.net", "unpkg.com", "jquery.com", "apple.com",
+        "microsoft.com", "bing.com", "github.com", "gravatar.com", "sentry.io", "hotjar.com", "yandex.ru", "whatsapp.com"
+    };
+
+    public static List<string> FindHosts(string site, string html)
+    {
+        Dictionary<string, int> count = new Dictionary<string, int>();
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+            html ?? "", @"(?:https?:)?\\?/\\?/([A-Za-z0-9](?:[A-Za-z0-9.-]{1,251})[A-Za-z0-9])(?=[/""'\\?#:)\s<]|$)"))
+        {
+            string h = m.Groups[1].Value.ToLowerInvariant();
+            if (!IsValidSiteName(h) || h == site || h.EndsWith("." + site)) continue;
+            bool common = false;
+            foreach (string c in CommonHosts) if (h == c || h.EndsWith("." + c)) common = true;
+            if (common) continue;
+            int n; count.TryGetValue(h, out n); count[h] = n + 1;
+        }
+        List<string> hosts = new List<string>(count.Keys);
+        hosts.Sort(delegate (string a, string b) { int c = count[b].CompareTo(count[a]); return c != 0 ? c : string.CompareOrdinal(a, b); });
+        if (hosts.Count > 24) hosts.RemoveRange(24, hosts.Count - 24);
+        return hosts;
+    }
+
+    // Son satır "SONUC:<ad>,<ad>" olur: engelli olan ve EMYDPI'nin açabildiği yardımcı adresler.
+    public static int RelatedSites(string logPath, string site)
+    {
+        Init("auto", logPath);
+        LogPath = null;
+        string host = (site ?? "").Trim().ToLowerInvariant();
+        if (!IsValidSiteName(host)) { Out("[!] Geçerli bir site adı değil. Örnek: ornek.com"); Out("SONUC:"); return 2; }
+        Out("# " + host + " yardımcı adresleri");
+        string at = host, path = "/", method = null;
+        byte[] page = null;
+        for (int hop = 0; hop < 4; hop++)
+        {
+            string[] ips = Lookup(at, 1);
+            if (ips == null || ips.Length == 0)
+            {
+                if (hop == 0 && !at.StartsWith("www.")) { at = "www." + at; continue; }
+                Out("[!] Bu adın adresi bulunamadı."); Out("SONUC:"); return 5;
+            }
+            method = "plain";
+            if (Probe(at, ips[0], "plain") < 0)
+            {
+                int best = PickBest(ProbeAll(at, ips[0], Strategies), at, ips[0]);
+                if (best < 0) { Out("[!] Site şu an açılamıyor, yardımcı adresleri okunamadı."); Out("SONUC:"); return 6; }
+                method = Strategies[best];
+            }
+            int status; string location;
+            page = Fetch(at, path, method, 3 * 1024 * 1024, out status, out location);
+            Uri to;
+            if (status < 300 || status > 399 || location == null || !Uri.TryCreate(new Uri("https://" + at + path), location, out to)) break;
+            // Yönlendirme yalnızca sitenin kendi adları içinde izlenir.
+            if (to.Host != host && !to.Host.EndsWith("." + host)) break;
+            at = to.Host; path = to.PathAndQuery;
+        }
+        if (page == null || page.Length == 0) { Out("[!] Sitenin ana sayfası okunamadı."); Out("SONUC:"); return 6; }
+        List<string> hosts = FindHosts(host, Encoding.UTF8.GetString(page));
+        if (hosts.Count == 0) { Out("[+] Bu sitenin ayrı adresi yok. Siteyi eklemen yeterli."); Out("SONUC:"); return 0; }
+        Out("[i] " + hosts.Count + " yardımcı adres bulundu, deneniyor.");
+        int[] state = new int[hosts.Count];      // 0 açık, 1 engelli ve açılabiliyor, 2 ulaşılamıyor
+        Thread[] ts = new Thread[hosts.Count];
+        for (int i = 0; i < hosts.Count; i++)
+        {
+            int k = i;
+            ts[i] = new Thread(delegate ()
+            {
+                string[] ips = Lookup(hosts[k], 1);
+                if (ips == null || ips.Length == 0) { state[k] = 2; return; }
+                int plain = Probe(hosts[k], ips[0], "plain");
+                if (plain >= 0) return;
+                state[k] = 2;
+                if (plain == -2) return;
+                foreach (string m in new string[] { Strategies[Learned], "splitsni", "tlsrec", "split2", "disordersni" })
+                    if (Probe(hosts[k], ips[0], m) >= 0) { state[k] = 1; return; }
+            }, 256 * 1024);
+            ts[i].IsBackground = true; ts[i].Start();
+        }
+        foreach (Thread t in ts) t.Join();
+        List<string> need = new List<string>();
+        int open = 0;
+        for (int i = 0; i < hosts.Count; i++) { if (state[i] == 1) need.Add(hosts[i]); else if (state[i] == 0) open++; }
+        foreach (string h in need) Out("[+] " + h + " engelli, EMYDPI açabiliyor.");
+        if (open > 0) Out("[i] " + open + " adres zaten açık, eklenmesi gerekmiyor.");
+        if (need.Count == 0) Out("[+] Eklenmesi gereken başka adres yok.");
+        Out("SONUC:" + string.Join(",", need.ToArray()));
+        return 0;
+    }
+
+    // ================= Discord ses kontrolü =================
+    // Discord'un ses sunucuları listesini alır ve her bölgeye küçük bir UDP paketi gönderir. Hesap gerekmez.
+    // Son satır: SONUC:ok | far | blocked | noudp | nolist
+    static int UdpPing(string ip, int port, byte[] packet, Func<byte[], int, bool> valid)
+    {
+        try
+        {
+            using (Socket s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+            {
+                s.ReceiveTimeout = 1200;
+                s.Connect(IPAddress.Parse(ip), port);
+                Stopwatch sw = Stopwatch.StartNew();
+                s.Send(packet);
+                byte[] b = new byte[512];
+                int n = s.Receive(b);
+                return valid(b, n) ? (int)sw.ElapsedMilliseconds : -1;
+            }
+        }
+        catch { return -1; }
+    }
+    public static int VoicePing(string ip, int port, int id)
+    {
+        byte[] p = { 0x13, 0x37, 0xca, 0xfe, (byte)id, 0, 0, 0 };
+        return UdpPing(ip, port, p, delegate (byte[] b, int n) { return n >= 8 && b[0] == 0x13 && b[1] == 0x37 && b[4] == (byte)id; });
+    }
+    static bool StunWorks()
+    {
+        foreach (string server in new string[] { "stun.cloudflare.com:3478", "stun.l.google.com:19302" })
+        {
+            string[] f = server.Split(':');
+            string[] ips = Lookup(f[0], 1);
+            if (ips == null || ips.Length == 0) continue;
+            byte[] p = new byte[20];
+            p[1] = 1; p[4] = 0x21; p[5] = 0x12; p[6] = 0xa4; p[7] = 0x42;
+            for (int i = 8; i < 20; i++) p[i] = (byte)(i * 11);
+            for (int t = 0; t < 2; t++)
+                if (UdpPing(ips[0], int.Parse(f[1]), p, delegate (byte[] b, int n) { return n >= 20 && b[0] == 1 && b[1] == 1; }) >= 0) return true;
+        }
+        return false;
+    }
+    // [{"region":"bucharest","ips":["..."]}, ...]
+    public static List<KeyValuePair<string, string[]>> ParseVoiceRegions(string json)
+    {
+        List<KeyValuePair<string, string[]>> list = new List<KeyValuePair<string, string[]>>();
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+            json ?? "", "\"region\"\\s*:\\s*\"([a-z0-9-]{2,40})\"\\s*,\\s*\"ips\"\\s*:\\s*\\[([^\\]]*)\\]"))
+        {
+            List<string> ips = new List<string>();
+            foreach (string raw in m.Groups[2].Value.Split(','))
+            {
+                IPAddress a;
+                if (IPAddress.TryParse(raw.Trim().Trim('"'), out a) && a.AddressFamily == AddressFamily.InterNetwork) ips.Add(a.ToString());
+            }
+            if (ips.Count > 0 && list.Count < 8) list.Add(new KeyValuePair<string, string[]>(m.Groups[1].Value, ips.ToArray()));
+        }
+        return list;
+    }
+    public static int VoiceCheck(string logPath)
+    {
+        Init("auto", logPath);
+        LogPath = null;
+        Out("# Discord ses kontrolü");
+        List<string> tries = new List<string> { Strategies[Learned] };
+        foreach (string s in new string[] { "splitsni", "tlsrec", "oob2", "disordersni", "plain" }) if (!tries.Contains(s)) tries.Add(s);
+        List<KeyValuePair<string, string[]>> regions = new List<KeyValuePair<string, string[]>>();
+        foreach (string s in tries)
+        {
+            int status; string location;
+            byte[] body = Fetch("latency.discord.media", "/rtc", s, 256 * 1024, out status, out location);
+            if (body == null || status != 200) continue;
+            regions = ParseVoiceRegions(Encoding.UTF8.GetString(body));
+            if (regions.Count > 0) break;
+        }
+        if (regions.Count == 0)
+        {
+            bool udp = StunWorks();
+            Out("[!] Discord'un ses sunucusu listesi alınamadı.");
+            Out(udp ? "[i] Ses için gereken UDP bağlantısı bu ağda çalışıyor." : "[!] Ses için gereken UDP bağlantısı bu ağda kapalı görünüyor.");
+            Out("# Sonuç");
+            Out("[i] Önce Discord'un kendisinin açıldığından emin ol, sonra yeniden dene.");
+            Out("SONUC:nolist"); return 6;
+        }
+        // Listedeki her adres cevap vermeyebilir: önce cevap veren biri bulunur, kayıp yalnızca onda ölçülür.
+        const int perRegion = 8;
+        int[,] ms = new int[regions.Count, perRegion];
+        List<Thread> ts = new List<Thread>();
+        for (int r = 0; r < regions.Count; r++)
+        {
+            int rr = r;
+            string[] ips = regions[r].Value;
+            Thread t = new Thread(delegate ()
+            {
+                for (int i = 0; i < perRegion; i++) ms[rr, i] = -1;
+                string live = null;
+                for (int k = 0; k < Math.Min(10, ips.Length * 2) && live == null; k++)
+                    if (VoicePing(ips[k % ips.Length], 50001, 1) >= 0) live = ips[k % ips.Length];
+                if (live == null) return;
+                for (int i = 0; i < perRegion; i++) { ms[rr, i] = VoicePing(live, 50001, i + 2); Thread.Sleep(60); }
+            }, 128 * 1024);
+            t.IsBackground = true; t.Start(); ts.Add(t);
+        }
+        foreach (Thread t in ts) t.Join();
+        int reached = 0, bestMs = int.MaxValue, lost = 0, sent = 0;
+        for (int r = 0; r < regions.Count; r++)
+        {
+            List<int> ok = new List<int>();
+            for (int i = 0; i < perRegion; i++) if (ms[r, i] >= 0) ok.Add(ms[r, i]);
+            ok.Sort();
+            string name = regions[r].Key;
+            if (ok.Count == 0) { Out("[!] " + name + ": cevap yok"); continue; }
+            reached++; sent += perRegion; lost += perRegion - ok.Count;
+            bestMs = Math.Min(bestMs, ok[ok.Count / 2]);
+            Out("[+] " + name + ": " + ok[ok.Count / 2] + " ms" + (ok.Count < perRegion ? ", " + (perRegion - ok.Count) + " paket kayıp" : ""));
+        }
+        Out("# Sonuç");
+        if (reached > 0)
+        {
+            Out("[+] Discord ses sunucularına ulaşılıyor.");
+            if (lost * 5 > sent) Out("[!] Paketlerin bir kısmı kayboluyor. Ses kesik gelebilir. Kablolu bağlantı ya da modeme yakın olmak yardımcı olur.");
+            else if (bestMs > 150) Out("[i] En yakın bölge bile " + bestMs + " ms. Ses gecikmeli gelebilir.");
+            Out("[i] Yine de ses kanalında takılıyorsan Discord'da Ayarlar > Ses ve Görüntü bölümünden \"Hizmet Kalitesi Yüksek Paket Önceliği\"ni kapat, sonra sunucunun ses bölgesini değiştirmeyi dene.");
+            Out("SONUC:" + (lost * 5 > sent || bestMs > 150 ? "far" : "ok")); return 0;
+        }
+        if (StunWorks())
+        {
+            Out("[!] UDP çalışıyor ama Discord'un ses sunucuları cevap vermiyor. Ses adresleri bu hatta engelli olabilir.");
+            Out("[i] EMYDPI ses paketlerini değiştirmez, bu engeli açamaz. Mesajlar ve aramalar dışındaki her şey çalışmaya devam eder.");
+            Out("SONUC:blocked"); return 6;
+        }
+        Out("[!] Bu ağ ses için gereken UDP bağlantısına izin vermiyor. Okul, iş yeri ağları, bazı VPN'ler ve güvenlik duvarları bunu kapatır.");
+        Out("[i] VPN'in varsa kapatıp yeniden dene ya da telefonunun internetiyle karşılaştır.");
+        Out("SONUC:noudp"); return 6;
+    }
+
+    // Testte çalışan ilk yöntem yerine en hızlısını seç: en iyi dördü iki kez daha ölçülür, ortancası karşılaştırılır.
+    static int PickFastest(int[] ms, string host, string ip)
+    {
+        List<int> ok = new List<int>();
+        for (int i = 0; i < ms.Length; i++) if (ms[i] >= 0) ok.Add(i);
+        ok.Sort(delegate (int x, int y) { int c = StrategyScore(x, ms[x]).CompareTo(StrategyScore(y, ms[y])); return c != 0 ? c : x.CompareTo(y); });
+        if (ok.Count < 2) return PickBest(ms, host, ip);
+        if (ok.Count > 4) ok.RemoveRange(4, ok.Count - 4);
+        string[] names = new string[ok.Count];
+        for (int i = 0; i < names.Length; i++) names[i] = Strategies[ok[i]];
+        int[] a = ProbeAll(host, ip, names), b = ProbeAll(host, ip, names);
+        int best = -1, bestScore = int.MaxValue;
+        for (int i = 0; i < names.Length; i++)
+        {
+            if (a[i] < 0 || b[i] < 0) continue;       // üç denemede de geçmeyen yöntem seçilmez
+            int[] three = { ms[ok[i]], a[i], b[i] };
+            Array.Sort(three);
+            int score = StrategyScore(ok[i], three[1]);
+            ms[ok[i]] = three[1];
+            if (score < bestScore) { bestScore = score; best = ok[i]; }
+        }
+        return best >= 0 ? best : PickBest(ms, host, ip);
     }
 
     // ================= bağlantı testi (rapor) =================
@@ -2599,7 +4182,7 @@ public static class EmyProxy
         {
             if (a > 0) Out("[i] Sonraki DNS adresinde yöntemler deneniyor (" + (a + 1) + "/" + ips.Length + ").");
             ms = ProbeAll(host, ips[a], Strategies);
-            best = PickBest(ms, host, ips[a]);
+            best = PickFastest(ms, host, ips[a]);
             if (best >= 0) break;
         }
         if (best < 0 && !SupportsTls13)
@@ -2687,6 +4270,7 @@ public static class EmyProxy
         for (int i = 0; i < n; i++) if (dns[i] >= 0) { GoodResolver = i; break; }
         string isp = dnsOk > 0 ? FindIsp() : null;
         Out("[i] Operatör: " + (isp ?? "öğrenilemedi"));
+        netKey = FindNetKey(); netAsn = AsnOf(isp); LoadRecipe(netAsn);
         string ispNote = OperatorNote(isp);
         if (ispNote != null) Out("[i] " + ispNote);
         if (dnsOk > 0 && cfOk == 0) Out("[i] Cloudflare DNS bu hatta kapalı. Sorun değil, yedek DNS kullanılıyor.");

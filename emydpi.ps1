@@ -1,4 +1,4 @@
-﻿# EMYDPI v2.9.0 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
+﻿# EMYDPI v3.0.0 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
 # 1) hosts     : seçilen servislerin alan adları -> 127.53.53.55
 # 2) DNS kuralı: sadece bu servislerin DNS sorguları EMYDPI'ye gelir, cevap şifreli DNS'ten (önce Cloudflare) verilir
@@ -7,7 +7,8 @@
 
 param(
     [ValidateSet('install', 'uninstall', 'start', 'stop', 'status', 'statusjson', 'test', 'log', 'clearlog', 'fixdiscord', 'cfdns', 'resetdns',
-                 'sites', 'checksite', 'restore', 'bootclean', 'update')]
+                 'sites', 'checksite', 'restore', 'bootclean', 'update', 'devices',
+                 'voice', 'related', 'share', 'sharecheck', 'getdiscord', 'ping', 'solve')]
     [string]$Action = 'status',
     # auto: hattına uyan yöntemi kendisi bulur. Diğerleri tek yöntemi zorlar.
     [ValidateSet('auto', 'splitsni', 'split2', 'tlsrec', 'tlsrecmid', 'tlsrec2', 'oob2', 'oob', 'oobmid', 'oobdis', 'disoob', 'disoobsni', 'splitdis', 'oobtls', 'disordersni', 'disordertls', 'disorder', 'recfrag', 'multi', 'frag')]
@@ -30,10 +31,41 @@ param(
     # Windows açılınca: auto = kendisi başlar, manual = sen Başlat'a basana kadar kapalı kalır
     [ValidateSet('', 'auto', 'manual')]
     [string]$Startup = '',
-    # sites: yapılacak iş ve site adı. checksite: denetlenecek site adı.
+    # sites: yapılacak iş ve site adı (add birden çok adı virgülle alır). checksite: denetlenecek site adı.
     [ValidateSet('list', 'add', 'remove', 'enable', 'disable')]
     [string]$SiteOp = 'list',
     [string]$Site = '',
+    # Ev modu: aynı ağdaki telefon ve tabletler bu bilgisayar üzerinden bağlanır
+    [ValidateSet('', 'on', 'off')]
+    [string]$Lan = '',
+    # Kur ve Başlat'tan sonra Discord yeniden açılsın mı?
+    [ValidateSet('', 'on', 'off')]
+    [string]$AppRestart = '',
+    # Operatöre göre önce denenecek yöntemlerin listesi (tarifler.txt) GitHub'dan yenilensin mi?
+    [ValidateSet('', 'on', 'off')]
+    [string]$Recipes = '',
+    # Yalnızca seçilen servisler değil, tarayıcıda açılan tüm siteler EMYDPI'den geçsin mi?
+    [ValidateSet('', 'on', 'off')]
+    [string]$AllSites = '',
+    # Ev Modunda cihazlar kullanırken bilgisayar uyumasın
+    [ValidateSet('', 'on', 'off')]
+    [string]$Awake = '',
+    # Masaüstü kısayolu
+    [ValidateSet('', 'on', 'off')]
+    [string]$Desktop = '',
+    # Wi-Fi güç tasarrufunu kapat (on) ya da eski hâline getir (off)
+    [ValidateSet('', 'on', 'off')]
+    [string]$WifiBoost = '',
+    # solve: çözülecek sorun
+    [ValidateSet('discord', 'roblox', 'site', 'device')]
+    [string]$Problem = 'discord',
+    # sharecheck: içindeki siteler okunacak paylaşım kodu
+    [string]$Code = '',
+    # devices: Ev Modunu kullanan cihazların listesi (panel, geri alma adımlarını hatırlatmak için tutar)
+    [ValidateSet('add', 'remove')]
+    [string]$DeviceOp = 'add',
+    [ValidateSet('', 'ps5', 'ps4', 'xbox', 'iphone', 'samsung', 'lg', 'googletv', 'other')]
+    [string]$Device = '',
     # İşlemden sonra Discord'u yeniden başlatma
     [switch]$NoAppRestart,
     # Çakışan program bulunursa soru sorma
@@ -70,6 +102,7 @@ $DnsCache   = Join-Path $DataDir 'emydpi-dns.txt'
 $DnsBackup  = Join-Path $Dir 'emydpi-sysdns.json'
 $ReportFile = Join-Path $Dir 'emydpi-rapor.txt'
 $TaskName   = 'EMYDPI'
+$DevicesFile = Join-Path $ServiceDir 'emydpi-devices.txt'
 $UpdateBase = 'https://github.com/yigitislamoglu/EMYDPI/releases'
 . (Join-Path $Dir 'emydpi-service-install.ps1')
 $DnsIp      = '127.53.53.53'      # yerel DNS adresi (127.0.0.1:53 kullanan programlarla çakışmasın diye)
@@ -112,7 +145,9 @@ $ServiceDomains = [ordered]@{
         'abtesting', 'adconfiguration', 'billing', 'setup', 'create', 'devforum', 'en.help',
         'voice', 'captcha', 'usermoderation', 'gamepersistence', 'share', 'talent', 'corp', 'blog',
         'about', 'careers', 'pulsar', 'silver', 'contentstore', 'chatmoderation', 'groupsmoderation', 'textfilter',
-        'gameinternationalization', 'engagementpayouts', 'economycreatorstats', 'midas', 'edge', 'events'
+        'gameinternationalization', 'engagementpayouts', 'economycreatorstats', 'midas', 'edge', 'events',
+        # Creator ve Studio. İlk üçü sayfanın dosyalarını taşır, yönlenmezse create.roblox.com boş kalır.
+        'assets.create', 'cdn.foundation', 'prod.docsiteassets', 'translations-cdn', 'advertise', 'contentdelivery', 'localizationtables', 'ncs', 'tracing', 'csm', 'translationroles'
     ) | ForEach-Object { "$_.roblox.com" })
     Wattpad = @('wattpad.com', 'www.wattpad.com', 'api.wattpad.com', 'img.wattpad.com', 'a.wattpad.com', 'assets.wattpad.com', 'static.wattpad.com', 'covers.wattpad.com')
 }
@@ -122,8 +157,13 @@ $SiteIp = '127.53.53.54'
 # EMYDPI'nin kendi adresi. 127.0.0.1 boş bırakıldığı için yerel web sunucularıyla birlikte çalışır.
 $MainIp = '127.53.53.55'
 $SiteDomains = @('create.roblox.com', 'devforum.roblox.com', 'events.roblox.com', 'blog.roblox.com', 'corp.roblox.com',
-                 'talent.roblox.com', 'about.roblox.com', 'careers.roblox.com', 'en.help.roblox.com', 'support.wattpad.com')
-function Get-HostsLine([string]$Domain) { "$(if ($SiteDomains -contains $Domain) { $SiteIp } else { $MainIp })`t$Domain" }
+                 'talent.roblox.com', 'about.roblox.com', 'careers.roblox.com', 'en.help.roblox.com', 'support.wattpad.com',
+                 'clientsettingscdn.roblox.com', 'translations-cdn.roblox.com', 'advertise.roblox.com', 'setup.roblox.com')
+# Her ad kendi adresini alır: ilki $SiteIp, sonrakiler 127.53.53.80 ve üstü. Sıra motorla aynı olmalı, yeni ad sona eklenir.
+function Get-HostsLine([string]$Domain) {
+    $i = [array]::IndexOf($SiteDomains, $Domain)
+    "$(if ($i -lt 0) { $MainIp } elseif ($i -eq 0) { $SiteIp } else { "127.53.53.$(79 + $i)" })`t$Domain"
+}
 # DNS kuralı: bu adlar ve tüm alt alan adları
 $ServiceZones = @{
     Discord = @('discord.com', 'discord.gg', 'discord.media', 'discord.co', 'discord.new', 'discord.gift',
@@ -178,6 +218,25 @@ function Get-CustomSites([switch]$All) {
 function Save-CustomSites($sites) {
     $lines = @($sites | ForEach-Object { if ($_.On) { $_.Name } else { '# ' + $_.Name } })
     [IO.File]::WriteAllLines($SitesFile, [string[]]$lines, [Text.Encoding]::ASCII)
+}
+# Paylaşım kodu: EMY1-<adların base64url hâli>-<SHA-256'nın ilk 6 harfi>. Son bölüm eksik kopyalanan kodu yakalar.
+function Get-ShortHash([string]$text) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text)), 0, 3).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() }
+}
+function ConvertTo-ShareCode([string[]]$names) {
+    $text = $names -join ','
+    $b = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($text)).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+    return "EMY1-$b-$(Get-ShortHash $text)"
+}
+# Geçersizse $null. Geçerliyse içindeki eklenebilir adlar.
+function ConvertFrom-ShareCode([string]$text) {
+    $m = [regex]::Match(($text -replace '\s', ''), 'EMY1-([A-Za-z0-9_-]{4,20000})-([0-9a-f]{6})', [Text.RegularExpressions.RegexOptions]::CultureInvariant)
+    if (-not $m.Success) { return $null }
+    $b = $m.Groups[1].Value.Replace('-', '+').Replace('_', '/')
+    try { $plain = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b + ('=' * ((4 - $b.Length % 4) % 4)))) } catch { return $null }
+    if ((Get-ShortHash $plain) -cne $m.Groups[2].Value) { return $null }
+    return , @($plain -split ',' | ForEach-Object { ConvertTo-SiteName $_ } | Where-Object { $_ } | Select-Object -Unique -First $MaxSites)
 }
 function Get-CustomHostNames { @(Get-CustomSites | ForEach-Object { $_; "www.$_" }) }
 
@@ -497,6 +556,55 @@ function Test-UpdateBridgeReady {
     return [bool](@($listeners | Where-Object { $ids -contains [int]$_.OwningProcess }).Count)
 }
 
+# ---------------- ev modu ----------------
+# Dinlenen adres (cihazlara DNS olarak yazılır), ağın Windows'taki türü ve modem bilgisi
+function Get-LanState {
+    $state = @{ Set = (Get-ServiceOption 'lan'); Ip = ''; Public = $false; Gateway = ''; Mask = ''; Mac = ''; Name = '' }
+    if ($state.Set -ne 'on') { return $state }
+    $ids = @(Get-ProxyPids)
+    $ip = @(Get-Listeners 443 | Where-Object { $ids -contains [int]$_.OwningProcess -and $_.LocalAddress -notlike '127.*' } | Select-Object -First 1)
+    if (-not $ip.Count) { return $state }
+    $state.Ip = [string]$ip[0].LocalAddress
+    try {
+        foreach ($nic in [Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+            $props = $nic.GetIPProperties()
+            $mine = @($props.UnicastAddresses | Where-Object { [string]$_.Address -eq $state.Ip })
+            if (-not $mine.Count) { continue }
+            $state.Name = $nic.Name
+            $state.Mask = [string]$mine[0].IPv4Mask
+            $state.Mac = ($nic.GetPhysicalAddress().ToString() -replace '(..)(?!$)', '$1:')
+            $state.Gateway = [string](@($props.GatewayAddresses | Where-Object { $_.Address.AddressFamily -eq 'InterNetwork' } | Select-Object -First 1).Address)
+            $index = $props.GetIPv4Properties().Index
+            $state.Public = [string](Get-NetConnectionProfile -InterfaceIndex $index -ErrorAction Stop | Select-Object -First 1).NetworkCategory -eq 'Public'
+        }
+    } catch { }
+    return $state
+}
+
+function Show-LanState {
+    $lanState = Get-LanState
+    if ($lanState.Set -ne 'on') { return }
+    if (-not $lanState.Ip) { Bad 'Ev Modu açık ama ev ağında dinlenemiyor. Günlükteki "Ev modu" satırına bak.'; return }
+    if ($lanState.Public) { Bad 'Ev Modu: Windows bu ağı "Ortak" sayıyor, cihazlar bağlanamaz. Kendi ev ağınsa Windows ağ ayarlarından "Özel" yap.' }
+    Ok "Ev Modu açık. Cihazlarda DNS olarak $($lanState.Ip) yaz."
+}
+
+# Satır biçimi: cihaz|yazılan DNS adresi|tarih
+$DeviceNames = @('ps5', 'ps4', 'xbox', 'iphone', 'samsung', 'lg', 'googletv', 'other')
+function Get-LanDevices {
+    if (-not (Test-Path -LiteralPath $DevicesFile)) { return @() }
+    return @([IO.File]::ReadAllLines($DevicesFile) | ForEach-Object {
+        $p = $_.Split('|')
+        if ($p.Count -eq 3 -and $DeviceNames -ccontains $p[0] -and $p[1] -match '^\d{1,3}(\.\d{1,3}){3}$') { [pscustomobject]@{ id = $p[0]; ip = $p[1]; date = $p[2] } }
+    })
+}
+function Set-LanDevice([string]$Id, [bool]$On, [string]$Ip) {
+    $list = @(Get-LanDevices | Where-Object { $_.id -cne $Id })
+    if ($On) { $list += [pscustomobject]@{ id = $Id; ip = $Ip; date = (Get-Date -Format 'dd.MM.yyyy') } }
+    if ($list.Count) { [IO.File]::WriteAllLines($DevicesFile, [string[]]@($list | ForEach-Object { "$($_.id)|$($_.ip)|$($_.date)" })) }
+    else { Remove-Item -LiteralPath $DevicesFile -Force -ErrorAction SilentlyContinue }
+}
+
 function Stop-Proxy {
     $service = Get-ProxyService
     if ($service -and -not (Test-ProxyServiceOwner $service)) { throw 'Farklı bir hizmet durdurulmayacak.' }
@@ -546,7 +654,7 @@ function Start-Proxy {
     $script:StartFailure = ''
     if (-not (Test-ProxyServiceHealth (Get-ProxyService))) {
         $script:StartFailure = 'Windows hizmeti eksik veya hatalı'
-        Bad 'Windows hizmeti eksik veya hatalı. Kur / Onar seçeneğini kullan.'; return $false
+        Bad 'Windows hizmeti eksik veya hatalı. Panelde Kur ya da Onar düğmesine bas.'; return $false
     }
     # Yeni derlenen program ilk açılışta antivirüs taramasına takılıp gecikebilir. Bir kez daha denenir.
     for ($attempt = 1; $attempt -le 2; $attempt++) {
@@ -820,7 +928,10 @@ function Restart-Discord {
 }
 
 function Restart-Apps([string[]]$svc) {
-    if ($svc -contains 'Discord') { Restart-Discord }
+    if ($svc -contains 'Discord') {
+        if ((Get-ServiceOption 'apprestart') -eq 'off') { Info 'Discord yeniden açılmadı (ayarın böyle). Bağlanamıyorsa Discord''u kapatıp aç.' }
+        else { Restart-Discord }
+    }
     if ($svc -contains 'Roblox') {
         if (@(Get-Process -Name 'RobloxPlayerBeta', 'RobloxStudioBeta' -ErrorAction SilentlyContinue).Count) {
             Info 'Roblox açık: kapatıp yeniden aç.'
@@ -991,7 +1102,7 @@ function Test-DiscordManifest {
     Step 'Discord masaüstü güncellemesi'
     $proxyIds = @(Get-ProxyPids)
     if (!$proxyIds.Count) {
-        Bad 'EMYDPI proxy çalışmıyor. Durum ekranından Kur veya Başlat seçeneğini kullan.'
+        Bad 'EMYDPI proxy çalışmıyor. Durum sayfasından Kur veya Başlat seçeneğini kullan.'
         return $false
     }
     $listener = Get-NetTCPConnection -LocalAddress $MainIp -LocalPort 443 -State Listen -ErrorAction SilentlyContinue
@@ -1001,7 +1112,7 @@ function Test-DiscordManifest {
     }
     # 127.0.0.1: hosts dosyası korunduğu için kalan eski kayıt. Hizmet orada da dinler.
     if (-not @([Net.Dns]::GetHostAddresses('updates.discord.com') | Where-Object { @($MainIp, '127.0.0.1') -contains "$_" }).Count) {
-        Bad 'Discord güncelleme adresi EMYDPI''ye yönlenmiyor. Durum ekranında Discord seçimini kontrol edip Onar seçeneğini kullan.'
+        Bad 'Discord güncelleme adresi EMYDPI''ye yönlenmiyor. Durum sayfasında Discord seçimini kontrol edip Onar seçeneğini kullan.'
         return $false
     }
     $lines = [EmyProxy]::CompareUpdateTls()
@@ -1162,8 +1273,57 @@ function Test-Through([string[]]$svc) {
 }
 
 # ---------------- uygulama içinden güncelleme ----------------
+# ---------------- Discord'u indirme ----------------
+$DiscordUrl = 'https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64'
+# Resmî kurulum dosyasını indirir ve Discord'un dijital imzasını doğrular. İmza uymazsa dosya silinir, hata verir.
+function Get-DiscordInstaller([string]$To) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]0
+    $req = [Net.HttpWebRequest]::Create($DiscordUrl)
+    $req.Proxy = $null; $req.Timeout = 20000; $req.ReadWriteTimeout = 30000; $req.UserAgent = 'EMYDPI'
+    $resp = $req.GetResponse()
+    try {
+        if ($resp.ResponseUri.Scheme -ne 'https') { throw 'İndirme adresi güvenli değil.' }
+        $size = $resp.ContentLength; $limit = 400MB
+        if ($size -gt $limit) { throw 'Dosya beklenenden büyük.' }
+        $in = $resp.GetResponseStream(); $out = [IO.File]::Create($To)
+        try {
+            $buf = New-Object byte[] 262144; $done = 0L; $next = 25
+            while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) {
+                $out.Write($buf, 0, $n); $done += $n
+                if ($done -gt $limit) { throw 'Dosya beklenenden büyük.' }
+                if ($size -gt 0 -and $done * 100 / $size -ge $next) { Info "Yüzde $next indirildi."; $next += 25 }
+            }
+            if ($size -gt 0 -and $done -ne $size) { throw 'İndirme yarım kaldı.' }
+        } finally { $out.Dispose(); $in.Dispose() }
+    } finally { $resp.Dispose() }
+    $sign = Get-AuthenticodeSignature -LiteralPath $To
+    if ($sign.Status -ne 'Valid' -or $sign.SignerCertificate.Subject -cnotmatch '(^|, )O="?Discord Inc\.?"?(,|$)') {
+        Remove-Item -LiteralPath $To -Force -ErrorAction SilentlyContinue
+        throw 'Dosyanın Discord imzası doğrulanamadı, silindi.'
+    }
+}
+
+# Son yedi günün toplamı (emydpi-ozet.txt). Dosyayı hizmet yazar, bilgisayardan çıkmaz.
+function Get-WeekStats([string]$Path = (Join-Path $DataDir 'emydpi-ozet.txt'), [datetime]$Today = (Get-Date).Date) {
+    $sum = @(0, 0, 0, 0, 0, 0); $days = @{}
+    if (Test-Path -LiteralPath $Path) {
+        foreach ($line in (Get-Content -LiteralPath $Path -ErrorAction SilentlyContinue)) {
+            $f = $line -split ';'
+            $d = [datetime]::MinValue
+            if ($f.Count -ne 7 -or -not [datetime]::TryParseExact($f[0], 'yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture, 'None', [ref]$d)) { continue }
+            $ago = ($Today - $d).Days
+            if ($ago -lt 0 -or $ago -gt 6) { continue }
+            $n = @($f[1..6] | ForEach-Object { $v = 0; $null = [int]::TryParse($_, [ref]$v); $v })
+            for ($i = 0; $i -lt 6; $i++) { $sum[$i] += $n[$i] }
+            $days[$ago] = $n[0] + $n[1] + $n[2] + $n[3]
+        }
+    }
+    [pscustomobject]@{ discord = $sum[0]; roblox = $sum[1]; wattpad = $sum[2]; site = $sum[3]; repairs = $sum[4]; home = $sum[5]
+                       days = @(6..0 | ForEach-Object { if ($days.ContainsKey($_)) { $days[$_] } else { 0 } }) }
+}
+
 $UpdateNames = @('EMYDPI.bat', 'emydpi.ps1', 'emydpi-gui.ps1', 'emydpi-proxy.ps1', 'emydpi-proxy.cs',
-                 'emydpi-service.cs', 'emydpi-service-install.ps1', 'emydpi.ico')
+                 'emydpi-service.cs', 'emydpi-service-install.ps1', 'emydpi.ico', 'emydpi-dil.txt', 'tarifler.txt')
 function Get-PanelVersion([string]$Folder) {
     $text = [IO.File]::ReadAllText((Join-Path $Folder 'emydpi-gui.ps1'))
     $m = [regex]::Match($text, '(?m)^\$Version = \x27(\d+\.\d+\.\d+)\x27')
@@ -1291,8 +1451,250 @@ function Update-Emydpi([string]$StageRoot = $env:ProgramFiles) {
     }
 }
 
+# ---------------- kısayollar ----------------
+# Kısayol paneli açar, Windows her zamanki gibi yönetici izni sorar. Kullanıcı masaüstündekini silerse yeniden eklenmez.
+$StartLink   = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'EMYDPI.lnk'
+$DesktopLink = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'EMYDPI.lnk'
+function Write-Shortcut([string]$Path) {
+    $shell = New-Object -ComObject WScript.Shell
+    try {
+        $link = $shell.CreateShortcut($Path)
+        $link.TargetPath = $ServiceExe; $link.Arguments = '--panel'; $link.WorkingDirectory = $ServiceDir
+        $link.IconLocation = (Join-Path $ServiceDir 'emydpi.ico') + ',0'; $link.Description = 'EMYDPI paneli'
+        $link.Save()
+    } finally { $null = [Runtime.InteropServices.Marshal]::ReleaseComObject($shell) }
+}
+function Update-Shortcuts {
+    try {
+        Write-Shortcut $StartLink
+        if ((Get-ServiceOption 'desktop') -eq 'on') { Write-Shortcut $DesktopLink }
+        else { Remove-Item -LiteralPath $DesktopLink -Force -ErrorAction SilentlyContinue }
+    } catch { Info ('Kısayol eklenemedi: ' + $_.Exception.Message) }
+}
+function Remove-Shortcuts { Remove-Item -LiteralPath $StartLink, $DesktopLink -Force -ErrorAction SilentlyContinue }
+
+# ---------------- tüm siteler ----------------
+$AllSitesPort = 44381
+$ProxyKey = 'Software\Microsoft\Windows\CurrentVersion\Internet Settings'
+function Get-DesktopUserSid {
+    try { return ([Security.Principal.NTAccount](Get-InteractiveTaskUser)).Translate([Security.Principal.SecurityIdentifier]).Value }
+    catch { return [Security.Principal.WindowsIdentity]::GetCurrent().User.Value }
+}
+# Windows'un otomatik proxy ayarı masaüstü kullanıcısına yazılır. Başka bir proxy varsa dokunulmaz. $false: uygulanamadı.
+function Set-AllSitesProxy([bool]$On) {
+    $sid = Get-DesktopUserSid
+    $code = 1
+    if ($sid -eq [Security.Principal.WindowsIdentity]::GetCurrent().User.Value -and (Test-Path -LiteralPath $ServiceExe)) {
+        $p = Start-Process -FilePath $ServiceExe -ArgumentList '--all-sites', $(if ($On) { 'on' } else { 'off' }) -PassThru -Wait
+        $code = $p.ExitCode
+    } else {
+        # Yönetici izni başka bir hesapla verildi: o hesabın değil, masaüstünü kullananın ayarı değişmeli.
+        $key = "Registry::HKEY_USERS\$sid\$ProxyKey"
+        try {
+            $now = Get-ItemProperty -LiteralPath $key -ErrorAction Stop
+            $mine = [string]$now.AutoConfigURL -like "http://127.0.0.1:$AllSitesPort/*"
+            if (-not $On) { if ($mine) { Remove-ItemProperty -LiteralPath $key -Name AutoConfigURL -ErrorAction Stop }; $code = 0 }
+            elseif ($mine) { $code = 0 }
+            elseif ($now.ProxyEnable -or $now.AutoConfigURL) { $code = 3 }
+            else { Set-ItemProperty -LiteralPath $key -Name AutoConfigURL -Value "http://127.0.0.1:$AllSitesPort/emydpi.pac" -ErrorAction Stop; $code = 0 }
+        } catch { }
+    }
+    if ($On) {
+        if ($code -eq 0) { Ok 'Tüm siteler açık: tarayıcıların EMYDPI üzerinden bağlanır.' }
+        elseif ($code -eq 3) { Bad 'Windows''ta başka bir proxy ayarlı (VPN, şirket ya da başka bir program). Ona dokunulmadı, Tüm siteler bu yüzden devrede değil.' }
+        else { Bad 'Tüm siteler için Windows proxy ayarı yazılamadı.' }
+    }
+    return $code -eq 0
+}
+function Test-AllSitesProxy {
+    try { return [string](Get-ItemProperty -LiteralPath "Registry::HKEY_USERS\$(Get-DesktopUserSid)\$ProxyKey" -ErrorAction Stop).AutoConfigURL -like "http://127.0.0.1:$AllSitesPort/*" } catch { return $false }
+}
+
+# ---------------- Wi-Fi güç tasarrufu ----------------
+# Windows'un kablosuz kart güç tasarrufu pingi dalgalandırabilir. Eski değerler saklanır, kapatınca geri yazılır.
+$WifiBackup = Join-Path $ServiceDir 'emydpi-wifi.txt'
+$WifiGroup = '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1'; $WifiSetting = '12bbebe6-58d6-4636-95bb-3217ef867c1a'
+$PowerCfg = Join-Path $env:SystemRoot 'System32\powercfg.exe'
+function Get-WifiPower {
+    try {
+        $scheme = [regex]::Match((& $PowerCfg /getactivescheme | Out-String), '[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}').Value
+        $v = @([regex]::Matches((& $PowerCfg /q $scheme $WifiGroup $WifiSetting | Out-String), '0x([0-9a-fA-F]{8})\s') | ForEach-Object { [Convert]::ToInt32($_.Groups[1].Value, 16) })
+        if ($scheme -and $v.Count -ge 2) { return [pscustomobject]@{ Scheme = $scheme; Ac = $v[$v.Count - 2]; Dc = $v[$v.Count - 1] } }
+    } catch { }
+    return $null
+}
+function Set-WifiPower([bool]$On) {
+    if ($On) {
+        if (Test-Path -LiteralPath $WifiBackup) { return }
+        $now = Get-WifiPower
+        if (-not $now) { Info 'Bu bilgisayarda Wi-Fi güç ayarı yok, değiştirilmedi.'; return }
+        [IO.File]::WriteAllText($WifiBackup, "$($now.Scheme)|$($now.Ac)|$($now.Dc)")
+        $want = @($now.Scheme, 0, 0)
+    } else {
+        if (-not (Test-Path -LiteralPath $WifiBackup)) { return }
+        $want = ([IO.File]::ReadAllText($WifiBackup)).Trim().Split('|')
+        Remove-Item -LiteralPath $WifiBackup -Force -ErrorAction SilentlyContinue
+        if ($want.Count -ne 3 -or $want[0] -notmatch '^[0-9a-fA-F-]{36}$' -or $want[1] -notmatch '^[0-3]$' -or $want[2] -notmatch '^[0-3]$') { return }
+    }
+    & $PowerCfg /setacvalueindex $want[0] $WifiGroup $WifiSetting $want[1] | Out-Null
+    & $PowerCfg /setdcvalueindex $want[0] $WifiGroup $WifiSetting $want[2] | Out-Null
+    $active = Get-WifiPower
+    if ($active -and $active.Scheme -eq $want[0]) { & $PowerCfg /setactive $want[0] | Out-Null }
+    Ok $(if ($On) { 'Wi-Fi güç tasarrufu kapatıldı.' } else { 'Wi-Fi güç tasarrufu eski hâline getirildi.' })
+}
+
+# ---------------- adım adım sorun çözme ----------------
+# Sırayla denetler, ilk sorunda durur. Son satır panelin göstereceği düğmedir: COZUM:<iş>
+function Show-Fix([string]$Key, [string]$What, [string[]]$Advice) {
+    Bad $What
+    foreach ($a in $Advice) { Info $a }
+    Write-Host "COZUM:$Key"
+}
+function Test-Port([string]$Ip, [int]$Port, [int]$Ms = 3000) {
+    $c = New-Object Net.Sockets.TcpClient
+    try { $w = $c.BeginConnect($Ip, $Port, $null, $null); return [bool]($w.AsyncWaitHandle.WaitOne($Ms) -and $c.Connected) } catch { return $false } finally { $c.Close() }
+}
+# Bilgisayarın saati kaç dakika yanlış? Öğrenilemezse 0.
+function Get-ClockError {
+    try {
+        $q = [Net.WebRequest]::Create('http://www.msftconnecttest.com/connecttest.txt'); $q.Proxy = $null; $q.Timeout = 5000
+        $r = $q.GetResponse(); try { $date = [string]$r.Headers['Date'] } finally { $r.Close() }
+        return [math]::Abs(([DateTime]::UtcNow - [DateTime]::Parse($date, [Globalization.CultureInfo]::InvariantCulture, 'AdjustToUniversal')).TotalMinutes)
+    } catch { return 0 }
+}
+# Yurt, okul, otel: ağa bağlı ama giriş sayfası doldurulmamış. Windows'un denetim sayfası yerine başka bir şey gelir.
+function Test-LoginPage([string]$Url = 'http://www.msftconnecttest.com/connecttest.txt') {
+    try {
+        $q = [Net.WebRequest]::Create($Url); $q.Proxy = $null; $q.Timeout = 5000; $q.AllowAutoRedirect = $false
+        $r = $q.GetResponse()
+        try {
+            if ([int]$r.StatusCode -ge 300) { return $true }
+            return ([IO.StreamReader]::new($r.GetResponseStream())).ReadToEnd().Trim() -ne 'Microsoft Connect Test'
+        } finally { $r.Close() }
+    } catch [Net.WebException] { return [bool]($_.Exception.Response -and [int]$_.Exception.Response.StatusCode -eq 511) } catch { return $false }
+}
+# Ağ, şifreli bağlantıların arasına kendi sertifikasıyla giriyor mu? Engelli olmayan bir siteyle bakılır.
+function Test-CertificateSwap([string]$HostName = 'www.microsoft.com', [int]$Port = 443) {
+    $client = New-Object Net.Sockets.TcpClient
+    try {
+        $pending = $client.BeginConnect($HostName, $Port, $null, $null)
+        if (-not $pending.AsyncWaitHandle.WaitOne(4000)) { return $false }
+        $client.EndConnect($pending); $client.ReceiveTimeout = 6000; $client.SendTimeout = 6000
+        (New-Object Net.Security.SslStream($client.GetStream(), $false)).AuthenticateAsClient($HostName)
+        return $false
+    } catch { return [bool]($_.Exception.GetBaseException() -is [Security.Authentication.AuthenticationException]) } finally { $client.Close() }
+}
+# Cihazın yaptığını yapar: bilgisayarın ev adresine DNS sorusu sorar.
+function Ask-HomeDns([string]$Ip, [string]$Name) {
+    $u = New-Object Net.Sockets.UdpClient
+    try {
+        $u.Client.ReceiveTimeout = 4000
+        $q = New-Object Collections.Generic.List[byte]
+        $q.AddRange([byte[]]@(0x21, 0x07, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0))
+        foreach ($part in $Name.Split('.')) { $q.Add([byte]$part.Length); $q.AddRange([Text.Encoding]::ASCII.GetBytes($part)) }
+        $q.AddRange([byte[]]@(0, 0, 1, 0, 1))
+        $null = $u.Send($q.ToArray(), $q.Count, $Ip, 53)
+        $from = New-Object Net.IPEndPoint ([Net.IPAddress]::Any, 0)
+        $a = $u.Receive([ref]$from)
+        if ($a[7] -gt 0) { return ($a[-4..-1] -join '.') }
+    } catch { } finally { $u.Close() }
+    return ''
+}
+function Solve-Problem([string]$What) {
+    Step 'Kontrol ediliyor'
+    if (Test-LoginPage) {
+        Show-Fix 'login' 'Bu ağda giriş yapman gerekiyor.' 'Yurt, okul ve otel Wi-Fi''ında internet, giriş sayfasından sonra açılır. Giriş sayfasını aç, giriş yap, sonra yeniden kontrol et.'; return 6
+    }
+    if (-not (@('1.1.1.1', '8.8.8.8', '9.9.9.9') | Where-Object { Test-Port $_ 443 } | Select-Object -First 1)) {
+        Show-Fix 'retry' 'İnternet bağlantısı yok.' 'Bu EMYDPI ile ilgili değil. Modemi kapatıp 30 saniye sonra aç, internet gelince yeniden dene.'; return 5
+    }
+    Ok 'İnternet bağlantısı var.'
+    $clock = Get-ClockError
+    if ($clock -gt 10) {
+        Show-Fix 'clock' "Bilgisayarın saati $([int]$clock) dakika yanlış." 'Saat yanlışken siteler güvenlik hatası verir. Windows saat ayarında "Saati otomatik ayarla"yı aç.'; return 6
+    }
+    $service = Get-ProxyService
+    if (-not $service) { Show-Fix 'install' 'EMYDPI kurulu değil.' 'Kur düğmesine bas, bir dakikadan kısa sürer.'; return 6 }
+    if (-not (Test-Path -LiteralPath $ServiceExe)) {
+        Show-Fix 'install' 'EMYDPI''nin programı silinmiş. Büyük olasılıkla antivirüs sildi.' @('Antivirüsünün karantina ya da koruma geçmişi sayfasını aç. emy-service.exe dosyasını geri yükle ve izin ver.', 'Sonra Onar''a bas. Antivirüsünü kapatma.'); return 6
+    }
+    $c = @(Get-Conflicts | ForEach-Object { $_.Name } | Select-Object -Unique)
+    if ($c.Count) { Show-Fix 'install' "$($c -join ', ') de çalışıyor." 'EMYDPI ile aynı işi yapıyor, ikisi birlikte bağlantıyı bozar. Onar''a basınca durdurmayı soracağım.'; return 6 }
+    Ok 'Çakışan program yok.'
+    if (-not (Proxy-Ready)) {
+        $b = Get-PortBlocker
+        if ($b) { Show-Fix 'install' "443 portunu $($b.Label) kullanıyor." 'EMYDPI bu yüzden başlayamıyor. Onar''a bas, ne yapılacağını sorarım.'; return 6 }
+        Show-Fix 'start' 'EMYDPI şu an kapalı.' 'Başlat''a bas.'; return 6
+    }
+    Ok 'EMYDPI çalışıyor.'
+    $svc = @(Get-InstalledServices)
+    if ($What -eq 'device') { return (Test-HomeMode $svc) }
+    if ($What -eq 'discord' -or $What -eq 'roblox') {
+        $name = @{ discord = 'Discord'; roblox = 'Roblox' }[$What]
+        if ($svc -notcontains $name) { Show-Fix 'select' "$name seçili değil." "Durum sayfasında $name kutusunu aç ve Değişikliği uygula'ya bas."; return 6 }
+        $svc = @($name)
+    }
+    $stale = @(Get-StaleHosts @(Get-InstalledServices))
+    if ($stale.Count) {
+        Show-Fix 'hosts' "hosts dosyasında eski kayıtlar kalmış: $(Get-StaleHostsText $stale)" @('Önce Onar''a bas.', 'Aynı uyarı yine gelirse antivirüsün dosyayı koruyordur. Nasıl çözülür sayfasında anlatılıyor.'); return 6
+    }
+    foreach ($name in $svc) {
+        $ip = try { @([Net.Dns]::GetHostAddresses($ServiceProbe[$name]) | ForEach-Object { "$_" }) } catch { @() }
+        if (-not @($ip | Where-Object { $_ -like '127.*' }).Count) { Show-Fix 'install' "$name adresi EMYDPI'ye yönlenmiyor." 'Yönlendirme silinmiş. Onar''a basınca yeniden yazılır.'; return 6 }
+    }
+    Ok 'Yönlendirmeler yerinde.'
+    $targets = @($svc | ForEach-Object { $ServiceProbe[$_] })
+    if ($What -eq 'roblox') { $targets += 'apis.roblox.com', 'create.roblox.com', 'clientsettingscdn.roblox.com' }
+    foreach ($t in $targets) {
+        if (Test-ThroughHost $t ((Get-HostsLine $t) -split "`t")[0]) { Ok "$t açılıyor." }
+        elseif (Test-CertificateSwap) { Show-Fix 'retry' 'Bu ağ güvenli bağlantıların arasına kendi sertifikasıyla giriyor.' @('Okul ve iş ağlarında olur. EMYDPI burada çalışmaz.', 'Bu ağda şifre yazarken dikkatli ol. Telefonunun internetini paylaşarak dene.'); return 6 }
+        else { Show-Fix 'test' "$t açılmıyor." 'Hattına uyan yöntem değişmiş olabilir. Testi başlat''a bas, çalışanı bulup kaydeder.'; return 6 }
+    }
+    if ($What -eq 'discord') {
+        if (-not @(Get-DiscordLauncherPaths).Count) { Show-Fix 'getdiscord' 'Discord bu bilgisayarda kurulu değil.' 'İndir ve kur''a basarsan resmî kurulum dosyası indirilir.'; return 6 }
+        if ((Get-ServiceOption 'bridge') -eq 'on' -and -not (Test-UpdateBridgeReady)) { Show-Fix 'install' 'Discord güncelleme köprüsü çalışmıyor.' 'Onar''a bas.'; return 6 }
+        Ok 'Discord kurulu.'
+    }
+    if ((Get-ServiceOption 'allsites') -eq 'on' -and $What -eq 'site') {
+        if (-not (Test-AllSitesProxy)) { Show-Fix 'install' 'Tüm siteler açık ama Windows başka bir proxy kullanıyor.' 'VPN ya da proxy programını kapat, sonra Onar''a bas.'; return 6 }
+        Ok 'Tüm siteler ayarı devrede.'
+    }
+    Ok 'EMYDPI tarafında sorun yok.'
+    Write-Host 'COZUM:tips'
+    return 0
+}
+function Test-HomeMode([string[]]$svc) {
+    $lanState = Get-LanState
+    if ($lanState.Set -ne 'on') { Show-Fix 'home' 'Ev Modu kapalı.' 'Ev Modu sayfasından aç, sonra cihazındaki adımları yap.'; return 6 }
+    if (-not $lanState.Ip) { Show-Fix 'retry' 'Ev ağında dinlenemiyor.' @('Bilgisayar modeme bağlı mı bak. VPN açıksa kapat.', 'Başka bir program 53 ya da 443 portunu kullanıyor olabilir, ayrıntısı Günlük sayfasında.'); return 6 }
+    Ok "Cihazlara yazılacak adres: $($lanState.Ip)"
+    if ($lanState.Public) { Show-Fix 'network' 'Windows bu ağı Genel sayıyor ve cihazları engelliyor.' 'Kendi ev ağınsa bağlı ağı aç, ağ profilini "Özel ağ" yap.'; return 6 }
+    if (-not (Test-LanFirewall)) { Show-Fix 'install' 'Güvenlik duvarı izni silinmiş.' 'Onar''a basınca yalnızca ev ağına açık izin yeniden eklenir.'; return 6 }
+    Ok 'Ağ türü ve güvenlik duvarı uygun.'
+    $probe = $ServiceProbe[$svc[0]]
+    if ((Ask-HomeDns $lanState.Ip $probe) -ne $lanState.Ip) { Show-Fix 'install' 'Cihazların soracağı DNS cevap vermiyor.' 'Onar''a bas. Sürerse 53 portunu başka bir program kullanıyor olabilir.'; return 6 }
+    if (-not (Ask-HomeDns $lanState.Ip 'www.microsoft.com')) { Show-Fix 'test' 'Cihazların diğer siteler için sorduğu DNS soruları cevapsız.' 'Testi başlat''a bas.'; return 6 }
+    if (-not (Test-ThroughHost $probe $lanState.Ip)) { Show-Fix 'test' 'Cihazların bağlantısı siteye ulaşmıyor.' 'Testi başlat''a bas, hattına uyan yöntemi bulur.'; return 6 }
+    Ok 'Bu bilgisayar cihazlara cevap veriyor.'
+    $old = @(Get-LanDevices | Where-Object { $_.ip -ne $lanState.Ip })
+    if ($old.Count) { Show-Fix 'home' "Bu bilgisayarın adresi değişmiş. Cihazda $($old[0].ip) yazıyor." "Cihazdaki DNS'i $($lanState.Ip) yap, sonra modemde bu adresi sabitle."; return 6 }
+    Write-Host 'COZUM:tips'
+    return 0
+}
+
 # ---------------- işlemler ----------------
 switch ($Action) {
+    'devices' {
+        if (-not $Device) { Bad 'Cihaz seçilmedi.'; exit 1 }
+        $ip = ''
+        if ($DeviceOp -eq 'add') {
+            $ip = (Get-LanState).Ip
+            if (-not $ip) { Bad 'Önce Ev Modunu aç.'; exit 1 }
+        }
+        Set-LanDevice $Device ($DeviceOp -eq 'add') $ip
+        Ok 'Cihaz listesi güncellendi.'
+    }
+
     'update' { exit ([int](Update-Emydpi | Select-Object -Last 1)) }
 
     'install' {
@@ -1323,6 +1725,10 @@ switch ($Action) {
         else { Clear-DiscordSettings }
         if (-not $NoAppRestart) { Restart-Apps $svc }
         Test-Through $svc
+        Show-LanState
+        $null = Set-AllSitesProxy ((Get-ServiceOption 'allsites') -eq 'on')
+        if ($WifiBoost) { Set-WifiPower ($WifiBoost -eq 'on') }
+        Update-Shortcuts
         if ((Get-ServiceOption 'startup') -eq 'manual') { Info "Windows açılınca EMYDPI kapalı gelir. Kullanmak için Başlat'a basarsın." }
         Ok 'Kurulum tamam.'
     }
@@ -1342,12 +1748,16 @@ switch ($Action) {
             Info 'Yönlendirmeler kaldığı için proxy korundu. Dosya ve DNS kuralı izinlerini kontrol edip kaldırmayı yeniden dene.'
             exit 2
         }
+        Set-WifiPower $false
+        Remove-Shortcuts
         Stop-Proxy
+        $null = Set-AllSitesProxy $false      # hizmet durduktan sonra: çalışırken simge ayarı geri yazar
         Clear-DiscordSettings
         Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false -ErrorAction SilentlyContinue
         Remove-ProxyService
         if ($DataDir -ne $ServiceData) { Remove-Item $StateFile, $DnsCache -ErrorAction SilentlyContinue }
         Remove-Item $ReportFile -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath 'HKCU:\Software\EMYDPI' -Recurse -Force -ErrorAction SilentlyContinue      # panelin dil ve renk tercihi
         Ok 'hosts kayıtları silindi. EMYDPI tamamen kaldırıldı.'
     }
 
@@ -1364,6 +1774,7 @@ switch ($Action) {
         # Elle başlatmada yönlendirmeler Durdur ile kaldırılır, burada geri yazılır.
         if ($manual -and -not (Set-Routing $installedSvc)) { exit 2 }
         if ($installedSvc -contains 'Discord') { Update-DiscordSettings }
+        if ((Get-ServiceOption 'allsites') -eq 'on') { $null = Set-AllSitesProxy $true }
         if (-not $NoAppRestart) { Restart-Apps $installedSvc }
         Test-Through $installedSvc
     }
@@ -1378,10 +1789,12 @@ switch ($Action) {
                 exit 2
             }
             Stop-Proxy
+            $null = Set-AllSitesProxy $false
             Clear-DiscordSettings
             Ok 'EMYDPI durduruldu. Seçili siteler normal bağlantını kullanır.'
         } else {
             Stop-Proxy
+            $null = Set-AllSitesProxy $false
             Clear-DiscordSettings
             Ok 'Proxy durduruldu.'
             if ((Hosts-Active) -or @(Get-DnsRules).Count) { Info 'Proxy kapalıyken Discord/Roblox/Wattpad bağlanamaz. Tekrar açmak için Başlat''a bas.' }
@@ -1398,7 +1811,9 @@ switch ($Action) {
             Info 'Yönlendirmeler kaldırılamadığı için proxy açık bırakıldı. Dosya iznini verip yeniden dene.'
             exit 2
         }
+        Set-WifiPower $false
         Stop-Proxy
+        $null = Set-AllSitesProxy $false
         Clear-DiscordSettings
         try { if (Get-ProxyService) { Set-Service -Name $ServiceName -StartupType Manual -ErrorAction Stop } } catch { }
         Ok 'Yönlendirmeler, DNS kuralı ve Discord ayarı geri alındı. EMYDPI kapalı.'
@@ -1421,6 +1836,56 @@ switch ($Action) {
         exit [EmyProxy]::CheckSite($LogFile, (ConvertTo-HostText $Site))
     }
 
+    'related' {
+        Add-Type -Path $ProxyCs -ReferencedAssemblies 'System.dll', 'System.Core.dll', 'System.Security.dll'
+        exit [EmyProxy]::RelatedSites($LogFile, (ConvertTo-HostText $Site))
+    }
+
+    'voice' {
+        Add-Type -Path $ProxyCs -ReferencedAssemblies 'System.dll', 'System.Core.dll', 'System.Security.dll'
+        exit [EmyProxy]::VoiceCheck($LogFile)
+    }
+
+    'ping' {
+        Add-Type -Path $ProxyCs -ReferencedAssemblies 'System.dll', 'System.Core.dll', 'System.Security.dll'
+        exit [EmyProxy]::PingTest($LogFile)
+    }
+
+    'solve' { exit ([int](Solve-Problem $Problem | Select-Object -Last 1)) }
+
+    'share' {
+        $names = @(Get-CustomSites)
+        if (-not $names.Count) { Info 'Paylaşılacak site yok.'; exit 1 }
+        Write-Host (ConvertTo-ShareCode $names)
+    }
+
+    'sharecheck' {
+        $names = ConvertFrom-ShareCode $Code
+        if ($null -eq $names -or -not $names.Count) { Bad 'Bu kod okunamadı. Eksik kopyalanmış olabilir.'; exit 1 }
+        Write-Host ('SITES:' + ($names -join ','))
+    }
+
+    'getdiscord' {
+        Step 'Discord kurulumu'
+        # Program klasörüne yalnızca yönetici yazabilir: imzası doğrulanan dosya açılana kadar değiştirilemez.
+        if (-not (Test-Path -LiteralPath $ServiceExe)) { Bad "Önce EMYDPI'yi kur."; exit 1 }
+        $setup = Join-Path $ServiceDir 'DiscordSetup.exe'
+        try {
+            Info 'Discord''un kendi sitesinden kurulum dosyası indiriliyor.'
+            Get-DiscordInstaller $setup
+            Ok 'Dosya indirildi, Discord imzası doğrulandı.'
+        } catch {
+            $e = $_.Exception; while ($e.InnerException) { $e = $e.InnerException }
+            Bad "Discord indirilemedi: $($e.Message)"
+            Info 'Durum sayfasında Discord''un açık olduğundan emin ol, sonra yeniden dene.'
+            exit 8
+        }
+        # explorer üzerinden: Discord yönetici olarak değil, normal kullanıcı olarak kurulsun
+        Start-Process explorer.exe -ArgumentList "`"$setup`""
+        Ok 'Discord kurulumu açıldı.'
+        Info 'Discord açılmazsa Ayarlar > Bakım > Discord''u onar''a bas.'
+    }
+
     'sites' {
         $all = New-Object System.Collections.Generic.List[object]
         Get-CustomSites -All | ForEach-Object { $all.Add($_) }
@@ -1430,6 +1895,21 @@ switch ($Action) {
             exit 0
         }
         if (-not (Test-Path -LiteralPath $ServiceExe)) { Bad "Site eklemeden önce EMYDPI'yi kur."; exit 1 }
+        if ($SiteOp -eq 'add' -and $Site.Contains(',')) {
+            $names = @($Site -split ',' | ForEach-Object { ConvertTo-SiteName $_ } | Where-Object { $_ } | Select-Object -Unique)
+            if (-not $names.Count) { Bad 'Listede eklenebilecek site yok.'; exit 1 }
+            foreach ($n in $names) {
+                $found = $all | Where-Object { $_.Name -eq $n } | Select-Object -First 1
+                if ($found) { $found.On = $true; continue }
+                if ($all.Count -ge $MaxSites) { Bad "En fazla $MaxSites site eklenebilir. Kalanlar eklenmedi."; break }
+                $all.Add([pscustomobject]@{ Name = $n; On = $true })
+            }
+            Save-CustomSites $all
+            Ok "$($names.Count) site eklendi."
+            if ((Hosts-Active) -or @(Get-DnsRules).Count) { if (-not (Set-Routing @(Get-InstalledServices))) { exit 2 } }
+            else { Info "Değişiklik, EMYDPI'yi başlattığında geçerli olur." }
+            exit 0
+        }
         $name = ConvertTo-SiteName $Site
         if (-not $name) {
             Bad "Geçerli bir site adı değil: $Site"
@@ -1549,6 +2029,7 @@ switch ($Action) {
         }
         $learned = ''
         if (Test-Path $StateFile) { $learned = ([IO.File]::ReadAllText($StateFile)).Trim() -replace '^v\d+:', '' }
+        $lanState = Get-LanState
         [pscustomobject]@{
             services  = @(Get-InstalledServices)
             hosts     = [bool](Hosts-Active)
@@ -1568,6 +2049,17 @@ switch ($Action) {
             tray      = (Get-ServiceOption 'tray')
             loglevel  = (Get-ServiceOption 'log')
             startup   = (Get-ServiceOption 'startup')
+            apprestart = (Get-ServiceOption 'apprestart')
+            recipes   = (Get-ServiceOption 'recipes')
+            allsites  = (Get-ServiceOption 'allsites')
+            allsitesok = [bool](Test-AllSitesProxy)
+            awake     = (Get-ServiceOption 'awake')
+            desktop   = (Resolve-Desktop)
+            wifiboost = $(if (Test-Path -LiteralPath $WifiBackup) { 'on' } else { 'off' })
+            wifi      = [bool]@([Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() | Where-Object { $_.NetworkInterfaceType -eq 'Wireless80211' }).Count
+            week      = (Get-WeekStats)
+            discordapp = [bool]@(Get-DiscordLauncherPaths).Count
+            link      = [bool](Test-Path -LiteralPath $LinkKey)
             # Kurulu hizmetin sürümü: panel daha yeniyse "Güncelle" düğmesini gösterir.
             installed = $(try { [string](Get-Item -LiteralPath $ServiceExe -ErrorAction Stop).VersionInfo.FileVersion } catch { '' })
             sites     = @(Get-CustomSites -All | ForEach-Object { [pscustomobject]@{ name = $_.Name; on = [bool]$_.On } })
@@ -1577,6 +2069,15 @@ switch ($Action) {
             sysdnsset = [bool](Test-Path -LiteralPath $DnsBackup)
             traytask  = [bool](Test-Path -LiteralPath (Join-Path $env:SystemRoot "System32\Tasks\$TrayTask"))
             boottask  = [bool](Test-Path -LiteralPath (Join-Path $env:SystemRoot "System32\Tasks\$BootTask"))
+            lan       = $lanState.Set
+            lanip     = $lanState.Ip
+            lanpublic = [bool]$lanState.Public
+            langw     = $lanState.Gateway
+            lanmask   = $lanState.Mask
+            lanmac    = $lanState.Mac
+            lanname   = $lanState.Name
+            devices   = @(Get-LanDevices)
+            lanrules  = [bool](Test-LanFirewall)
             conflicts = @(@(Get-Conflicts) | ForEach-Object { $_.Name } | Select-Object -Unique)
         } | ConvertTo-Json -Compress
     }
