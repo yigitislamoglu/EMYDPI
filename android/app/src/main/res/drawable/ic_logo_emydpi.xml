@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Uygulama içindeki logo. Şeklin yatay ortası 49 olduğu için 1 birim kaydırılır. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="28dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <group
+        android:translateX="1"
+        android:translateY="0">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M30.92,12 L92.92,12 L86.46,31 L45.46,31 L42.23,40.5 L57.23,40.5 L50.77,59.5 L35.77,59.5 L32.54,69 L73.54,69 L67.08,88 L5.08,88 Z"
+            android:strokeWidth="3"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M66.23,40.5 L81.23,40.5 L74.77,59.5 L59.77,59.5 Z"
+            android:strokeWidth="3"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

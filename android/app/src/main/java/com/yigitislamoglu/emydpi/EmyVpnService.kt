@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -39,6 +40,16 @@ class EmyVpnService : VpnService() {
 
         fun isInstalled(ctx: Context, pkg: String): Boolean =
             runCatching { ctx.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+
+        /** Bilinen tarayıcılar ve https bağlantılarını açabilen diğer tarayıcılar; yalnızca yüklü olanlar. */
+        fun browserPkgs(ctx: Context): List<String> {
+            // Adres boş olduğu için yalnızca belli bir siteye bağlı olmayan uygulamalar eşleşir.
+            val view = Intent(Intent.ACTION_VIEW, Uri.fromParts("https", "", null)).addCategory(Intent.CATEGORY_BROWSABLE)
+            val found: List<String> = runCatching {
+                ctx.packageManager.queryIntentActivities(view, PackageManager.MATCH_ALL).map { it.activityInfo.packageName }
+            }.getOrDefault(emptyList())
+            return (BROWSER_PKGS + found).distinct().filter { it != ctx.packageName && isInstalled(ctx, it) }
+        }
 
         fun anyInstalled(ctx: Context, pkgs: List<String>) = pkgs.any { isInstalled(ctx, it) }
     }
@@ -108,7 +119,15 @@ class EmyVpnService : VpnService() {
         val targets = ArrayList<String>()
         if (EmyPrefs.isDiscordEnabled(this)) targets.addAll(DISCORD_PKGS)
         if (EmyPrefs.isRobloxEnabled(this)) targets.addAll(ROBLOX_PKGS)
-        if (EmyPrefs.isBrowsersEnabled(this)) targets.addAll(BROWSER_PKGS)
+        // Eklenen siteler tarayıcıda açılır; bu yüzden açık bir site varsa tarayıcılar da tünele alınır.
+        val siteCount = EmyPrefs.getSites(this).count { it.on }
+        val allSites = EmyPrefs.isAllSites(this)
+        val browsers = EmyPrefs.isBrowsersEnabled(this) || allSites
+        if (browsers || siteCount > 0) targets.addAll(browserPkgs(this))
+        if (targets.isEmpty() && !browsers && siteCount == 0) {
+            shutDown("En az bir uygulama seç veya bir site ekle.", startId)
+            return
+        }
         val installed = targets.filter { isInstalled(this, it) }
         if (installed.isEmpty()) {
             // Hiç uygulama eklenmezse Android bütün telefonu VPN'e alır. Bunu isteme.
@@ -122,6 +141,7 @@ class EmyVpnService : VpnService() {
 
         val server = Socks5Server(
             ctx = applicationContext,
+            rules = TrafficRules.from(this),
             protectTcp = { s -> guard(s) },
             protectUdp = { d -> protect(d) }
         )
@@ -141,6 +161,8 @@ class EmyVpnService : VpnService() {
             try { builder.addAllowedApplication(pkg) } catch (_: PackageManager.NameNotFoundException) { }
         }
         EmyLog.add("[i] Yalnızca seçili ${installed.size} uygulama EMYDPI'den geçiriliyor.")
+        if (allSites) EmyLog.add("[i] Tüm siteler açık: tarayıcıda girdiğin her site EMYDPI'den geçecek.")
+        else if (siteCount > 0) EmyLog.add("[i] Eklediğin $siteCount site tarayıcılarda açılacak.")
 
         val pfd = builder.establish()
         if (pfd == null) {
@@ -264,13 +286,18 @@ class EmyVpnService : VpnService() {
         val svcs = buildList {
             if (EmyPrefs.isDiscordEnabled(this@EmyVpnService)) add("Discord")
             if (EmyPrefs.isRobloxEnabled(this@EmyVpnService)) add("Roblox")
-            if (EmyPrefs.isBrowsersEnabled(this@EmyVpnService)) add("Tarayıcı")
-        }.joinToString(" + ")
+            val siteCount = EmyPrefs.getSites(this@EmyVpnService).count { it.on }
+            if (EmyPrefs.isAllSites(this@EmyVpnService)) add("tüm siteler")
+            else {
+                if (EmyPrefs.isBrowsersEnabled(this@EmyVpnService)) add("tarayıcılar")
+                if (siteCount > 0) add("$siteCount site")
+            }
+        }.joinToString(", ")
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notif_shield)
             .setContentTitle("EMYDPI çalışıyor")
-            .setContentText("$svcs aktif · yerel DPI/DNS atlatma")
+            .setContentText("Açık: $svcs")
             .setOngoing(true)
             .setContentIntent(openPi)
             .addAction(0, "Durdur", stopPi)

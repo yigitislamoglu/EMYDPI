@@ -7,7 +7,7 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 object EmyState {
-    const val VERSION = "3.0.0"
+    const val VERSION = "3.1.0"
     const val STATE_VERSION = "v9:"
 
     @Volatile var running: Boolean = false
@@ -69,6 +69,9 @@ object EmyPrefs {
     private const val K_DISCORD = "svc_discord"
     private const val K_ROBLOX = "svc_roblox"
     private const val K_BROWSERS = "svc_browsers"
+    private const val K_SITES = "sites"
+    private const val K_ALL = "all_sites"
+    private const val K_ALL_PREV = "all_sites_prev"
     private const val K_MODE = "mode"
     private const val K_LEARNED = "learned"
     private const val K_DNS = "dns"
@@ -92,6 +95,15 @@ object EmyPrefs {
 
     fun isBrowsersEnabled(ctx: Context) = sp(ctx).getBoolean(K_BROWSERS, false)
     fun setBrowsersEnabled(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_BROWSERS, v).apply()
+
+    // Tüm siteler: tarayıcıda girilen her site yöntemlerden geçer. Açılırken önceki seçim saklanır, kapanınca geri gelir.
+    fun isAllSites(ctx: Context) = sp(ctx).getBoolean(K_ALL, false)
+    fun setAllSites(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_ALL, v).apply()
+    fun getAllSitesPrev(ctx: Context): String = sp(ctx).getString(K_ALL_PREV, "") ?: ""
+    fun setAllSitesPrev(ctx: Context, v: String) = sp(ctx).edit().putString(K_ALL_PREV, v).apply()
+
+    fun getSites(ctx: Context): List<SiteEntry> = SiteList.parse(sp(ctx).getString(K_SITES, "") ?: "")
+    fun setSites(ctx: Context, v: List<SiteEntry>) = sp(ctx).edit().putString(K_SITES, SiteList.format(v)).apply()
 
     fun isAutoStart(ctx: Context) = sp(ctx).getBoolean(K_AUTOSTART, false)
     fun setAutoStart(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean(K_AUTOSTART, v).apply()

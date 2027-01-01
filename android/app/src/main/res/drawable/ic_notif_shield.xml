@@ -1,23 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Bildirim ve hızlı ayar simgesi -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
+    android:viewportWidth="100"
+    android:viewportHeight="100">
     <group
-        android:translateX="-4"
-        android:translateY="-4">
+        android:translateX="1"
+        android:translateY="0">
         <path
-            android:pathData="M21.63,17.09 A7.25,7.25 0 1 1 14.91,10.37"
-            android:strokeWidth="3.1"
-            android:strokeColor="#99FFFFFF"
-            android:strokeLineCap="round"
+            android:fillColor="#FFFFFF"
+            android:pathData="M30.92,12 L92.92,12 L86.46,31 L45.46,31 L42.23,40.5 L57.23,40.5 L50.77,59.5 L35.77,59.5 L32.54,69 L73.54,69 L67.08,88 L5.08,88 Z"
+            android:strokeWidth="3"
+            android:strokeColor="#FFFFFF"
             android:strokeLineJoin="round" />
         <path
-            android:pathData="M14.4,17.6 L24.75,7.25 M18.45,7.25 L24.75,7.25 L24.75,13.55"
-            android:strokeWidth="3.3"
+            android:fillColor="#FFFFFF"
+            android:pathData="M66.23,40.5 L81.23,40.5 L74.77,59.5 L59.77,59.5 Z"
+            android:strokeWidth="3"
             android:strokeColor="#FFFFFF"
-            android:strokeLineCap="round"
             android:strokeLineJoin="round" />
     </group>
 </vector>

@@ -1,5 +1,14 @@
 # Değişiklik Günlüğü
 
+## [Android 3.1.0] - yayımlanmadı
+
+- **Yeni tasarım.** Windows paneliyle aynı görünüm: siyah zemin, ortada güç düğmesi, **Neler açılsın?** listesi ve son olaylar.
+- **Tüm siteler.** Açarsan telefonundaki tarayıcılarda girdiğin her site EMYDPI'den geçer. Kapalı gelir. `gov.tr` ve `edu.tr` adreslerine dokunulmaz.
+- **Siteler sayfası ve hazır paketler.** Kendi siteni ekleyebilir, Wattpad, Steam, Epic Games, Imgur, Pastebin ve 4shared'ı tek dokunuşla ekleyebilirsin.
+- **Paylaşım kodu.** Site listeni `EMY1-` koduyla gönderebilir, sana gelen kodu ekleyebilirsin. Kod Windows'takiyle aynıdır.
+- **Ping testi.** Test sayfasında hattının gecikmesini ve dalgalanmasını ölçer.
+- Seçmediğin adresler artık olduğu gibi iletilir.
+
 ## [3.0.0] - 2027-01-01
 
 Şimdiye kadarki en büyük güncelleme.

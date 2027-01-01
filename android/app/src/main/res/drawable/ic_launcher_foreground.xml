@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Şekil, 66 dp çaplı güvenli dairenin içinde kalır ve ortalanır. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.55"
+        android:scaleY="0.55"
+        android:translateX="27.05"
+        android:translateY="26.5">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M30.92,12 L92.92,12 L86.46,31 L45.46,31 L42.23,40.5 L57.23,40.5 L50.77,59.5 L35.77,59.5 L32.54,69 L73.54,69 L67.08,88 L5.08,88 Z"
+            android:strokeWidth="3"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M66.23,40.5 L81.23,40.5 L74.77,59.5 L59.77,59.5 Z"
+            android:strokeWidth="3"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

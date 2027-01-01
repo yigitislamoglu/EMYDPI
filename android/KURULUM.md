@@ -30,7 +30,7 @@ Play Store dışından kurulduğu için Play Protect uyarı gösterebilir. Play 
 ## 3. Başlat
 
 1. EMYDPI'yi aç.
-2. **Uygulamalar** bölümünde Discord'u, Roblox'u veya ikisini seç. Siteye tarayıcıdan giriyorsan **Tarayıcılar**'ı da aç.
+2. **Neler açılsın?** listesinde Discord'u, Roblox'u veya ikisini aç. Siteye tarayıcıdan giriyorsan **Tarayıcılar**'ı da aç. Tarayıcıda girdiğin her sitenin EMYDPI'den geçmesini istersen listenin başındaki **Tüm siteler**'i aç.
 3. **Başlat**'a dokun.
 4. Bildirim izni sorulursa izin ver. Böylece EMYDPI'yi bildirimden durdurabilirsin.
 5. **Bağlantı isteği** penceresinde **Tamam**'a dokun. Bu, Android'in standart VPN iznidir. EMYDPI uzak bir VPN sunucusu kullanmaz, bağlantıyı telefonunun içinde hazırlar.
@@ -39,6 +39,20 @@ Play Store dışından kurulduğu için Play Protect uyarı gösterebilir. Play 
 EMYDPI ekranından çıkabilirsin. Çalıştığı sürece bildirim çubuğunda **EMYDPI çalışıyor** yazar.
 
 **Durdurmak için** uygulamadaki veya bildirimdeki **Durdur**'a dokun.
+
+## Kendi siteni ekle
+
+Discord ve Roblox dışında bir site açılmıyorsa onu listeye ekleyebilirsin.
+
+1. Alttaki **Siteler** sayfasını aç ve sitenin adını yaz, örneğin `ornek.com`. Tarayıcıdaki adresi olduğu gibi yapıştırman da yeterli. Wattpad, Steam ve Epic Games gibi siteler için aynı sayfadaki **Hazır paketler**'den seçmen yeterli.
+2. **Ekle**'ye dokun. EMYDPI kapalıysa **Başlat**'a dokun.
+3. Siteyi tarayıcında aç. Açılmazsa tarayıcıyı son uygulamalardan kapatıp yeniden dene.
+
+Sitenin alt adresleri de kapsanır. En fazla 50 site eklenir. Anahtarla geçici olarak kapatabilir, **Sil** ile kaldırabilirsin.
+
+Listende açık bir site varken tarayıcıların da EMYDPI'den geçer. Engel yalnızca seçtiğin siteler için aşılır, diğer siteler olduğu gibi açılır. Eklediğin siteler tarayıcıda çalışır, sitenin kendi uygulamasını etkilemez.
+
+**Listeni paylaşmak için** **Listemi paylaş**'a dokun ve oluşan kodu gönder. Sana gelen kodu **Kodla ekle** ile eklersin. EMYDPI önce siteleri gösterir, onaylamadan bir şey eklenmez. Yalnızca tanıdığın birinden gelen kodu kullan.
 
 ## Telefon açılınca kendiliğinden başlasın
 
