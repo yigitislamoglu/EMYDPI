@@ -24,7 +24,7 @@ import threading
 import time
 import urllib.request
 
-VERSION = "3.0.0"
+VERSION = "3.0.1"
 STATE_VERSION = "v9:"
 
 BEGIN_MARK = "# >>> EMYDPI BASLANGIC (otomatik - elle duzenlemeyin)"

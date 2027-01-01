@@ -1,13 +1,13 @@
 ﻿# EMYDPI arayüzü (WPF). Tüm işlemleri emydpi.ps1'e yaptırır; burada sadece görünüm var.
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
-param([switch]$NoElevate, [switch]$Updated, [switch]$Repair, [string]$AddSite = '', [string]$Open = '')
+param([switch]$NoElevate, [switch]$Updated, [switch]$Repair, [switch]$Fresh, [string]$AddSite = '', [string]$Open = '')
 
 $ErrorActionPreference = 'Stop'
 # Bu üç değer dışarıdan gelebilir (tepsi simgesi, tarayıcı eklentisi): yalnızca beklenen biçimdeyse kullanılır.
 if ($AddSite -cnotmatch '^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$') { $AddSite = '' }
 if ($Open -cnotmatch '^(Nav|Tab)[A-Za-z]{2,12}$') { $Open = '' }
 $Pass = $(if ($Updated) { ' -Updated' }) + $(if ($Repair) { ' -Repair' }) + $(if ($AddSite) { " -AddSite $AddSite" }) + $(if ($Open) { " -Open $Open" })
-$Version = '3.0.0'
+$Version = '3.0.1'
 $Dir     = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Main    = Join-Path $Dir 'emydpi.ps1'
 $ServiceDir = Join-Path $env:ProgramFiles 'EMYDPI'
@@ -16,6 +16,17 @@ $LogFile = if (Test-Path -LiteralPath (Join-Path $ServiceDir 'emy-service.exe'))
 } else { Join-Path $Dir 'emydpi.log' }
 $Report  = Join-Path $Dir 'emydpi-rapor.txt'
 $Repo    = 'https://github.com/yigitislamoglu/EMYDPI'
+
+# Tek kopya: panel zaten açıksa yenisi açılmaz, açık olan öne gelir. İzin penceresi de çıkmaz.
+# emy-service.cs içindeki ShowOpenPanel aynı adı kullanır. -NoElevate yalnızca denemeler içindir, adı ayrıdır.
+$SignalName = 'Local\EMYDPI.Panel' + $(if ($NoElevate) { '.Test' })
+if (-not $env:EMYDPI_SNAPSHOT -and -not $Fresh -and -not $Updated -and -not $Repair -and -not $AddSite) {
+    try {
+        $running = [Threading.EventWaitHandle]::OpenExisting($SignalName, [Security.AccessControl.EventWaitHandleRights]::Modify)
+        $null = $running.Set(); $running.Close()
+        exit
+    } catch { }
+}
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin -and -not $NoElevate) {
@@ -34,6 +45,18 @@ if (-not $env:EMYDPI_SNAPSHOT -and $Dir.TrimEnd('\') -ine $ServiceDir -and -not 
         Start-Process conhost.exe -ArgumentList "--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$panel`"$Pass"
         exit
     }
+}
+
+# Bu panel açıkken gelen "öne gel" isteği buradan duyulur. Yönetici olmayan simge de haber verebilsin diye izin açıkça verilir.
+$PanelSignal = $null
+if (-not $env:EMYDPI_SNAPSHOT) {
+    try {
+        $sec = New-Object Security.AccessControl.EventWaitHandleSecurity
+        $sec.AddAccessRule((New-Object Security.AccessControl.EventWaitHandleAccessRule ([Security.Principal.WindowsIdentity]::GetCurrent().User, 'FullControl', 'Allow')))
+        $sec.AddAccessRule((New-Object Security.AccessControl.EventWaitHandleAccessRule ((New-Object Security.Principal.SecurityIdentifier ([Security.Principal.WellKnownSidType]::AuthenticatedUserSid, $null)), 'Modify, Synchronize', 'Allow')))
+        $created = $false
+        $PanelSignal = New-Object Threading.EventWaitHandle ($false, [Threading.EventResetMode]::AutoReset, $SignalName, [ref]$created, $sec)
+    } catch { $PanelSignal = $null }
 }
 
 # Pencere her ekranda kendi çözünürlüğünde çizilsin (4K ve farklı ölçekli ikinci ekran dahil). WPF yüklenmeden önce ayarlanmalı.
@@ -2795,7 +2818,7 @@ $ui.MiniPower.Add_Click({ $ui.PowerBtn.RaiseEvent((New-Object Windows.RoutedEven
 # ---------------- dil ve renk ----------------
 function Restart-Panel([string]$where) {
     if ($script:busy -or $env:EMYDPI_SNAPSHOT) { return }
-    Start-Process conhost.exe -ArgumentList ("--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$Dir\emydpi-gui.ps1`"" + $(if ($NoElevate) { ' -NoElevate' }) + $(if ($where) { " -Open $where" }))
+    Start-Process conhost.exe -ArgumentList ("--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$Dir\emydpi-gui.ps1`"" + ' -Fresh' + $(if ($NoElevate) { ' -NoElevate' }) + $(if ($where) { " -Open $where" }))
     $win.Close()
 }
 foreach ($k in 'LangTr', 'WelTr') { $ui[$k].IsChecked = -not $English }
@@ -2886,11 +2909,25 @@ $live.Add_Tick({
     if ($ui.PageLan.Visibility -eq 'Visible') { Watch-Device }
 })
 
+# Simgeye ya da kısayola yeniden basılınca bu pencere öne gelir.
+function Show-Front {
+    if ($win.WindowState -eq 'Minimized') { $win.WindowState = 'Normal' }
+    $win.Show()
+    $top = $win.Topmost; $win.Topmost = $true; $win.Topmost = $top
+    $null = $win.Activate()
+}
+$signalTimer = New-Object Windows.Threading.DispatcherTimer
+$signalTimer.Interval = [TimeSpan]::FromMilliseconds(300)
+$signalTimer.Add_Tick({ if ($PanelSignal -and $PanelSignal.WaitOne(0)) { Show-Front } })
+
 $win.Add_Closed({
+    $signalTimer.Stop()
+    if ($PanelSignal) { $PanelSignal.Close() }
     $live.Stop()
     if ($script:upd) { $script:upd.P.Dispose(); $script:upd = $null }
 })
 $win.Add_ContentRendered({
+    if ($PanelSignal) { $signalTimer.Start() }
     Refresh-Status
     if ($Updated) {
         Show-Dialog 'Güncelleme tamam' "EMYDPI $Version kullanıyorsun. Ayarların ve sitelerin aynen duruyor." @(

@@ -1,4 +1,4 @@
-﻿# EMYDPI v3.0.0 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
+﻿# EMYDPI v3.0.1 - Discord, Roblox ve Wattpad için yerel DPI/DNS atlatma
 # https://github.com/yigitislamoglu/EMYDPI  (MIT)
 # 1) hosts     : seçilen servislerin alan adları -> 127.53.53.55
 # 2) DNS kuralı: sadece bu servislerin DNS sorguları EMYDPI'ye gelir, cevap şifreli DNS'ten (önce Cloudflare) verilir

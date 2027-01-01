@@ -250,7 +250,7 @@ jobs:
           Check ((Test-Path $desk) -and (Test-Path $menu)) 'desktop and start menu shortcuts exist'
           $link = (New-Object -ComObject WScript.Shell).CreateShortcut($desk)
           Check ($link.TargetPath -eq "$env:ProgramFiles\EMYDPI\emy-service.exe" -and $link.Arguments -eq '--panel') 'shortcut opens the panel'
-          Remove-Item $desk
+          for ($i = 0; ; $i++) { try { Remove-Item $desk -ErrorAction Stop; break } catch { if ($i -ge 20) { throw }; Start-Sleep -Milliseconds 250 } }
 
           Check ((Route 'https://example.com/') -eq 'direct') 'browsers connect directly while all sites is off'
           Emy -Action install -NoPrompt -AllSites on

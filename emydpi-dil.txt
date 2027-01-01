@@ -1104,3 +1104,10 @@ Bu bilgisayarın adresi {0} oldu. Ev Modunu kullanan cihazlarda DNS'i buna çevi
 Tarayıcıda açtığın her site	Every site you open in your browser
 Oyunlar ve kendi bağlantısını kuran uygulamalar etkilenmez.	Games and apps with their own connection are not affected.
 tarayıcıdaki tüm siteler	all sites in your browser
+{0}: {1} bağlandı	{0}: {1} connected
+EMYDPI {0} başladı	EMYDPI {0} started
+Ev modu açık	Home mode is on
+Discord güncelleme: {0}	Discord update: {0}
+{0} TLS denemesi başarısız ({1})	{0} TLS attempt failed ({1})
+Discord güncelleme isteği başarısız ({0}, {1})	The Discord update request failed ({0}, {1})
+İndirme sırasında paket kaybı var (%{0}). Hat dolunca zorlanıyor: oyun oynarken indirmeleri ve yüklemeleri durdur. Modemde QoS ya da Akıllı Kuyruk (SQM) varsa aç.	Packets are lost while downloading ({0}%). The line struggles when it is full: stop downloads and uploads while playing. Turn on QoS or Smart Queue (SQM) on the router if it has one.

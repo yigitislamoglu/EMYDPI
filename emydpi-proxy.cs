@@ -29,7 +29,7 @@ using System.Threading.Tasks;
 
 public static class EmyProxy
 {
-    public const string Version = "3.0.0";
+    public const string Version = "3.0.1";
     public static int UpdateBridgePort = 44380;
 
     static readonly object LogLock = new object();
@@ -3644,6 +3644,7 @@ public static class EmyProxy
         { any = true; Out("[!] Gecikme evde, Wi-Fi'da oluşuyor. En iyisi kablo. Olmuyorsa 5 GHz ağa geç, modeme yaklaş ve Ayarlar > Genel'deki Wi-Fi ayarını dene."); }
         else if (h[0] >= 0 && (h[0] > 10 || h[2] > 0)) { any = true; Out("[!] Modemle aranda gecikme var. Kabloyu ve modemin portunu değiştirip yeniden ölç."); }
         if (rise > 30) { any = true; Out("[!] Hat dolunca ping " + rise + " ms yükseliyor. Oyun oynarken indirmeleri ve yüklemeleri durdur. Modemde QoS ya da Akıllı Kuyruk (SQM) varsa aç."); }
+        if (l != null && l[2] > 5 && !(n1[2] > 2)) { any = true; Out("[!] İndirme sırasında paket kaybı var (%" + l[2] + "). Hat dolunca zorlanıyor: oyun oynarken indirmeleri ve yüklemeleri durdur. Modemde QoS ya da Akıllı Kuyruk (SQM) varsa aç."); }
         if (n1[2] > 2 && !(h[2] > 0)) { any = true; Out("[!] Paketler modemden sonra kayboluyor. Modemi yeniden başlat, sürerse bu sonucu operatörüne göster."); }
         else if (n1[0] > 60 && !(h[0] > 15)) { any = true; Out("[!] Gecikme operatör hattında. Modemi yeniden başlatmak bazen daha iyi bir yol verir."); }
         if (dns > 250) { any = true; Out("[!] Siteler yavaş açılıyorsa nedeni DNS olabilir. Ayarlar > DNS'te Cloudflare açıksa Otomatik DNS'e dön ve yeniden ölç."); }

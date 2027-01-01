@@ -202,6 +202,23 @@ public static class EmyTray
 {
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     static extern bool SetProcessDPIAware();
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool AllowSetForegroundWindow(int processId);
+
+    // Panel açıksa yenisi açılmaz: açık olana "öne gel" denir, Windows izin penceresi de çıkmaz. Adı emydpi-gui.ps1 ile aynı olmalı.
+    static bool ShowOpenPanel()
+    {
+        try
+        {
+            using (EventWaitHandle signal = EventWaitHandle.OpenExisting(@"Local\EMYDPI.Panel", System.Security.AccessControl.EventWaitHandleRights.Modify))
+            {
+                AllowSetForegroundWindow(-1);       // tıklamayı alan bu program, öne gelme hakkını panele verir
+                signal.Set();
+                return true;
+            }
+        }
+        catch { return false; }
+    }
 
     static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
     static bool english;
@@ -264,6 +281,7 @@ public static class EmyTray
     public static void OpenPanel(string arguments)
     {
         if (opening) return;        // çift tık iki panel açmasın
+        if (arguments.Length == 0 && ShowOpenPanel()) return;
         opening = true;
         try
         {

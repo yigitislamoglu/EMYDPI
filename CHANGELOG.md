@@ -9,6 +9,14 @@
 - **Ping testi.** Test sayfasında hattının gecikmesini ve dalgalanmasını ölçer.
 - Seçmediğin adresler artık olduğu gibi iletilir.
 
+## [3.0.1] - 2027-01-02
+
+Windows:
+
+- **Panel artık tek kopya açılır.** Panel açıkken simgeye ya da kısayola yeniden basınca ikinci bir panel ve ikinci bir Windows izin penceresi açılıyordu. Artık açık olan panel öne gelir.
+- **Ping testi indirme sırasındaki paket kaybını da sonuca katar.** Kayıp ölçtüğü hâlde "Hattın iyi görünüyor" diyebiliyordu.
+- **İngilizce panelde Son olaylar** Türkçe kalıyordu, çevrildi.
+
 ## [3.0.0] - 2027-01-01
 
 Şimdiye kadarki en büyük güncelleme.
