@@ -1,6 +1,6 @@
 # Değişiklik Günlüğü
 
-## [Android 3.1.0] - yayımlanmadı
+## [Android 3.1.0] - 2027-01-01
 
 - **Yeni tasarım.** Windows paneliyle aynı görünüm: siyah zemin, ortada güç düğmesi, **Neler açılsın?** listesi ve son olaylar.
 - **Tüm siteler.** Açarsan telefonundaki tarayıcılarda girdiğin her site EMYDPI'den geçer. Kapalı gelir. `gov.tr` ve `edu.tr` adreslerine dokunulmaz.
