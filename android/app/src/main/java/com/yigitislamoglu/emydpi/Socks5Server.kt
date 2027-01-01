@@ -7,6 +7,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -18,6 +19,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 class Socks5Server(
     private val ctx: Context,
+    private val rules: TrafficRules,
     private val protectTcp: (Socket) -> Unit,
     private val protectUdp: (DatagramSocket) -> Unit
 ) {
@@ -204,12 +206,44 @@ class Socks5Server(
         }
     }
 
+    private fun isIpLiteral(host: String): Boolean = host.contains(':') || IPV4.matches(host)
+
+    // Seçili olmayan adlar, EMYDPI hiç yokmuş gibi telefonun kendi DNS'iyle bulunur ve değiştirilmeden iletilir.
+    private fun directAddresses(host: String): List<InetAddress> =
+        runCatching { InetAddress.getAllByName(host).toList() }.getOrDefault(emptyList())
+            .sortedBy { it !is Inet4Address }
+
+    private fun connectDirect(host: String, port: Int): Socket? {
+        for (addr in directAddresses(host).take(4)) {
+            if (!running.get()) return null
+            val s = Socket()
+            try {
+                protectTcp(s)
+                s.tcpNoDelay = true
+                s.connect(InetSocketAddress(addr, port), DIRECT_TIMEOUT_MS)
+                return s
+            } catch (_: Exception) {
+                runCatching { s.close() }
+            }
+        }
+        return null
+    }
+
     private fun handleConnect(cli: Socket, ins: InputStream, out: OutputStream, dstHost: String, dstPort: Int) {
         var remote: Socket? = null
         try {
             // Immediately acknowledge SOCKS5 CONNECT so we can inspect the first TLS packet
             out.write(byteArrayOf(5, 0, 0, 1, 0, 0, 0, 0, 0, 0))
             out.flush()
+
+            val dstSvc = rules.serviceOf(dstHost)
+            if (dstSvc == null && !isIpLiteral(dstHost)) {
+                val direct = connectDirect(dstHost, dstPort) ?: return
+                remote = direct
+                cli.soTimeout = 0
+                pumpBoth(cli, direct)
+                return
+            }
 
             // 443 dışındaki protokollerde ilk sözü sunucu söyleyebilir. İstemciden veri beklemeden bağlan.
             val firstByte = if (dstPort == 443) ins.read() else -1
@@ -241,6 +275,15 @@ class Socks5Server(
 
             val sni = DpiEngine.parseSni(body)
             val host = sni?.host ?: dstHost
+            val svc = rules.serviceOf(host) ?: dstSvc
+            if (svc == null) {
+                // Tarayıcı kendi DNS'ini kullanıyorsa yalnızca IP gelir; ad ancak burada anlaşılır. Seçili değilse dokunma.
+                val direct = connectDirect(dstHost, dstPort) ?: return
+                remote = direct
+                direct.getOutputStream().apply { write(hdr + body); flush() }
+                pumpBoth(cli, direct)
+                return
+            }
             val ips = DohResolver.resolve(host) ?: DohResolver.resolve(dstHost)
             if (ips.isNullOrEmpty()) {
                 EmyLog.addOnce("res$host", 60, "[!] $host adresi bulunamadı (DNS).")
@@ -248,7 +291,6 @@ class Socks5Server(
                 return
             }
 
-            val svc = DohResolver.serviceOf(host)
             val t0 = System.nanoTime()
             val mode = EmyPrefs.getMode(ctx)
             val order = buildOrder(host)
@@ -264,7 +306,8 @@ class Socks5Server(
             while (remote == null && running.get()) {
                 if (k >= order.size) {
                     if (mode != "auto") break
-                    if (!tuned) {
+                    // Eklenen tek bir site yüzünden bütün hattın ölçümünü ve genel yöntemi değiştirme.
+                    if (!tuned && svc != TrafficRules.SITE) {
                         tuned = true
                         tune(true)
                         if (!order.contains(learnedIdx) && !isDeadForHost(host, learnedIdx)) {
@@ -325,12 +368,14 @@ class Socks5Server(
 
             if (mode == "auto") {
                 hostLearned[host] = used
-                failStreak[used] = 0
-                for (b in blocked) failStreak[b]++
-                if (blocked.contains(learnedIdx) && failStreak[learnedIdx] >= 2) {
-                    learnedIdx = used
-                    EmyPrefs.setLearned(ctx, DpiEngine.STRATEGIES[used])
-                    EmyLog.add("[i] Bu hatta işe yarayan yöntem kaydedildi: ${DpiEngine.STRATEGIES[used]}")
+                if (svc != TrafficRules.SITE) {
+                    failStreak[used] = 0
+                    for (b in blocked) failStreak[b]++
+                    if (blocked.contains(learnedIdx) && failStreak[learnedIdx] >= 2) {
+                        learnedIdx = used
+                        EmyPrefs.setLearned(ctx, DpiEngine.STRATEGIES[used])
+                        EmyLog.add("[i] Bu hatta işe yarayan yöntem kaydedildi: ${DpiEngine.STRATEGIES[used]}")
+                    }
                 }
             }
 
@@ -344,7 +389,7 @@ class Socks5Server(
             if (mode == "auto" && downBytes <= 0L && totalMs < 2000L) {
                 if (hostLearned[host] == used) hostLearned.remove(host)
                 hostDead.computeIfAbsent(host) { ConcurrentHashMap.newKeySet() }.add(used)
-                failStreak[used]++
+                if (svc != TrafficRules.SITE) failStreak[used]++
                 EmyLog.addOnce("rst$host$used", 30, "[!] $svc: $host bağlantı sonrası kesildi (${DpiEngine.STRATEGIES[used]}), sıradaki yöntem denenecek.")
             }
         } catch (_: Exception) {
@@ -412,6 +457,8 @@ class Socks5Server(
             // Relay -> Upstream (from hev-socks5-tunnel to Discord/Roblox UDP server)
             val tUp = Thread {
                 val buf = ByteArray(65535)
+                var directHost = ""
+                var directAddr: InetAddress? = null
                 while (alive.get()) {
                     try {
                         val pkt = DatagramPacket(buf, buf.size)
@@ -421,6 +468,7 @@ class Socks5Server(
                         if (len < 10 || buf[2].toInt() != 0) continue // FRAG must be 0
                         val atyp = buf[3].toInt() and 0xFF
                         var pos = 4
+                        var direct = false
                         val dstAddr: InetAddress = when (atyp) {
                             1 -> {
                                 val a = InetAddress.getByAddress(buf.copyOfRange(pos, pos + 4))
@@ -429,8 +477,18 @@ class Socks5Server(
                             3 -> {
                                 val dlen = buf[pos].toInt() and 0xFF; pos++
                                 val host = String(buf, pos, dlen, Charsets.US_ASCII); pos += dlen
-                                val ip = DohResolver.resolve(host)?.firstOrNull() ?: continue
-                                InetAddress.getByName(ip)
+                                if (rules.serviceOf(host) == null) {
+                                    direct = true
+                                    // Aynı akışın bütün paketleri aynı sunucuya gitsin.
+                                    if (host != directHost || directAddr == null) {
+                                        directAddr = directAddresses(host).firstOrNull()
+                                        directHost = host
+                                    }
+                                    directAddr ?: continue
+                                } else {
+                                    val ip = DohResolver.resolve(host)?.firstOrNull() ?: continue
+                                    InetAddress.getByName(ip)
+                                }
                             }
                             4 -> {
                                 val a = InetAddress.getByAddress(buf.copyOfRange(pos, pos + 16))
@@ -441,8 +499,9 @@ class Socks5Server(
                         if (pos + 2 > len) continue
                         val dstPort = ((buf[pos].toInt() and 0xFF) shl 8) or (buf[pos + 1].toInt() and 0xFF)
                         pos += 2
-                        // QUIC'te site adı bölünemez. Uygulama TCP'ye dönsün diye UDP 443 iletilmez.
-                        if (dstPort == 443) continue
+                        // QUIC'te site adı bölünemez. Seçili adlarda (ve adı bilinmeyen IP'lerde) uygulama TCP'ye
+                        // dönsün diye UDP 443 iletilmez. Seçili olmayan adlar olduğu gibi geçer.
+                        if (dstPort == 443 && !direct) continue
                         upstream.send(DatagramPacket(buf, pos, len - pos, dstAddr, dstPort))
                     } catch (_: Exception) {
                         if (!alive.get()) break
@@ -488,5 +547,10 @@ class Socks5Server(
             runCatching { upstream.close() }
             runCatching { cli.close() }
         }
+    }
+
+    private companion object {
+        const val DIRECT_TIMEOUT_MS = 8000
+        val IPV4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
     }
 }
