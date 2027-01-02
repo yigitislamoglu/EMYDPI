@@ -17,7 +17,7 @@ EMYDPI, Türkiye'de Discord, Roblox ve Wattpad'e bağlanmanı kolaylaştıran ü
 | --- | --- | --- |
 | **Windows 10 / 11** | **[EMYDPI.zip](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI.zip)** | İndir, klasöre çıkar, **EMYDPI.bat**'ı aç, **Kur**'a bas |
 | **Windows, tek tıkla** | **[EMYDPI-Kur.bat](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Kur.bat)** | İndir, aç, izin ver. Gerisini kendisi yapar |
-| **Android 10+** | **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.1.0/EMYDPI-Android.apk)** | İndir, yükle, **Başlat**'a dokun |
+| **Android 10+** | **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.1.1/EMYDPI-Android.apk)** | İndir, yükle, **Başlat**'a dokun |
 | **Linux** | [EMYDPI-Linux.tar.gz](https://github.com/yigitislamoglu/EMYDPI/releases/latest/download/EMYDPI-Linux.tar.gz) | [Üç satır komut](docs/KURULUM.md#linux) |
 | **macOS 13+** (beta) | [Apple Silicon](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-arm64.dmg) · [Intel](https://github.com/yigitislamoglu/EMYDPI/releases/download/macos-2.4.0-beta.1/EMYDPI-macOS-x86_64.dmg) | [macOS sayfası](macos/README.md) |
 
@@ -65,7 +65,7 @@ Kurulumdan sonra panelde yapabileceklerin:
 
 ### Android 10 ve üzeri
 
-1. **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.1.0/EMYDPI-Android.apk)** dosyasını telefonuna indir, aç ve **Yükle**'ye dokun.
+1. **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.1.1/EMYDPI-Android.apk)** dosyasını telefonuna indir, aç ve **Yükle**'ye dokun.
 2. EMYDPI'yi aç, uygulamalarını seç, **Başlat**'a dokun ve VPN iznini onayla.
 3. Discord'u veya Roblox'u tamamen kapatıp yeniden aç.
 

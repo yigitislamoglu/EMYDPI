@@ -14,7 +14,7 @@ Kurulum birkaç dakika sürer. Root, hesap veya bilgisayar gerekmez.
 
 ## 1. Uygulamayı indir
 
-Telefonundan bu bağlantıya dokun: **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.1.0/EMYDPI-Android.apk)**
+Telefonundan bu bağlantıya dokun: **[EMYDPI-Android.apk](https://github.com/yigitislamoglu/EMYDPI/releases/download/android-3.1.1/EMYDPI-Android.apk)**
 
 APK'yı yalnızca bu bağlantıdan veya [sürüm sayfasından](https://github.com/yigitislamoglu/EMYDPI/releases?q=Android&expanded=true) indir. Yorumlardan, gruplardan veya özel mesajlardan gelen dosyaları kurma.
 
