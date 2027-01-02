@@ -33,6 +33,8 @@ class Socks5Server(
     private val failStreak = IntArray(DpiEngine.STRATEGIES.size)
     private val tuneLock = Any()
     @Volatile private var lastTuneMs: Long = 0L
+    // Son ölçümde geçen yöntemler önde. Bir adres genel yöntemle açılmazsa sıradakiler bu sırayla denenir.
+    @Volatile private var probeOrder: List<Int> = DpiEngine.STRATEGIES.indices.toList()
 
     val port: Int get() = serverSocket?.localPort ?: 0
 
@@ -102,6 +104,10 @@ class Socks5Server(
                 best = DpiEngine.pickBest(ms, host, ips[1])
             }
             lastTuneMs = System.currentTimeMillis()
+            val measured = ms
+            probeOrder = DpiEngine.STRATEGIES.indices.sortedBy {
+                if (measured[it] >= 0) DpiEngine.strategyScore(it, measured[it]) else 1_000_000 + it
+            }
             if (best >= 0) {
                 learnedIdx = best
                 EmyPrefs.setLearned(ctx, DpiEngine.STRATEGIES[best])
@@ -314,7 +320,7 @@ class Socks5Server(
                             order.add(learnedIdx); continue
                         }
                     }
-                    val nextIdx = DpiEngine.STRATEGIES.indices.firstOrNull { !order.contains(it) && !isDeadForHost(host, it) }
+                    val nextIdx = probeOrder.firstOrNull { !order.contains(it) && !isDeadForHost(host, it) }
                     val elapsedMs = (System.nanoTime() - t0) / 1_000_000L
                     if (nextIdx == null || elapsedMs > 20_000L) break
                     order.add(nextIdx)
@@ -356,6 +362,12 @@ class Socks5Server(
                     blocked.add(stratIdx)
                     k++
                 }
+            }
+
+            // Bu adreste geçemeyen yöntemleri hatırla. Yoksa her yeni bağlantı aynı yöntemleri baştan dener
+            // ve işe yarayan yöntem listede gerideyse adres hiç açılmaz. Hepsi elenirse buildOrder listeyi sıfırlar.
+            if (mode == "auto" && blocked.isNotEmpty()) {
+                hostDead.computeIfAbsent(host) { ConcurrentHashMap.newKeySet() }.addAll(blocked)
             }
 
             if (remote == null || firstReply == null) {

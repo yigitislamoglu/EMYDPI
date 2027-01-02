@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü
 
+## [Android 3.1.1] - 2027-01-02
+
+- **Bir adres açılmazsa sıradaki yöntem akılda kalır.** Önceden uygulama bir adreste geçemeyen yöntemleri her yeni bağlantıda baştan deniyordu. Discord açılıp Roblox'un açılmadığı hatlarda işe yarayan yönteme hiç sıra gelmeyebiliyordu. Artık geçemeyen yöntemler o adres için atlanır.
+- **Bağlantı testi daha doğru.** Bir adres seçilen yöntemle açılmazsa test diğer yöntemleri de dener ve hangisinin çalıştığını rapora yazar.
+
 ## [Android 3.1.0] - 2027-01-01
 
 - **Yeni tasarım.** Windows paneliyle aynı görünüm: siyah zemin, ortada güç düğmesi, **Neler açılsın?** listesi ve son olaylar.

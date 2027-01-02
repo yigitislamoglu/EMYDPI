@@ -515,10 +515,18 @@ object DpiEngine {
             var r = if (hi.isNullOrEmpty()) -2 else probe(h, hi[0], bestName)
             if (r < 0 && !hi.isNullOrEmpty() && hi.size > 1) r = probe(h, hi.last(), bestName)
             var note = ""
-            if (r < 0 && !hi.isNullOrEmpty() && bestName.contains("oob")) {
-                for (fb in listOf("splitsni", "split2", "tlsrec", "tlsrecmid", "tlsrec2", "splitdis", "disordertls", "recfrag", "multi", "frag", "plain")) {
-                    val rf = probe(h, hi[0], fb)
-                    if (rf >= 0) { r = rf; note = " ($fb)"; break }
+            if (r < 0 && !hi.isNullOrEmpty()) {
+                // Bu adres seçilen yöntemle açılmadı. Uygulama böyle adreslerde diğer yöntemlere geçer;
+                // hangisinin çalıştığını rapora yaz.
+                val alt = probeAll(h, hi[0])
+                val pick = STRATEGIES.indices.filter { alt[it] >= 0 }.minByOrNull { strategyScore(it, alt[it]) }
+                if (pick != null) {
+                    r = alt[pick]
+                    val n = alt.count { it >= 0 }
+                    note = " (${STRATEGIES[pick]} ile, $n yöntem geçti)"
+                } else {
+                    val rp = probe(h, hi[0], "plain")
+                    if (rp >= 0) { r = rp; note = " (engelsiz)" }
                 }
             }
             if (r < 0) bad++
